@@ -9,6 +9,34 @@ class IdealGasError(ValueError):
     """Raised when ideal gas calculation inputs are invalid."""
 
 
+def _calculate_safely(calculation, name: str) -> float:
+    """Perform a calculation and normalize numerical overflow errors."""
+
+    try:
+        result = calculation()
+    except OverflowError as exc:
+        raise IdealGasError(
+            f"Calculated {name} exceeds the supported numerical range."
+        ) from exc
+
+    return _validate_result(result, name)
+
+def _validate_result(value: float, name: str) -> float:
+    """Ensure a calculated result is finite and positive."""
+
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise IdealGasError(
+            f"Calculated {name} must be a real number."
+        )
+
+    if not math.isfinite(value) or value <= 0:
+        raise IdealGasError(
+            f"Calculated {name} must be finite and greater than zero."
+        )
+
+    return value
+
+
 def _validate_positive(value: float, name: str) -> None:
     """Validate that a value is a finite, positive real number."""
 
@@ -33,7 +61,10 @@ def calculate_pressure(
     _validate_positive(temperature_k, "Temperature")
     _validate_positive(volume_m3, "Volume")
 
-    return amount_mol * GAS_CONSTANT * temperature_k / volume_m3
+    return _calculate_safely(
+        lambda: amount_mol * GAS_CONSTANT * temperature_k / volume_m3,
+        "pressure",
+    )
 
 
 def calculate_volume(
@@ -47,7 +78,10 @@ def calculate_volume(
     _validate_positive(temperature_k, "Temperature")
     _validate_positive(pressure_pa, "Pressure")
 
-    return amount_mol * GAS_CONSTANT * temperature_k / pressure_pa
+    return _calculate_safely(
+        lambda: amount_mol * GAS_CONSTANT * temperature_k / pressure_pa,
+        "volume",
+    )
 
 
 def calculate_temperature(
@@ -61,7 +95,10 @@ def calculate_temperature(
     _validate_positive(volume_m3, "Volume")
     _validate_positive(amount_mol, "Amount of substance")
 
-    return pressure_pa * volume_m3 / (amount_mol * GAS_CONSTANT)
+    return _calculate_safely(
+        lambda: pressure_pa * volume_m3 / (amount_mol * GAS_CONSTANT),
+        "temperature",
+    )
 
 
 def calculate_amount(
@@ -75,4 +112,7 @@ def calculate_amount(
     _validate_positive(volume_m3, "Volume")
     _validate_positive(temperature_k, "Temperature")
 
-    return pressure_pa * volume_m3 / (GAS_CONSTANT * temperature_k)
+    return _calculate_safely(
+        lambda: pressure_pa * volume_m3 / (GAS_CONSTANT * temperature_k),
+        "amount of substance",
+    )
