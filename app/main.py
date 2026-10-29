@@ -15,6 +15,14 @@ from thermoforge.calculators.ideal_gas import (
     calculate_volume,
 )
 
+from thermoforge.calculators.sensible_heat import (
+    SensibleHeatError,
+    calculate_sensible_heat,
+)
+
+from thermoforge.simulation.thermal_profile import generate_thermal_profile
+from thermoforge.simulation.thermal_visualization import create_thermal_cycle_figure
+from thermoforge.simulation.heat_transfer import simulate_lumped_heat_transfer
 
 # ============================================================
 # PAGE CONFIGURATION & STATE INITIALIZATION
@@ -88,413 +96,598 @@ def apply_gas_preset(p_val: float, v_val: float, t_val: float, n_val: float) -> 
 
 
 # ============================================================
-# DESIGN SYSTEM (TIMES NEW ROMAN & DARK-BLACK / ALL-WHITE TEXT)
-# ============================================================
+
+# DESIGN SYSTEM: FUTURISTIC SCIENTIFIC WORKSTATION
 
 render_html(
     """
     <style>
         :root {
-            --tf-bg: #000000;
-            --tf-sidebar: #080808;
-            --tf-panel: #111111;
-            --tf-panel-alt: #1a1a1a;
-            --tf-border: #444444;
-            --tf-border-hover: #ffffff;
-            --tf-text: #ffffff;
-            --tf-muted: #b0b0b0;
-            --tf-serif: 'Times New Roman', Times, Georgia, serif;
+            --tf-bg: #070B16;
+            --tf-sidebar: #090F1F;
+            --tf-panel: #0D1425;
+            --tf-panel-alt: #111C32;
+            --tf-border: #243653;
+            --tf-border-hover: #00E5FF;
+            --tf-text: #E8F2FF;
+            --tf-muted: #91A4C2;
+            --tf-cyan: #00E5FF;
+            --tf-violet: #8B5CF6;
+            --tf-amber: #FFB020;
+            --tf-green: #34D399;
+            --tf-font: "Inter", "Segoe UI", Arial, sans-serif;
         }
 
-        /* 1. Global Typography: Times New Roman & Putih */
         html, body, .stApp,
-        [data-testid="stMarkdownContainer"] p,
-        [data-testid="stMarkdownContainer"] li,
-        [data-testid="stWidgetLabel"] p,
-        [data-testid="stCaptionContainer"] p,
+        [data-testid="stMarkdownContainer"],
+        [data-testid="stWidgetLabel"],
+        [data-testid="stCaptionContainer"],
         div[data-baseweb="select"] span,
         div[data-baseweb="input"] input,
         .stButton > button,
-        h1, h2, h3, h4,
-        [data-testid="stMarkdownContainer"] h1,
-        [data-testid="stMarkdownContainer"] h2,
-        [data-testid="stMarkdownContainer"] h3 {
-            font-family: var(--tf-serif) !important;
-            color: var(--tf-text) !important;
+        h1, h2, h3, h4 {
+            font-family: var(--tf-font) !important;
         }
 
-        /* 2. Background Hitam Total */
         .stApp {
-            background-color: var(--tf-bg);
+            background:
+                radial-gradient(
+                    ellipse at 75% 0%,
+                    rgba(0, 229, 255, 0.075),
+                    transparent 38%
+                ),
+                radial-gradient(
+                    ellipse at 0% 35%,
+                    rgba(139, 92, 246, 0.055),
+                    transparent 32%
+                ),
+                var(--tf-bg);
             color: var(--tf-text);
         }
 
-        .block-container {
-            max-width: 1340px;
-            padding-top: 3.6rem !important;
-            padding-bottom: 4rem !important;
+        [data-testid="stAppViewContainer"] {
+            background: transparent;
         }
 
-        /* 3. Sidebar Styling */
+        .block-container {
+            max-width: 1480px;
+            padding-top: 2rem !important;
+            padding-bottom: 3.5rem !important;
+        }
+
         [data-testid="stSidebar"] {
-            background: var(--tf-sidebar);
+            background: linear-gradient(
+                180deg, #0A1020 0%, #080D19 100%
+            );
             border-right: 1px solid var(--tf-border);
         }
 
-        [data-testid="stSidebar"] .stRadio > div[role="radiogroup"] {
-            gap: 0.3rem;
+        [data-testid="stSidebar"] > div:first-child {
+            background: transparent;
         }
 
-        [data-testid="stSidebar"] .stRadio > div[role="radiogroup"] > label {
-            padding: 0.6rem 0.9rem;
-            border-radius: 4px;
+        [data-testid="stSidebar"] .stRadio
+        > div[role="radiogroup"] {
+            gap: 0.35rem;
+        }
+
+        [data-testid="stSidebar"] .stRadio
+        > div[role="radiogroup"] > label {
+            padding: 0.65rem 0.8rem;
             border: 1px solid transparent;
-            font-size: 1rem;
-            color: var(--tf-text) !important;
-            transition: all 150ms ease;
+            border-radius: 9px;
+            transition: all 160ms ease;
         }
 
-        [data-testid="stSidebar"] .stRadio > div[role="radiogroup"] > label:hover {
-            background: rgba(255, 255, 255, 0.08);
-            border-color: var(--tf-border);
+        [data-testid="stSidebar"] .stRadio
+        > div[role="radiogroup"] > label:hover {
+            background: rgba(0, 229, 255, 0.07);
+            border-color: rgba(0, 229, 255, 0.25);
         }
 
-        [data-testid="stSidebar"] .stRadio > div[role="radiogroup"] > label:has(input:checked) {
-            background: #ffffff;
-            color: #000000 !important;
-            border-color: #ffffff;
-            font-weight: bold;
+        [data-testid="stSidebar"] .stRadio
+        > div[role="radiogroup"] > label:has(
+            input:checked
+        ) {
+            background: linear-gradient(
+                100deg,
+                rgba(0, 229, 255, 0.13),
+                rgba(139, 92, 246, 0.09)
+            );
+            border-color: rgba(0, 229, 255, 0.55);
+            box-shadow: inset 3px 0 0 var(--tf-cyan);
         }
 
-        [data-testid="stSidebar"] .stRadio > div[role="radiogroup"] > label:has(input:checked) * {
-            color: #000000 !important;
-        }
-
-        /* Brand Box */
         .tf-brand-box {
-            padding: 0.9rem 1.05rem;
-            background: var(--tf-panel);
-            border: 1px solid var(--tf-border);
-            border-radius: 4px;
+            padding: 1.15rem 1rem;
             margin-bottom: 1.4rem;
+            border: 1px solid rgba(0, 229, 255, 0.35);
+            border-radius: 12px;
+            background: linear-gradient(
+                135deg,
+                rgba(0, 229, 255, 0.09),
+                rgba(139, 92, 246, 0.09)
+            );
+            box-shadow: 0 0 24px rgba(0, 229, 255, 0.05);
         }
 
         .tf-brand-title {
-            font-size: 1.35rem;
-            font-weight: bold;
-            letter-spacing: 0.05em;
-            color: #ffffff;
+            color: var(--tf-cyan);
+            font-size: 1.65rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-shadow: 0 0 18px rgba(0, 229, 255, 0.28);
         }
 
         .tf-brand-sub {
-            font-size: 0.85rem;
+            margin-top: 0.3rem;
             color: var(--tf-muted);
-            margin-top: 0.2rem;
-            font-style: italic;
+            font-size: 0.7rem;
+            letter-spacing: 0.11em;
+            text-transform: uppercase;
         }
 
-        /* 4. Top Reference Bar */
         .tf-topbar {
             display: flex;
-            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            background: var(--tf-panel);
+            flex-wrap: wrap;
+            gap: 0.8rem 1.5rem;
+            padding: 0.75rem 1rem;
+            margin-bottom: 2rem;
+            background: rgba(13, 20, 37, 0.78);
             border: 1px solid var(--tf-border);
-            border-radius: 4px;
-            padding: 0.7rem 1.15rem;
-            margin-bottom: 1.75rem;
-            font-size: 0.9rem;
-            gap: 0.75rem;
+            border-radius: 10px;
+            color: var(--tf-muted);
+            font-size: 0.76rem;
         }
 
         .tf-topbar-group {
             display: flex;
-            align-items: center;
-            gap: 1.25rem;
             flex-wrap: wrap;
+            gap: 0.7rem 1.2rem;
         }
 
         .tf-topbar-item {
-            color: var(--tf-muted);
-            display: flex;
+            display: inline-flex;
             align-items: center;
             gap: 0.4rem;
         }
 
-        .tf-topbar-item strong {
-            color: var(--tf-text);
-            font-weight: bold;
-        }
-
+        .tf-topbar-item strong,
         .tf-topbar-val {
-            font-size: 0.88rem;
             color: var(--tf-text);
-            background: var(--tf-panel-alt);
-            padding: 0.15rem 0.45rem;
-            border: 1px solid var(--tf-border);
-            border-radius: 3px;
         }
 
         .tf-dot {
+            display: inline-block;
             width: 7px;
             height: 7px;
-            background: #ffffff;
             border-radius: 50%;
+            background: var(--tf-green);
+            box-shadow: 0 0 10px rgba(52, 211, 153, 0.75);
         }
 
-        /* 5. Page Header */
         .tf-header {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            flex-wrap: wrap;
-            gap: 1rem;
-            padding-bottom: 1.2rem;
-            margin-bottom: 1.5rem;
-            border-bottom: 2px solid var(--tf-border);
+            gap: 1.5rem;
+            margin: 0 0 2rem;
+            padding-bottom: 1.35rem;
+            border-bottom: 1px solid var(--tf-border);
         }
 
         .tf-eyebrow {
-            font-size: 0.85rem;
-            font-weight: bold;
+            color: var(--tf-cyan);
+            font-size: 0.72rem;
+            font-weight: 750;
+            letter-spacing: 0.16em;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--tf-muted);
-            margin-bottom: 0.3rem;
         }
 
         .tf-title {
-            font-size: 2.1rem;
-            font-weight: bold;
-            margin: 0;
-            line-height: 1.2;
-            color: #ffffff;
+            margin: 0.45rem 0 !important;
+            color: #F4F8FF !important;
+            font-size: clamp(1.9rem, 3.5vw, 2.8rem) !important;
+            font-weight: 800 !important;
+            letter-spacing: -0.045em;
+            line-height: 1.12;
         }
 
         .tf-subtitle {
+            max-width: 760px;
+            margin: 0.65rem 0 0;
             color: var(--tf-muted);
-            font-size: 1.05rem;
-            margin: 0.35rem 0 0 0;
-            font-style: italic;
+            font-size: 0.98rem;
+            line-height: 1.65;
         }
 
         .tf-badge {
-            font-size: 0.88rem;
-            color: var(--tf-text);
-            background: var(--tf-panel-alt);
-            border: 1px solid var(--tf-border);
-            padding: 0.4rem 0.8rem;
-            border-radius: 4px;
-            white-space: nowrap;
+            flex-shrink: 0;
+            padding: 0.5rem 0.8rem;
+            color: var(--tf-cyan);
+            background: rgba(0, 229, 255, 0.07);
+            border: 1px solid rgba(0, 229, 255, 0.35);
+            border-radius: 8px;
+            font-size: 0.72rem;
+            font-weight: 750;
+            letter-spacing: 0.06em;
         }
 
-        /* 6. Cards & Section Bars */
         .tf-card {
-            background: var(--tf-panel);
+            height: 100%;
+            padding: 1.35rem;
+            background: linear-gradient(
+                145deg,
+                rgba(17, 28, 50, 0.94),
+                rgba(11, 18, 34, 0.94)
+            );
             border: 1px solid var(--tf-border);
-            border-radius: 4px;
-            padding: 1.4rem;
-            margin-bottom: 0.85rem;
-            transition: border-color 160ms ease;
+            border-radius: 14px;
+            transition:
+                border-color 180ms ease,
+                transform 180ms ease,
+                box-shadow 180ms ease;
         }
 
         .tf-card:hover {
-            border-color: var(--tf-border-hover);
+            border-color: rgba(0, 229, 255, 0.65);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0, 229, 255, 0.055);
         }
 
         .tf-card-head {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 0.85rem;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
         }
 
         .tf-card-tag {
-            font-size: 0.82rem;
-            font-weight: bold;
-            color: var(--tf-text);
-            background: var(--tf-panel-alt);
-            border: 1px solid var(--tf-border);
-            padding: 0.2rem 0.5rem;
-            border-radius: 3px;
+            color: var(--tf-cyan);
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
         }
 
         .tf-card h3 {
-            font-size: 1.3rem;
-            font-weight: bold;
-            margin: 0 0 0.45rem 0;
-            color: #ffffff;
+            color: #F4F8FF;
+            font-size: 1.18rem;
+            font-weight: 750;
+            margin: 0.6rem 0;
         }
 
         .tf-card p {
             color: var(--tf-muted);
-            font-size: 1rem;
-            line-height: 1.6;
-            margin: 0 0 1.1rem 0;
+            font-size: 0.9rem;
+            line-height: 1.7;
         }
 
         .tf-card-meta {
             display: flex;
-            gap: 1.5rem;
-            padding-top: 0.85rem;
+            flex-wrap: wrap;
+            gap: 1.4rem;
+            margin-top: 1.4rem;
+            padding-top: 1rem;
             border-top: 1px solid var(--tf-border);
-            font-size: 0.9rem;
             color: var(--tf-muted);
+            font-size: 0.76rem;
         }
 
         .tf-card-meta strong {
-            color: var(--tf-text);
             display: block;
-            font-size: 0.95rem;
-            margin-top: 0.1rem;
+            margin-top: 0.35rem;
+            color: var(--tf-text);
+            font-size: 0.9rem;
         }
 
         .tf-section-bar {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: var(--tf-panel-alt);
+            flex-wrap: wrap;
+            gap: 0.5rem 1rem;
+            margin: 1.1rem 0 1rem;
+            padding: 0.8rem 1rem;
+            background: rgba(13, 20, 37, 0.85);
             border: 1px solid var(--tf-border);
-            padding: 0.6rem 1rem;
-            border-radius: 4px;
-            margin-bottom: 1rem;
-            font-size: 0.95rem;
-            font-weight: bold;
+            border-left: 3px solid var(--tf-cyan);
+            border-radius: 8px;
             color: var(--tf-text);
+            font-size: 0.84rem;
+            font-weight: 750;
+            letter-spacing: 0.025em;
         }
 
-        .tf-section-bar span.sub {
-            font-weight: normal;
-            font-size: 0.88rem;
+        .tf-section-bar .sub {
             color: var(--tf-muted);
-            font-style: italic;
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
         }
 
-        /* 7. Table Styling */
         .tf-table {
             width: 100%;
-            border-collapse: collapse;
-            font-size: 0.95rem;
-            background: var(--tf-panel);
-            border: 1px solid var(--tf-border);
-            border-radius: 4px;
+            border-collapse: separate;
+            border-spacing: 0;
             overflow: hidden;
+            border: 1px solid var(--tf-border);
+            border-radius: 10px;
+            font-size: 0.83rem;
         }
 
         .tf-table th {
-            background: var(--tf-panel-alt);
-            color: var(--tf-text);
+            padding: 0.85rem;
+            color: var(--tf-cyan);
+            background: #111C32;
             text-align: left;
-            padding: 0.65rem 1rem;
-            font-size: 0.88rem;
-            font-weight: bold;
-            border-bottom: 2px solid var(--tf-border);
+            font-size: 0.7rem;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
         }
 
         .tf-table td {
-            padding: 0.6rem 1rem;
-            border-bottom: 1px solid var(--tf-border);
+            padding: 0.8rem 0.85rem;
             color: var(--tf-text);
+            border-top: 1px solid rgba(36, 54, 83, 0.65);
+            overflow-wrap: anywhere;
+        }
+
+        .tf-table tr:nth-child(even) td {
+            background: rgba(17, 28, 50, 0.48);
         }
 
         .tf-table tr.active td {
-            background: #262626;
-            font-weight: bold;
-            color: #ffffff;
+            background: rgba(0, 229, 255, 0.09);
+            color: #FFFFFF;
         }
 
-        /* 8. History Item in Sidebar */
         .tf-hist-item {
-            background: var(--tf-panel);
+            padding: 0.75rem;
+            margin-bottom: 0.55rem;
+            background: rgba(13, 20, 37, 0.8);
             border: 1px solid var(--tf-border);
-            border-radius: 4px;
-            padding: 0.55rem 0.75rem;
-            margin-bottom: 0.45rem;
-            font-size: 0.88rem;
+            border-radius: 8px;
         }
 
         .tf-hist-top {
             display: flex;
             justify-content: space-between;
+            gap: 0.5rem;
             color: var(--tf-muted);
-            font-size: 0.78rem;
-            margin-bottom: 0.2rem;
-            font-style: italic;
+            font-size: 0.7rem;
         }
 
         .tf-hist-val {
-            font-size: 0.88rem;
-            color: var(--tf-text);
+            margin-top: 0.45rem;
+            color: var(--tf-cyan);
+            font-size: 0.8rem;
+            overflow-wrap: anywhere;
         }
 
-        /* 9. Inputs, Metrics & Buttons */
         [data-testid="stMetric"] {
-            background: var(--tf-panel);
+            padding: 1rem 1.1rem;
+            background: linear-gradient(
+                145deg,
+                rgba(17, 28, 50, 0.92),
+                rgba(10, 16, 31, 0.92)
+            );
             border: 1px solid var(--tf-border);
-            border-radius: 4px;
-            padding: 1rem 1.2rem;
+            border-radius: 12px;
         }
 
         [data-testid="stMetricLabel"] {
-            font-size: 0.9rem;
-            color: var(--tf-muted);
+            color: var(--tf-muted) !important;
+            font-size: 0.78rem !important;
         }
 
         [data-testid="stMetricValue"] {
-            color: #ffffff !important;
-            font-weight: bold;
-            font-size: 1.6rem !important;
+            color: var(--tf-cyan) !important;
+            font-size: clamp(1.2rem, 2vw, 1.8rem) !important;
+            font-weight: 800 !important;
+            overflow-wrap: anywhere;
         }
 
-        div[data-baseweb="input"] > div,
+        [data-testid="stMetricDelta"] {
+            font-size: 0.75rem !important;
+        }
+
+        [data-testid="stWidgetLabel"] p {
+            color: #C6D5EA !important;
+            font-size: 0.84rem !important;
+            font-weight: 600;
+        }
+
+        input, textarea,
         div[data-baseweb="select"] > div {
-            background-color: var(--tf-panel) !important;
-            border-color: var(--tf-border) !important;
-            border-radius: 4px !important;
+            background-color: #0B1324 !important;
+            color: var(--tf-text) !important;
+            border-color: #304463 !important;
+            border-radius: 8px !important;
+        }
+
+        input:focus, textarea:focus {
+            border-color: var(--tf-cyan) !important;
+            box-shadow: 0 0 0 1px var(--tf-cyan) !important;
+        }
+
+        .stSlider [data-baseweb="slider"] div[role="slider"] {
+            background: var(--tf-cyan) !important;
+            border-color: var(--tf-cyan) !important;
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
         }
 
         .stButton > button {
-            border-radius: 4px;
-            border: 1px solid var(--tf-border);
-            background: var(--tf-panel-alt);
-            color: var(--tf-text);
-            font-size: 0.95rem;
-            font-weight: bold;
-            min-height: 2.6rem;
-            transition: all 150ms ease;
+            min-height: 2.65rem;
+            color: var(--tf-text) !important;
+            background: #111C32;
+            border: 1px solid #304463;
+            border-radius: 9px;
+            font-weight: 700;
+            transition: all 160ms ease;
         }
 
         .stButton > button:hover {
-            border-color: #ffffff;
-            background: #222222;
+            color: var(--tf-cyan) !important;
+            border-color: var(--tf-cyan);
+            background: rgba(0, 229, 255, 0.07);
+            box-shadow: 0 0 18px rgba(0, 229, 255, 0.08);
         }
 
         .stButton > button[kind="primary"] {
-            background: #ffffff;
-            color: #000000 !important;
-            border-color: #ffffff;
+            color: #06111C !important;
+            background: linear-gradient(
+                100deg, #00E5FF, #67F4FF
+            ) !important;
+            border: 1px solid var(--tf-cyan) !important;
+            box-shadow: 0 0 18px rgba(0, 229, 255, 0.14);
+        }
+
+        .stButton > button[kind="primary"] p,
+        .stButton > button[kind="primary"] span {
+            color: #06111C !important;
+            -webkit-text-fill-color: #06111C !important;
         }
 
         .stButton > button[kind="primary"]:hover {
-            background: #e0e0e0;
-            color: #000000 !important;
+            background: #8BF7FF !important;
+            box-shadow: 0 0 24px rgba(0, 229, 255, 0.25);
         }
 
-        /* Footer */
+        [data-testid="stAlert"] {
+            border-radius: 10px;
+        }
+
+        [data-testid="stExpander"] {
+            background: rgba(13, 20, 37, 0.65);
+            border: 1px solid var(--tf-border);
+            border-radius: 10px;
+        }
+
         .tf-footer {
-            margin-top: 3.5rem;
-            padding-top: 1.2rem;
-            border-top: 1px solid var(--tf-border);
-            color: var(--tf-muted);
-            font-size: 0.88rem;
             display: flex;
             justify-content: space-between;
             flex-wrap: wrap;
-            gap: 1rem;
-            font-style: italic;
+            gap: 0.8rem 1rem;
+            margin-top: 3rem;
+            padding-top: 1.2rem;
+            border-top: 1px solid var(--tf-border);
+            color: var(--tf-muted);
+            font-size: 0.78rem;
         }
-    </style>
+
+        [data-testid="stPlotlyChart"] {
+            padding: 0.45rem;
+            background: rgba(13, 20, 37, 0.75);
+            border: 1px solid var(--tf-border);
+            border-radius: 12px;
+        }
+
+        hr {
+            border-color: var(--tf-border) !important;
+        }
+
+        @media (max-width: 768px) {
+            .block-container {
+                padding-top: 1rem !important;
+            }
+
+            .tf-header {
+                flex-direction: column;
+            }
+
+            .tf-title {
+                font-size: 1.9rem !important;
+            }
+
+            .tf-topbar {
+                align-items: flex-start;
+            }
+        }
+    
+        /* Typography: Inter + IBM Plex Sans */
+        @import url(
+            'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap'
+        );
+
+        .tf-title,
+        .tf-card h3,
+        .tf-section-bar,
+        .tf-brand-title,
+        h1, h2, h3, h4,
+        [data-testid="stMarkdownContainer"] h1,
+        [data-testid="stMarkdownContainer"] h2,
+        [data-testid="stMarkdownContainer"] h3 {
+            font-family: "IBM Plex Sans", "Inter", sans-serif !important;
+        }
+
+        html, body, .stApp,
+        [data-testid="stMarkdownContainer"] p,
+        [data-testid="stMarkdownContainer"] li,
+        [data-testid="stWidgetLabel"],
+        [data-testid="stCaptionContainer"],
+        input, textarea,
+        div[data-baseweb="select"] span,
+        .stButton > button {
+            font-family: "Inter", "IBM Plex Sans", sans-serif !important;
+        }
+
+        /* Streamlit header: reveal toolbar on interaction */
+        header[data-testid="stHeader"] {
+            background: transparent !important;
+        }
+
+        [data-testid="stToolbar"] {
+            opacity: 0 !important;
+            transition: opacity 180ms ease !important;
+        }
+
+        header[data-testid="stHeader"]:hover [data-testid="stToolbar"],
+        header[data-testid="stHeader"]:focus-within [data-testid="stToolbar"] {
+            opacity: 1 !important;
+        }
+
+        /* Deploy button: hidden until the header is hovered */
+        [data-testid="stDeployButton"] {
+            opacity: 0 !important;
+            transition: opacity 180ms ease !important;
+        }
+
+        header[data-testid="stHeader"]:hover [data-testid="stDeployButton"],
+        header[data-testid="stHeader"]:focus-within [data-testid="stDeployButton"] {
+            opacity: 1 !important;
+        }
+
+    
+        /* Montserrat typography */
+        @import url(
+            'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap'
+        );
+
+        :root {
+            --tf-font: "Montserrat", sans-serif;
+        }
+
+        html, body, .stApp,
+        [data-testid="stMarkdownContainer"],
+        [data-testid="stWidgetLabel"],
+        [data-testid="stCaptionContainer"],
+        div[data-baseweb="select"] span,
+        div[data-baseweb="input"] input,
+        input, textarea,
+        .stButton > button,
+        h1, h2, h3, h4,
+        .tf-title, .tf-card h3,
+        .tf-section-bar, .tf-brand-title {
+            font-family: "Montserrat", sans-serif !important;
+        }
+
+</style>
+
     """
 )
 
@@ -521,6 +714,8 @@ with st.sidebar:
             "Overview",
             "Unit Converter",
             "Ideal Gas Law",
+            "Sensible Heat",
+            "Simulation Lab",
             "Visualizer",
             "Documentation",
         ],
@@ -528,6 +723,8 @@ with st.sidebar:
             "Overview": "Overview",
             "Unit Converter": "Unit Converter",
             "Ideal Gas Law": "Ideal Gas Solver",
+            "Sensible Heat": "Sensible Heat Calculator",
+            "Simulation Lab": "Thermal Simulation Lab",
             "Visualizer": "P–V Visualizer",
             "Documentation": "Documentation",
         }.get(x, x),
@@ -1104,8 +1301,533 @@ elif page == "Ideal Gas Law":
 
 
 # ============================================================
-# PAGE 4: VISUALIZER
+# PAGE 4: SENSIBLE HEAT
 # ============================================================
+
+elif page == "Sensible Heat":
+
+    page_header(
+        "Module 03 · Thermal Energy",
+        "Sensible Heat Calculator",
+        "Estimate enthalpy change for a material with constant specific heat and no phase change.",
+        badge="ΔH = mcₚΔT",
+    )
+
+    st.latex(r"\Delta H = m c_p (T_2 - T_1)")
+
+    heat_col1, heat_col2 = st.columns([1, 1], gap="large")
+
+    with heat_col1:
+        render_html(
+            """
+            <div class="tf-section-bar">
+                <span>Material Parameters</span>
+                <span class="sub">SI Inputs</span>
+            </div>
+            """
+        )
+
+        mass_kg = st.number_input(
+            "Mass, m (kg)",
+            min_value=0.0,
+            value=1.0,
+            step=0.1,
+            key="sensible_mass_kg",
+        )
+        specific_heat = st.number_input(
+            "Specific Heat Capacity, cp (J/(kg·K))",
+            min_value=0.0,
+            value=500.0,
+            step=10.0,
+            key="sensible_cp",
+        )
+        initial_temp = st.number_input(
+            "Initial Temperature, T₁ (K)",
+            min_value=0.0,
+            value=298.15,
+            step=10.0,
+            key="sensible_initial_temp_k",
+        )
+        final_temp = st.number_input(
+            "Final Temperature, T₂ (K)",
+            min_value=0.0,
+            value=500.0,
+            step=10.0,
+            key="sensible_final_temp_k",
+        )
+        calculate_sensible = st.button(
+            "Calculate Enthalpy Change",
+            type="primary",
+            use_container_width=True,
+            key="calculate_sensible_heat_button",
+        )
+
+    with heat_col2:
+        render_html(
+            """
+            <div class="tf-section-bar">
+                <span>Model Definition</span>
+                <span class="sub">TF-M02</span>
+            </div>
+            """
+        )
+        st.markdown("**Governing equation**")
+        st.latex(r"\Delta H = m c_p \Delta T")
+        st.markdown(
+            """
+            **Model assumptions**
+            - Specific heat capacity is constant over the temperature interval.
+            - The material remains in the same phase.
+            - Temperatures are entered in kelvin (K).
+            - Mass is in kilograms (kg), and specific heat is in J/(kg·K).
+
+            A positive result means the material's enthalpy increases. A negative result
+            means its enthalpy decreases.
+            """
+        )
+        st.info(
+            "Enthalpy change is not automatically equal to heat transferred. "
+            "A full energy balance may be needed to determine heat transfer."
+        )
+
+    if calculate_sensible:
+        try:
+            result = calculate_sensible_heat(
+                mass_kg=mass_kg,
+                specific_heat_j_kg_k=specific_heat,
+                initial_temperature_k=initial_temp,
+                final_temperature_k=final_temp,
+            )
+            log_calculation("Sensible Heat", f"ΔH = {result:.6g} J")
+
+            st.markdown("### Calculation Result")
+            result_col1, result_col2 = st.columns(2, gap="medium")
+            with result_col1:
+                st.metric("Enthalpy Change", f"{result:.8g} J")
+            with result_col2:
+                st.metric("Enthalpy Change", f"{result / 1000:.8g} kJ")
+
+            if result > 0:
+                st.success("The material's enthalpy increased over the specified temperature interval.")
+            elif result < 0:
+                st.info("The material's enthalpy decreased over the specified temperature interval.")
+            else:
+                st.info("There is no sensible enthalpy change because the initial and final temperatures are equal.")
+
+            st.caption(
+                "Model TF-M02 assumes constant specific heat capacity and no phase change. "
+                "For temperature-dependent properties or phase changes, use a more detailed model."
+            )
+        except (SensibleHeatError, TypeError, ValueError) as exc:
+            st.error(f"Calculation error: {exc}")
+
+
+# ============================================================
+# PAGE 5: VISUALIZER
+# ============================================================
+
+elif page == "Simulation Lab":
+
+    page_header(
+        "Module 04 · Thermal Processing",
+        "Thermal Simulation Lab",
+        "Explore programmed thermal cycles and transient heat transfer.",
+        badge="THERMAL WORKSTATION",
+    )
+
+    mode = st.radio(
+        "Simulation mode",
+        [
+            "Programmed Thermal Cycle",
+            "Transient Heat Transfer",
+        ],
+        horizontal=True,
+        key="thermal_simulation_mode",
+    )
+
+    if mode == "Programmed Thermal Cycle":
+
+        st.markdown(
+            "Configure the thermal program, then inspect its "
+            "idealized temperature-time profile."
+        )
+
+        control_col, result_col = st.columns([1, 2], gap="large")
+
+        with control_col:
+            render_html(
+                """
+                <div class="tf-section-bar">
+                    <span>Furnace Parameters</span>
+                    <span class="sub">INPUT</span>
+                </div>
+                """
+            )
+
+            initial_temp = st.number_input(
+                "Initial temperature (°C)",
+                min_value=0.0,
+                max_value=2000.0,
+                value=25.0,
+                step=5.0,
+                key="sim_initial_temp",
+            )
+
+            target_temp = st.number_input(
+                "Target temperature (°C)",
+                min_value=0.0,
+                max_value=2000.0,
+                value=800.0,
+                step=25.0,
+                key="sim_target_temp",
+            )
+
+            heating_rate = st.number_input(
+                "Heating rate (°C/min)",
+                min_value=0.1,
+                max_value=100.0,
+                value=10.0,
+                step=0.5,
+                key="sim_heating_rate",
+            )
+
+            holding_time = st.number_input(
+                "Holding time (min)",
+                min_value=0.0,
+                max_value=1000.0,
+                value=30.0,
+                step=5.0,
+                key="sim_holding_time",
+            )
+
+            cooling_rate = st.number_input(
+                "Cooling rate (°C/min)",
+                min_value=0.1,
+                max_value=100.0,
+                value=5.0,
+                step=0.5,
+                key="sim_cooling_rate",
+            )
+
+            time_step = st.select_slider(
+                "Plot resolution (min)",
+                options=[0.25, 0.5, 1.0, 2.0, 5.0],
+                value=1.0,
+                key="sim_time_step",
+            )
+
+        try:
+            profile = generate_thermal_profile(
+                initial_temperature_c=initial_temp,
+                target_temperature_c=target_temp,
+                heating_rate_c_per_min=heating_rate,
+                holding_time_min=holding_time,
+                cooling_rate_c_per_min=cooling_rate,
+                time_step_min=time_step,
+            )
+
+            with result_col:
+                render_html(
+                    """
+                    <div class="tf-section-bar">
+                        <span>Thermal Cycle Monitor</span>
+                        <span class="sub">MODEL OUTPUT</span>
+                    </div>
+                    """
+                )
+
+                metric1, metric2 = st.columns(2)
+                metric1.metric(
+                    "Heating",
+                    f"{profile.heating_duration_min:.1f} min",
+                )
+                metric2.metric(
+                    "Holding",
+                    f"{profile.holding_duration_min:.1f} min",
+                )
+
+                metric3, metric4 = st.columns(2)
+                metric3.metric(
+                    "Cooling",
+                    f"{profile.cooling_duration_min:.1f} min",
+                )
+                metric4.metric(
+                    "Total cycle",
+                    f"{profile.total_duration_min:.1f} min",
+                )
+
+                figure = create_thermal_cycle_figure(
+                    profile,
+                    target_temperature_c=target_temp,
+                )
+
+                st.plotly_chart(
+                    figure,
+                    use_container_width=True,
+                    key="thermal_cycle_chart",
+                )
+
+                st.caption(
+                    f"{len(profile.time_min)} data points · "
+                    f"Initial: {initial_temp:.1f} °C · "
+                    f"Target: {target_temp:.1f} °C"
+                )
+
+            st.info(
+                "MODEL VALIDATION NOTICE\n\n"
+                "Idealized thermal profile. Real furnace behavior may differ."
+            )
+
+            with st.expander("View model assumptions and limitations"):
+                st.markdown(
+                    """
+                    **Model assumptions**
+
+                    - Heating and cooling rates are constant.
+                    - The material is assumed to track the programmed
+                      temperature instantly.
+
+                    **Current limitations**
+
+                    - Furnace thermal inertia is not modeled.
+                    - Heat loss to the surroundings is not included.
+                    - Temperature gradients within the material are not modeled.
+                    - Phase transformations and reaction kinetics are excluded.
+
+                    **Engineering note**
+
+                    Use this simulation for thermal process-profile exploration.
+                    It is not a validated prediction of real furnace behavior.
+                    """
+                )
+
+        except ValueError as exc:
+            st.error(f"Invalid simulation parameters: {exc}")
+
+    else:
+
+        st.markdown(
+            "Calculate the transient temperature response of an object "
+            "exchanging heat with a constant-temperature environment."
+        )
+
+        input_col, output_col = st.columns([1, 2], gap="large")
+
+        with input_col:
+            render_html(
+                """
+                <div class="tf-section-bar">
+                    <span>Heat Transfer Parameters</span>
+                    <span class="sub">INPUT</span>
+                </div>
+                """
+            )
+
+            initial_temp_ht = st.number_input(
+                "Initial object temperature (°C)",
+                min_value=-273.15,
+                max_value=3000.0,
+                value=25.0,
+                step=5.0,
+                key="ht_initial_temp",
+            )
+
+            ambient_temp_ht = st.number_input(
+                "Ambient temperature (°C)",
+                min_value=-273.15,
+                max_value=3000.0,
+                value=200.0,
+                step=5.0,
+                key="ht_ambient_temp",
+            )
+
+            mass_ht = st.number_input(
+                "Object mass (kg)",
+                min_value=0.001,
+                max_value=10000.0,
+                value=1.0,
+                step=0.1,
+                key="ht_mass",
+            )
+
+            specific_heat_ht = st.number_input(
+                "Specific heat capacity (J/kg·K)",
+                min_value=1.0,
+                max_value=10000.0,
+                value=500.0,
+                step=25.0,
+                key="ht_specific_heat",
+            )
+
+            coefficient_ht = st.number_input(
+                "Convection coefficient (W/m²·K)",
+                min_value=0.1,
+                max_value=10000.0,
+                value=25.0,
+                step=1.0,
+                key="ht_coefficient",
+            )
+
+            area_ht = st.number_input(
+                "Exposed surface area (m²)",
+                min_value=0.0001,
+                max_value=10000.0,
+                value=0.1,
+                step=0.01,
+                format="%.4f",
+                key="ht_area",
+            )
+
+            duration_ht = st.number_input(
+                "Simulation duration (s)",
+                min_value=0.0,
+                max_value=1000000.0,
+                value=600.0,
+                step=60.0,
+                key="ht_duration",
+            )
+
+            step_ht = st.number_input(
+                "Time step (s)",
+                min_value=0.01,
+                max_value=10000.0,
+                value=1.0,
+                step=1.0,
+                key="ht_time_step",
+            )
+
+        try:
+            result = simulate_lumped_heat_transfer(
+                initial_temperature_c=initial_temp_ht,
+                ambient_temperature_c=ambient_temp_ht,
+                mass_kg=mass_ht,
+                specific_heat_j_per_kg_k=specific_heat_ht,
+                heat_transfer_coefficient_w_per_m2_k=coefficient_ht,
+                surface_area_m2=area_ht,
+                duration_s=duration_ht,
+                time_step_s=step_ht,
+            )
+
+            with output_col:
+                render_html(
+                    """
+                    <div class="tf-section-bar">
+                        <span>Transient Response Monitor</span>
+                        <span class="sub">MODEL OUTPUT</span>
+                    </div>
+                    """
+                )
+
+                metric1, metric2 = st.columns(2)
+                metric1.metric(
+                    "Time constant",
+                    f"{result.time_constant_s:.2f} s",
+                )
+                metric2.metric(
+                    "Final temperature",
+                    f"{result.temperature_c[-1]:.2f} °C",
+                )
+
+                metric3, metric4 = st.columns(2)
+                metric3.metric(
+                    "Initial temperature",
+                    f"{result.temperature_c[0]:.2f} °C",
+                )
+                metric4.metric(
+                    "Ambient temperature",
+                    f"{result.ambient_temperature_c:.2f} °C",
+                )
+
+                import plotly.graph_objects as go
+
+                figure = go.Figure()
+                figure.add_trace(
+                    go.Scatter(
+                        x=result.time_s,
+                        y=result.temperature_c,
+                        mode="lines",
+                        name="Object temperature",
+                        line=dict(color="#00E5FF", width=3),
+                        hovertemplate=(
+                            "Time: %{x:.2f} s<br>"
+                            "Temperature: %{y:.2f} °C"
+                            "<extra></extra>"
+                        ),
+                    )
+                )
+
+                figure.add_hline(
+                    y=result.ambient_temperature_c,
+                    line_dash="dash",
+                    line_color="#FFB020",
+                    annotation_text="Ambient temperature",
+                )
+
+                figure.update_layout(
+                    template="plotly_dark",
+                    paper_bgcolor="#070B16",
+                    plot_bgcolor="#0D1425",
+                    font=dict(
+                        family="Montserrat, sans-serif",
+                        color="#EAF7FF",
+                    ),
+                    xaxis_title="Time (s)",
+                    yaxis_title="Temperature (°C)",
+                    margin=dict(l=20, r=20, t=40, b=20),
+                    legend=dict(
+                        orientation="h",
+                        yanchor="bottom",
+                        y=1.02,
+                        xanchor="left",
+                        x=0,
+                    ),
+                )
+
+                st.plotly_chart(
+                    figure,
+                    use_container_width=True,
+                    key="transient_heat_transfer_chart",
+                )
+
+                st.caption(
+                    f"{len(result.time_s)} data points · "
+                    f"Duration: {result.duration_s:.1f} s"
+                )
+
+            st.info(
+                "LUMPED-CAPACITANCE MODEL · This model assumes uniform "
+                "object temperature, constant material properties, "
+                "constant ambient temperature, and convection-only heat "
+                "transfer. Radiation, internal temperature gradients, "
+                "and phase transformations are not included."
+            )
+
+            with st.expander("View governing equation and assumptions"):
+                st.latex(
+                    r"T(t)=T_\infty+(T_0-T_\infty)e^{-t/\tau}"
+                )
+                st.latex(r"\tau=\frac{mc_p}{hA}")
+                st.markdown(
+                    """
+                    The model uses the analytical solution for a
+                    thermally uniform object exchanging heat with a
+                    constant-temperature environment.
+
+                    **Validity:** the lumped-capacitance approximation
+                    is most appropriate when the Biot number is small,
+                    commonly Bi < 0.1. The Biot number cannot be assessed
+                    here without a characteristic length and thermal
+                    conductivity.
+
+                    This is an educational engineering model, not a
+                    validated prediction for a particular furnace or
+                    industrial component.
+                    """
+                )
+
+        except ValueError as exc:
+            st.error(f"Invalid heat-transfer parameters: {exc}")
+
 
 elif page == "Visualizer":
 
@@ -1156,7 +1878,7 @@ elif page == "Visualizer":
 
 
 # ============================================================
-# PAGE 5: DOCUMENTATION
+# PAGE 6: DOCUMENTATION
 # ============================================================
 
 elif page == "Documentation":
@@ -1188,10 +1910,11 @@ elif page == "Documentation":
                 <div class="tf-card-head">
                     <span class="tf-card-tag">Assumptions</span>
                 </div>
-                <h3>Ideal Gas & Dimensional Kernels</h3>
+                <h3>Ideal Gas & Sensible Heat Models</h3>
                 <p>
                     The Ideal Gas module assumes compressibility factor Z = 1.0. For high-pressure
-                    or cryogenic regimes, real-gas equations of state should be used.
+                    or cryogenic regimes, real-gas equations of state should be used. The Sensible
+                    Heat model assumes constant specific heat capacity and no phase change.
                 </p>
             </div>
             """
@@ -1210,6 +1933,8 @@ elif page == "Documentation":
                     7 fundamental physical classes with full-spectrum table readout.<br><br>
                     • <strong>Ideal Gas Solver:</strong> Solves PV = nRT with built-in
                     STP, NTP, SATP, and furnace zone reference presets.<br><br>
+                    • <strong>Sensible Heat Calculator:</strong> Estimates enthalpy change
+                    using constant specific heat capacity, assuming no phase change.<br><br>
                     • <strong>P–V Visualizer:</strong> Generates real-time isothermal
                     compression and expansion curves.
                 </p>
@@ -1225,7 +1950,7 @@ elif page == "Documentation":
 render_html(
     """
     <div class="tf-footer">
-        <span>ThermoForge v0.3</span>
+        <span>ThermoForge v0.4</span>
         <span>Engineering Thermodynamics & Scientific Computing</span>
         <span>Verify critical outputs against NIST / JANAF standards.</span>
     </div>
