@@ -110,16 +110,18 @@ def build_creative_fun_sankey(
     )
 
     fig.update_layout(
+        autosize=True,
         title={
             "text": "Mode 1: Dapur Raksasa Krusibel (Creative & Playful Thermal Flow)",
-            "font": {"family": THERMOFORGE_SERIF_STACK, "size": 18, "color": text_col},
+            "font": {"family": THERMOFORGE_SERIF_STACK, "size": 17, "color": text_col},
             "x": 0.0,
+            "automargin": True,
         },
         paper_bgcolor=paper_bg,
         plot_bgcolor=paper_bg,
         font={"family": THERMOFORGE_SERIF_STACK, "size": 12.5, "color": text_col},
         height=490,
-        margin=dict(l=18, r=18, t=58, b=24),
+        margin=dict(l=12, r=12, t=54, b=20),
     )
     return fig
 
@@ -203,7 +205,7 @@ def build_professional_sankey(
         fig,
         title="Mode 2: First-Law Blast Furnace Energy & Enthalpy Ledger (MJ/tHM)",
         height=490,
-        margin=dict(l=18, r=18, t=58, b=24),
+        margin=dict(l=12, r=12, t=54, b=20),
         theme_mode=theme_mode,
     )
     fig.update_layout(font={"family": THERMOFORGE_SERIF_STACK, "size": 12.2})
@@ -350,7 +352,7 @@ def build_flexible_sankey(
         fig,
         title=custom_title.strip() or "Mode 3: Custom Interactive Thermal Sankey",
         height=520 if orientation == "h" else 600,
-        margin=dict(l=18, r=18, t=58, b=24),
+        margin=dict(l=12, r=12, t=54, b=20),
         theme_mode=theme_mode,
     )
     fig.update_layout(font={"family": THERMOFORGE_SERIF_STACK, "size": 12.2})

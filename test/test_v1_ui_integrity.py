@@ -114,8 +114,22 @@ def test_overview_visual_assets_and_surface_modes():
     assert "EB Garamond" in light_css
     assert ".tf-frac" in dark_css
     assert "stExpandSidebarButton" in dark_css
+    assert "tf_mobile_nav_bar" in dark_css
+    assert "@media (max-width: 640px)" in dark_css
+    assert "tf-step-formula" in dark_css and "overflow-x: auto" in dark_css
     assert "\u2014" not in dark_css
     assert "\u2014" not in light_css
+
+
+def test_mobile_3d_studio_and_blast_furnace_controls():
+    from app.visualizations.blast_furnace_studio import BLAST_FURNACE_STUDIO_TEMPLATE
+
+    assert "computeStudioFov" in BLAST_FURNACE_STUDIO_TEMPLATE
+    assert 'id="mobile-legend-toggle"' in BLAST_FURNACE_STUDIO_TEMPLATE
+    assert "touch-action: none" in BLAST_FURNACE_STUDIO_TEMPLATE
+    assert "computePortraitFov" in BLAST_FURNACE_HTML
+    assert 'id="mobileInspectBtn"' in BLAST_FURNACE_HTML
+    assert 'id="toggleComponentPanelBtn"' in BLAST_FURNACE_HTML
 
 
 def test_stacked_fraction_and_thermal_chart_theme_and_apptest():
@@ -135,7 +149,19 @@ def test_stacked_fraction_and_thermal_chart_theme_and_apptest():
 
     at = AppTest.from_file(str(PROJECT_ROOT / "app" / "main.py"), default_timeout=25).run()
     assert len(at.exception) == 0
-    for nav_key in ("nav_unit_converter", "nav_ideal_gas", "nav_sensible_heat", "nav_simulation_lab", "nav_visualizer", "nav_bf_studio", "nav_documentation", "nav_founder"):
+    for nav_key in (
+        "nav_unit_converter",
+        "nav_ideal_gas",
+        "nav_sensible_heat",
+        "nav_simulation_lab",
+        "nav_visualizer",
+        "nav_bf_studio",
+        "nav_bf_3d",
+        "nav_documentation",
+        "nav_founder",
+        "mob_nav_ideal_gas",
+        "mob_nav_bf_studio",
+    ):
         at.button(key=nav_key).click().run()
         assert len(at.exception) == 0, f"Exception on {nav_key}: {at.exception[0].value}"
 

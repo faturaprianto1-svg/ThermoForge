@@ -58,6 +58,7 @@ BLAST_FURNACE_STUDIO_TEMPLATE = r"""<!DOCTYPE html>
     display: block;
     width: 100%;
     height: 100%;
+    touch-action: none;
   }
 
   .mono {
@@ -446,9 +447,153 @@ BLAST_FURNACE_STUDIO_TEMPLATE = r"""<!DOCTYPE html>
     white-space: nowrap;
   }
 
-  @media (max-width: 720px) {
-    #quick-comp-strip, #legend-box { display: none; }
-    #explorer-panel { width: 255px; }
+  #mobile-legend-toggle {
+    display: none;
+    pointer-events: auto;
+  }
+
+  @media (max-width: 768px) {
+    #hud-header {
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      max-width: none;
+      gap: 4px;
+    }
+
+    #hud-header h2 {
+      font-size: 15px;
+      line-height: 1.15;
+    }
+
+    #hud-subtitle {
+      font-size: 10px;
+    }
+
+    .honesty-pill {
+      font-size: 9px;
+      padding: 2px 6px;
+    }
+
+    #mobile-legend-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(29, 27, 24, 0.9);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #mobile-legend-toggle.active {
+      border-color: var(--amber);
+      background: rgba(180, 131, 90, 0.25);
+    }
+
+    /* Keep all 12 quick zone chips swipeable horizontally on phones */
+    #quick-comp-strip {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      max-width: 100%;
+      gap: 5px;
+      padding-bottom: 2px;
+    }
+
+    #quick-comp-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .comp-chip {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      padding: 5px 9px;
+      font-size: 10.5px;
+    }
+
+    /* Floating toggleable Key & Scenario card on mobile */
+    #legend-box {
+      display: none;
+      left: 8px;
+      right: auto;
+      top: 96px;
+      bottom: auto;
+      width: min(260px, calc(100% - 16px));
+      z-index: 14;
+    }
+
+    #legend-box.mobile-open {
+      display: flex;
+    }
+
+    /* Turn Component Explorer into a compact bottom sheet above the full dock */
+    #explorer-panel {
+      top: auto;
+      left: 8px;
+      right: 8px;
+      bottom: 132px;
+      width: auto;
+      height: auto;
+      max-height: calc(100% - 245px);
+      z-index: 12;
+    }
+
+    #explorer-panel.collapsed {
+      left: auto;
+      right: 8px;
+      top: auto;
+      bottom: 132px;
+      height: 34px;
+      width: auto;
+      min-width: 165px;
+      border-radius: 999px;
+    }
+
+    #explorer-panel.collapsed .panel-top {
+      height: 34px;
+      border-bottom: none;
+      border-radius: 999px;
+      gap: 8px;
+    }
+
+    #bottom-dock {
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      padding: 6px 8px;
+      gap: 5px;
+    }
+
+    .dock-divider {
+      display: none;
+    }
+
+    .dock-group {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      width: 100%;
+      gap: 4px;
+    }
+
+    .dock-group::-webkit-scrollbar {
+      display: none;
+    }
+
+    .dock-btn {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      padding: 6px 10px;
+      font-size: 10.5px;
+    }
   }
 </style>
 </head>
@@ -460,6 +605,7 @@ BLAST_FURNACE_STUDIO_TEMPLATE = r"""<!DOCTYPE html>
     <div class="eyebrow-row">
       <span class="eyebrow">ThermoForge · Blast Furnace Studio</span>
       <span id="mode-honesty-pill" class="honesty-pill">ILLUSTRATIVE 3D + NIST-JANAF SCENARIO</span>
+      <button id="mobile-legend-toggle" type="button">Key &amp; Scenario</button>
     </div>
     <h2>Interactive Blast Furnace Process Explorer</h2>
     <div id="hud-subtitle">Drag: orbit · Right-drag: pan · Scroll: zoom · Click zones or chips</div>
@@ -792,9 +938,14 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x080d16);
 scene.fog = new THREE.FogExp2(0x080d16, 0.017);
 
+function computeStudioFov(aspect) {
+  return aspect < 0.95 ? Math.min(54, 38 / Math.max(0.66, aspect)) : 38;
+}
+
+const initAspect = (container.clientWidth || 1) / (container.clientHeight || 1);
 const camera = new THREE.PerspectiveCamera(
-  38,
-  container.clientWidth / container.clientHeight,
+  computeStudioFov(initAspect),
+  initAspect,
   0.1,
   120
 );
@@ -1482,6 +1633,40 @@ COMP_KEYS.forEach((key) => {
   chipContainer.appendChild(btn);
 });
 
+const explorerPanel = document.getElementById("explorer-panel");
+const toggleExplorerBtn = document.getElementById("toggle-explorer-btn");
+const legendBox = document.getElementById("legend-box");
+const mobileLegendToggle = document.getElementById("mobile-legend-toggle");
+
+function setExplorerCollapsed(collapsed) {
+  explorerPanel.classList.toggle("collapsed", collapsed);
+  if (window.innerWidth <= 768) {
+    toggleExplorerBtn.textContent = collapsed ? "Inspect ▴" : "Close ▾";
+    if (!collapsed && legendBox && mobileLegendToggle) {
+      legendBox.classList.remove("mobile-open");
+      mobileLegendToggle.classList.remove("active");
+    }
+  } else {
+    toggleExplorerBtn.textContent = collapsed ? "▸" : "▾";
+  }
+}
+
+if (window.innerWidth <= 768) {
+  setExplorerCollapsed(true);
+  const subEl = document.getElementById("hud-subtitle");
+  if (subEl) subEl.textContent = "1-finger orbit · 2-finger zoom · Tap zone or chip";
+}
+
+if (mobileLegendToggle && legendBox) {
+  mobileLegendToggle.addEventListener("click", () => {
+    const isOpen = legendBox.classList.toggle("mobile-open");
+    mobileLegendToggle.classList.toggle("active", isOpen);
+    if (isOpen && window.innerWidth <= 768) {
+      setExplorerCollapsed(true);
+    }
+  });
+}
+
 function selectComponent(id) {
   const data = COMPONENTS[id];
   if (!data) return;
@@ -1504,6 +1689,9 @@ function selectComponent(id) {
   document.querySelectorAll(".comp-chip").forEach((c) => {
     c.classList.toggle("active", c.dataset.comp === id);
   });
+  if (window.innerWidth <= 768) {
+    setExplorerCollapsed(false);
+  }
 }
 
 function clearSelection() {
@@ -1634,10 +1822,9 @@ document.getElementById("reset-cam-btn").addEventListener("click", resetCamera);
 document.getElementById("focus-comp-btn").addEventListener("click", focusSelected);
 document.getElementById("clear-comp-btn").addEventListener("click", clearSelection);
 
-const explorerPanel = document.getElementById("explorer-panel");
-document.getElementById("toggle-explorer-btn").addEventListener("click", (e) => {
-  const collapsed = explorerPanel.classList.toggle("collapsed");
-  e.target.textContent = collapsed ? "▸" : "▾";
+document.getElementById("toggle-explorer-btn").addEventListener("click", () => {
+  const collapsed = !explorerPanel.classList.contains("collapsed");
+  setExplorerCollapsed(collapsed);
 });
 
 // Raycasting: Hover & Click
@@ -1647,6 +1834,7 @@ const hoverTip = document.getElementById("hover-tip");
 let downPos = { x: 0, y: 0 };
 
 renderer.domElement.addEventListener("pointermove", (e) => {
+  if (e.pointerType === "touch") return;
   const rect = renderer.domElement.getBoundingClientRect();
   pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1676,8 +1864,9 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
 });
 
 renderer.domElement.addEventListener("pointerup", (e) => {
-  if (e.button !== 0) return;
-  if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  const tapTolerance = e.pointerType === "touch" ? 12 : 6;
+  if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > tapTolerance) return;
 
   const rect = renderer.domElement.getBoundingClientRect();
   pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1791,14 +1980,24 @@ function animate() {
 }
 animate();
 
-// Responsive resize
+// Responsive resize & mobile/desktop drawer sync
 const resizeObserver = new ResizeObserver(() => {
   const w = container.clientWidth;
   const h = container.clientHeight;
   if (w > 0 && h > 0) {
-    camera.aspect = w / h;
+    const aspect = w / h;
+    camera.aspect = aspect;
+    camera.fov = computeStudioFov(aspect);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
+    const subEl = document.getElementById("hud-subtitle");
+    if (subEl) {
+      subEl.textContent =
+        window.innerWidth <= 768
+          ? "1-finger orbit · 2-finger zoom · Tap zone or chip"
+          : "Drag: orbit · Right-drag: pan · Scroll: zoom · Click zones or chips";
+    }
+    setExplorerCollapsed(explorerPanel.classList.contains("collapsed"));
   }
 });
 resizeObserver.observe(container);

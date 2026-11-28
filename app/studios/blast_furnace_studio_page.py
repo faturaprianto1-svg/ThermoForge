@@ -313,12 +313,18 @@ def render_blast_furnace_studio_page(page_header_fn, log_calc_fn, theme_mode: st
                     xaxis_title="Temperature, T (K)",
                     yaxis_title="Molar Reaction Energy (kJ/mol)",
                     height=360,
-                    margin=dict(l=28, r=28, t=56, b=84),
+                    margin=dict(l=16, r=16, t=54, b=84),
                     legend_bottom=True,
                     theme_mode=theme_mode,
                 )
                 fig_dg.update_layout(title_font_size=15.5)
-                st.plotly_chart(fig_dg, width="stretch", theme=None, key="bfs_rxn_dg_chart")
+                st.plotly_chart(
+                    fig_dg,
+                    width="stretch",
+                    theme=None,
+                    config={"displaylogo": False, "responsive": True},
+                    key="bfs_rxn_dg_chart",
+                )
 
             # Baur-Glaessner Fe-C-O Equilibrium Diagram via SimulationExecutor
             _, executor = _get_blast_furnace_executor()
@@ -356,12 +362,18 @@ def render_blast_furnace_studio_page(page_header_fn, log_calc_fn, theme_mode: st
                 xaxis_title="Temperature, T (K)",
                 yaxis_title="Equilibrium CO Share (%)",
                 height=375,
-                margin=dict(l=24, r=20, t=54, b=92),
+                margin=dict(l=16, r=16, t=54, b=92),
                 legend_bottom=True,
                 theme_mode=theme_mode,
             )
             fig_bg.update_yaxes(range=[0, 102])
-            st.plotly_chart(fig_bg, width="stretch", theme=None, key="bfs_baur_glassner_chart")
+            st.plotly_chart(
+                fig_bg,
+                width="stretch",
+                theme=None,
+                config={"displaylogo": False, "responsive": True},
+                key="bfs_baur_glassner_chart",
+            )
 
     # ==========================================================
     # TAB 3: MASS BALANCE, HEAT BALANCE & 3-TYPE SANKEY DIAGRAMS
@@ -412,10 +424,11 @@ def render_blast_furnace_studio_page(page_header_fn, log_calc_fn, theme_mode: st
             st.session_state["bal_slag_t"] = vals["slag_t"]
             st.session_state["bal_top_t"] = vals["top_t"]
 
-        bp1, bp2, bp3 = st.columns(3, gap="small")
-        bp1.button("Standard Industrial BF", key="bal_pre_std", width="stretch", on_click=_apply_bal_preset, args=("std",))
-        bp2.button("High-PCI + O2 Enriched", key="bal_pre_pci", width="stretch", on_click=_apply_bal_preset, args=("high_pci",))
-        bp3.button("Classical All-Coke Run", key="bal_pre_coke", width="stretch", on_click=_apply_bal_preset, args=("all_coke",))
+        with st.container(key="bal_presets"):
+            bp1, bp2, bp3 = st.columns(3, gap="small")
+            bp1.button("Standard Industrial BF", key="bal_pre_std", width="stretch", on_click=_apply_bal_preset, args=("std",))
+            bp2.button("High-PCI + O2 Enriched", key="bal_pre_pci", width="stretch", on_click=_apply_bal_preset, args=("high_pci",))
+            bp3.button("Classical All-Coke Run", key="bal_pre_coke", width="stretch", on_click=_apply_bal_preset, args=("all_coke",))
 
         bal_res = None
         bal_ctrl, bal_out = st.columns([1.0, 1.58], gap="large")
@@ -579,11 +592,33 @@ def render_blast_furnace_studio_page(page_header_fn, log_calc_fn, theme_mode: st
 
             if sankey_mode.startswith("Type 1"):
                 fig_sk1 = build_creative_fun_sankey(bal_res, theme_mode=theme_mode)
-                st.plotly_chart(fig_sk1, width="stretch", theme=None, key="bfs_sankey_creative")
+                st.markdown(
+                    '<div class="tf-mobile-swipe-hint">Swipe horizontally to inspect the full energy flow diagram.</div>',
+                    unsafe_allow_html=True,
+                )
+                with st.container(key="bfs_sankey_wrap"):
+                    st.plotly_chart(
+                        fig_sk1,
+                        width="stretch",
+                        theme=None,
+                        config={"displaylogo": False, "responsive": True},
+                        key="bfs_sankey_creative",
+                    )
                 st.caption("Hover di setiap pita aliran untuk membaca cerita lucu di balik angka termodinamika real-time Anda!")
             elif sankey_mode.startswith("Type 2"):
                 fig_sk2 = build_professional_sankey(bal_res, theme_mode=theme_mode)
-                st.plotly_chart(fig_sk2, width="stretch", theme=None, key="bfs_sankey_pro")
+                st.markdown(
+                    '<div class="tf-mobile-swipe-hint">Swipe horizontally to inspect the full energy flow diagram.</div>',
+                    unsafe_allow_html=True,
+                )
+                with st.container(key="bfs_sankey_wrap"):
+                    st.plotly_chart(
+                        fig_sk2,
+                        width="stretch",
+                        theme=None,
+                        config={"displaylogo": False, "responsive": True},
+                        key="bfs_sankey_pro",
+                    )
                 st.caption("Publication-grade First-Law energy diagram referenced to 298.15 K and 1,000 kg hot metal.")
             else:
                 fx1, fx2, fx3, fx4 = st.columns(4, gap="small")
@@ -617,7 +652,18 @@ def render_blast_furnace_studio_page(page_header_fn, log_calc_fn, theme_mode: st
                 )
                 if not any(r["Direction"] == "Heat Output" for r in sk_rows):
                     st.warning("All output sinks are currently excluded. Deselect at least one sink stream to show outgoing destination flows.")
-                st.plotly_chart(fig_sk3, width="stretch", theme=None, key="bfs_sankey_flex")
+                st.markdown(
+                    '<div class="tf-mobile-swipe-hint">Swipe horizontally or switch Orientation to Vertical (Top->Down) for compact mobile viewing.</div>',
+                    unsafe_allow_html=True,
+                )
+                with st.container(key="bfs_sankey_wrap"):
+                    st.plotly_chart(
+                        fig_sk3,
+                        width="stretch",
+                        theme=None,
+                        config={"displaylogo": False, "responsive": True},
+                        key="bfs_sankey_flex",
+                    )
 
                 sk_df = pd.DataFrame(sk_rows)
                 d_left, d_right = st.columns([2.5, 1.0])

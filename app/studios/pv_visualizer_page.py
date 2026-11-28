@@ -106,12 +106,13 @@ def render_pv_visualizer_page(page_header_fn, log_calc_fn, theme_mode: str = "da
             st.session_state[k] = v
 
     st.caption("REAL-WORLD ENGINEERING CASE PRESETS")
-    pc1, pc2, pc3, pc4, pc5 = st.columns(5, gap="small")
-    pc1.button("High-P CO₂", width="stretch", on_click=_apply_pv_preset, args=("co2_critical",))
-    pc2.button("BF Top-Gas", width="stretch", on_click=_apply_pv_preset, args=("trt_expansion",))
-    pc3.button("Hot Blast", width="stretch", on_click=_apply_pv_preset, args=("blast_compress",))
-    pc4.button("Carnot 1200K", width="stretch", on_click=_apply_pv_preset, args=("carnot",))
-    pc5.button("Otto r=8.5", width="stretch", on_click=_apply_pv_preset, args=("otto",))
+    with st.container(key="pv_presets"):
+        pc1, pc2, pc3, pc4, pc5 = st.columns(5, gap="small")
+        pc1.button("High-P CO₂", width="stretch", on_click=_apply_pv_preset, args=("co2_critical",))
+        pc2.button("BF Top-Gas", width="stretch", on_click=_apply_pv_preset, args=("trt_expansion",))
+        pc3.button("Hot Blast", width="stretch", on_click=_apply_pv_preset, args=("blast_compress",))
+        pc4.button("Carnot 1200K", width="stretch", on_click=_apply_pv_preset, args=("carnot",))
+        pc5.button("Otto r=8.5", width="stretch", on_click=_apply_pv_preset, args=("otto",))
 
     mode = st.radio(
         "Analysis Mode",
@@ -278,13 +279,19 @@ def render_pv_visualizer_page(page_header_fn, log_calc_fn, theme_mode: str = "da
                     xaxis_title="Volume, V (Liters)",
                     yaxis_title="Absolute Pressure, P (bar)",
                     height=445,
-                    margin=dict(l=24, r=28, t=58, b=115),
+                    margin=dict(l=14, r=16, t=54, b=110),
                     legend_bottom=True,
                     theme_mode=theme_mode,
                 )
                 fig.update_xaxes(range=[min(res.v1_m3, res.v2_m3) * 1000.0 - v_pad, max(res.v1_m3, res.v2_m3) * 1000.0 + v_pad])
                 fig.update_yaxes(range=[0, p_max_bar * 1.22])
-                st.plotly_chart(fig, width="stretch", theme=None, key="pv_process_chart")
+                st.plotly_chart(
+                    fig,
+                    width="stretch",
+                    theme=None,
+                    config={"displaylogo": False, "responsive": True},
+                    key="pv_process_chart",
+                )
 
                 # Secondary compressibility factor diagnostic when vdW is active
                 if show_vdw and res.compressibility_z_vdw is not None:
@@ -418,29 +425,45 @@ def render_pv_visualizer_page(page_header_fn, log_calc_fn, theme_mode: str = "da
                         name=cyc.cycle_name,
                     )
                 )
+                state_positions = (
+                    ["bottom left", "middle right", "top right", "top left"]
+                    if cycle_type == "Ideal Otto Cycle"
+                    else ["top right", "top left", "bottom left", "bottom right"]
+                )
                 fig_c.add_trace(
                     go.Scatter(
                         x=[s["V_m3"] * 1000.0 for s in cyc.states],
                         y=[s["P_pa"] / 1e5 for s in cyc.states],
                         mode="markers+text",
                         text=[f"S{int(s['state'])} ({s['T_k']:.0f}K)" for s in cyc.states],
-                        textposition="top center",
+                        textposition=state_positions,
                         name="Cycle States",
                         marker=dict(color="#6F8E72", size=10, line=dict(width=1.5, color="#151413")),
                     )
                 )
                 apply_editorial_plotly_layout(
                     fig_c,
-                    title=f"{cyc.cycle_name} · Enclosed Area = W_net ({cyc.net_work_j / 1000.0:.2f} kJ)",
+                    title=f"{cyc.cycle_name} · W_net = {cyc.net_work_j / 1000.0:.2f} kJ",
                     xaxis_title="Volume, V (Liters)",
                     yaxis_title="Absolute Pressure, P (bar)",
                     height=430,
-                    margin=dict(l=24, r=28, t=58, b=88),
+                    margin=dict(l=14, r=16, t=54, b=88),
                     legend_bottom=True,
                     theme_mode=theme_mode,
                 )
-                fig_c.update_yaxes(range=[0, max(pb) * 1.25])
-                st.plotly_chart(fig_c, width="stretch", theme=None, key="pv_cycle_chart")
+                v_loop_min = min(vl) if vl else 0.0
+                v_loop_max = max(vl) if vl else 25.0
+                v_loop_span = max(1e-3, v_loop_max - v_loop_min)
+                fig_c.update_xaxes(range=[v_loop_min - v_loop_span * 0.08, v_loop_max + v_loop_span * 0.12])
+                p_loop_max = max(pb) if pb else 10.0
+                fig_c.update_yaxes(range=[-p_loop_max * 0.11, p_loop_max * 1.24])
+                st.plotly_chart(
+                    fig_c,
+                    width="stretch",
+                    theme=None,
+                    config={"displaylogo": False, "responsive": True},
+                    key="pv_cycle_chart",
+                )
 
                 state_df = pd.DataFrame(
                     [

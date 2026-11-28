@@ -93,11 +93,13 @@ def create_thermal_cycle_figure(
     mono_font = '"JetBrains Mono", "IBM Plex Mono", monospace'
 
     figure.update_layout(
+        autosize=True,
         title={
             "text": "Programmed Thermal Cycle Profile",
             "x": 0.0,
             "xanchor": "left",
-            "font": {"family": serif_font, "size": 18, "color": text_col},
+            "automargin": True,
+            "font": {"family": serif_font, "size": 17, "color": text_col},
         },
         template="plotly_white" if is_light else "plotly_dark",
         paper_bgcolor=paper_bg,
@@ -118,10 +120,11 @@ def create_thermal_cycle_figure(
             "x": 0,
             "font": {"family": serif_font, "size": 12.5, "color": text_col},
         },
-        margin={"l": 65, "r": 38, "t": 56, "b": 102},
+        margin={"l": 52, "r": 24, "t": 54, "b": 98},
     )
 
     figure.update_xaxes(
+        automargin=True,
         showgrid=True,
         gridcolor=grid_col,
         zeroline=False,
@@ -130,6 +133,7 @@ def create_thermal_cycle_figure(
     )
 
     figure.update_yaxes(
+        automargin=True,
         showgrid=True,
         gridcolor=grid_col,
         zeroline=False,

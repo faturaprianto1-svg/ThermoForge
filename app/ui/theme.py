@@ -100,6 +100,19 @@ NAV_ROUTE_KEYS = [
     ("Founder", "nav_founder"),
 ]
 
+NAV_MOBILE_LABELS = {
+    "Overview": "Overview",
+    "Unit Converter": "Units",
+    "Ideal Gas Law": "Ideal Gas",
+    "Sensible Heat": "Sensible Heat",
+    "Simulation Lab": "Sim Lab",
+    "Visualizer": "P-V Lab",
+    "Blast Furnace Studio": "BF Studio",
+    "Blast Furnace 3D": "BF 3D",
+    "Documentation": "References",
+    "Founder": "Founder",
+}
+
 
 def _build_nav_icon_css() -> str:
     rules: list[str] = []
@@ -135,6 +148,7 @@ def apply_editorial_plotly_layout(
     line_rgba = "rgba(116, 106, 95, 0.28)" if is_light else "rgba(196, 154, 114, 0.24)"
 
     layout_kwargs: dict[str, Any] = {
+        "autosize": True,
         "template": "plotly_white" if is_light else "plotly_dark",
         "paper_bgcolor": pal["panel"],
         "plot_bgcolor": plot_bg,
@@ -158,11 +172,12 @@ def apply_editorial_plotly_layout(
             "text": title,
             "font": {
                 "family": THERMOFORGE_SERIF_STACK,
-                "size": 18,
+                "size": 17,
                 "color": pal["text"],
             },
             "x": 0.0,
             "y": 0.96,
+            "automargin": True,
         }
     if xaxis_title is not None:
         layout_kwargs["xaxis_title"] = xaxis_title
@@ -179,7 +194,7 @@ def apply_editorial_plotly_layout(
             "y": -0.22,
             "xanchor": "left",
             "x": 0,
-            "font": {"family": THERMOFORGE_SERIF_STACK, "size": 13, "color": pal["text_soft"]},
+            "font": {"family": THERMOFORGE_SERIF_STACK, "size": 12.5, "color": pal["text_soft"]},
         }
     else:
         layout_kwargs["legend"] = {
@@ -188,11 +203,12 @@ def apply_editorial_plotly_layout(
             "y": 1.02,
             "xanchor": "left",
             "x": 0,
-            "font": {"family": THERMOFORGE_SERIF_STACK, "size": 13, "color": pal["text_soft"]},
+            "font": {"family": THERMOFORGE_SERIF_STACK, "size": 12.5, "color": pal["text_soft"]},
         }
 
     fig.update_layout(**layout_kwargs)
     axis_style = {
+        "automargin": True,
         "showgrid": True,
         "gridcolor": grid_rgba,
         "linecolor": line_rgba,
@@ -354,9 +370,9 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
     [data-testid="stSidebar"] {{
         background: var(--tf-sidebar) !important;
         border-right: 1px solid var(--tf-border-subtle);
-        width: 236px !important;
-        min-width: 236px !important;
-        max-width: 236px !important;
+        width: 248px !important;
+        min-width: 248px !important;
+        max-width: 248px !important;
     }}
 
     [data-testid="stSidebar"] > div:first-child {{
@@ -1969,7 +1985,7 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         overflow: visible !important;
     }}
 
-    /* Always keep Sidebar Expand & Collapse toggle controls visible and clickable */
+    /* Always keep Sidebar Expand & Collapse toggle controls visible and clickable in Dark and Light mode */
     .stApp [data-testid="stExpandSidebarButton"],
     .stApp [data-testid="stExpandSidebarButton"] button,
     .stApp [data-testid="stSidebarCollapseButton"],
@@ -1984,12 +2000,15 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
 
     .stApp [data-testid="stExpandSidebarButton"] {{
         position: fixed !important;
-        top: 0.78rem !important;
-        left: 0.9rem !important;
+        top: 0.72rem !important;
+        left: 0.85rem !important;
         z-index: 1000020 !important;
     }}
 
-    .stApp [data-testid="stExpandSidebarButton"] button {{
+    .stApp button[data-testid="stExpandSidebarButton"],
+    .stApp [data-testid="stExpandSidebarButton"] button,
+    .stApp button[data-testid="stSidebarCollapseButton"],
+    .stApp [data-testid="stSidebarCollapseButton"] button {{
         width: 34px !important;
         height: 34px !important;
         min-height: 34px !important;
@@ -2001,12 +2020,16 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         box-shadow: var(--tf-shadow-card) !important;
     }}
 
-    .stApp [data-testid="stExpandSidebarButton"] button svg,
-    .stApp [data-testid="stSidebarCollapseButton"] button svg {{
+    .stApp [data-testid="stExpandSidebarButton"] span,
+    .stApp [data-testid="stExpandSidebarButton"] svg,
+    .stApp [data-testid="stSidebarCollapseButton"] span,
+    .stApp [data-testid="stSidebarCollapseButton"] svg {{
         color: var(--tf-accent-bright) !important;
+        -webkit-text-fill-color: var(--tf-accent-bright) !important;
         fill: var(--tf-accent-bright) !important;
     }}
 
+    .stApp button[data-testid="stExpandSidebarButton"]:hover,
     .stApp [data-testid="stExpandSidebarButton"] button:hover {{
         background: var(--tf-panel-alt) !important;
         border-color: var(--tf-accent-bright) !important;
@@ -2035,16 +2058,500 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         z-index: 1000015;
     }}
 
+    /* Global horizontal-overflow protection and scrollable math expressions */
+    .stApp,
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"] {{
+        overflow-x: clip !important;
+    }}
+
+    .tf-step-formula {{
+        overflow-x: auto !important;
+        max-width: 100% !important;
+        -webkit-overflow-scrolling: touch;
+    }}
+
+    .stApp .katex-display {{
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        max-width: 100% !important;
+        padding: 0.2rem 0;
+        -webkit-overflow-scrolling: touch;
+    }}
+
+    .stApp:has([data-testid="stSidebar"][aria-expanded="false"]) .tf-topbar-title {{
+        padding-left: 2.75rem;
+    }}
+
+    /* Mobile & Tablet Swipeable Navigation Bar (Hidden on Desktop >= 961px) */
+    @media (min-width: 961px) {{
+        .stApp .st-key-tf_mobile_nav_bar {{
+            display: none !important;
+        }}
+    }}
+
     @media (max-width: 960px) {{
-        .tf-founder-shell {{ grid-template-columns: 1fr; }}
+        .block-container,
+        [data-testid="stMainBlockContainer"] {{
+            padding-top: 0.68rem !important;
+            padding-left: 1rem !important;
+            padding-right: 1rem !important;
+            padding-bottom: 1.65rem !important;
+        }}
+
+        .stApp [data-testid="stExpandSidebarButton"] {{
+            top: 0.56rem !important;
+            left: 0.72rem !important;
+        }}
+
+        .stApp button[data-testid="stExpandSidebarButton"],
+        .stApp [data-testid="stExpandSidebarButton"] button {{
+            width: 38px !important;
+            height: 38px !important;
+            min-height: 38px !important;
+        }}
+
+        .tf-topbar-title {{
+            padding-left: 2.85rem;
+        }}
+
+        .stApp .st-key-tf_mobile_nav_bar {{
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            gap: 0.42rem !important;
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            padding: 0.15rem 0.1rem 0.58rem !important;
+            margin-bottom: 0.68rem !important;
+            border-bottom: 1px solid var(--tf-border-subtle);
+        }}
+
+        .stApp .st-key-tf_mobile_nav_bar::-webkit-scrollbar {{
+            display: none;
+        }}
+
+        .stApp .st-key-tf_mobile_nav_bar > *,
+        .stApp .st-key-tf_mobile_nav_bar [data-testid="stElementContainer"],
+        .stApp .st-key-tf_mobile_nav_bar .element-container,
+        .stApp .st-key-tf_mobile_nav_bar .stButton {{
+            flex: 0 0 auto !important;
+            width: auto !important;
+            min-width: max-content !important;
+        }}
+
+        .stApp .st-key-tf_mobile_nav_bar .stButton > button {{
+            min-height: 2.25rem !important;
+            height: 2.25rem !important;
+            width: auto !important;
+            padding: 0.3rem 0.85rem !important;
+            border-radius: 999px !important;
+            font-size: 0.94rem !important;
+            line-height: 1 !important;
+            white-space: nowrap !important;
+            background: var(--tf-panel) !important;
+            border: 1px solid var(--tf-border-subtle) !important;
+            color: var(--tf-text-soft) !important;
+        }}
+
+        .stApp .st-key-tf_mobile_nav_bar .stButton > button p,
+        .stApp .st-key-tf_mobile_nav_bar .stButton > button span {{
+            white-space: nowrap !important;
+            font-size: 0.94rem !important;
+        }}
+
+        .stApp .st-key-tf_mobile_nav_bar .stButton > button[kind="primary"],
+        .stApp .st-key-tf_mobile_nav_bar .stButton > button[data-testid="stBaseButton-primary"] {{
+            background: {primary_bg} !important;
+            border: 1px solid {primary_border} !important;
+            color: #EFEAE2 !important;
+            font-weight: 600 !important;
+        }}
+
+        .stApp .st-key-tf_mobile_nav_bar .stButton > button[kind="primary"] p,
+        .stApp .st-key-tf_mobile_nav_bar .stButton > button[data-testid="stBaseButton-primary"] p {{
+            color: #EFEAE2 !important;
+            -webkit-text-fill-color: #EFEAE2 !important;
+        }}
+
+        .tf-founder-shell {{
+            grid-template-columns: 1fr;
+            gap: 1.35rem;
+        }}
+
+        .tf-founder-frame {{
+            max-width: 360px;
+            margin: 0 auto;
+        }}
+
         [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage),
         [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) {{
             padding: 1.5rem 1.35rem;
         }}
     }}
+
     @media (max-width: 768px) {{
-        .block-container {{ padding-top: 0.75rem !important; }}
-        .tf-header {{ flex-direction: column; align-items: flex-start; }}
+        .tf-header {{
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.65rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.72rem;
+        }}
+
+        .tf-topbar-div,
+        .tf-topbar-sub {{
+            display: none !important;
+        }}
+
+        .stApp .st-key-tf_topbar_container [data-testid="stHorizontalBlock"] {{
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            gap: 0.4rem !important;
+        }}
+
+        .stApp .st-key-tf_topbar_container [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {{
+            flex: 1 1 auto !important;
+            width: auto !important;
+            min-width: 0 !important;
+        }}
+
+        .stApp .st-key-tf_topbar_container [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:not(:first-child) {{
+            flex: 0 0 auto !important;
+            width: auto !important;
+            min-width: max-content !important;
+        }}
+
+        .stApp .st-key-tf_theme_pill_container [data-testid="stHorizontalBlock"] {{
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            gap: 0.16rem !important;
+            width: auto !important;
+        }}
+
+        .stApp .st-key-tf_theme_pill_container [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+            flex: 0 0 auto !important;
+            width: 34px !important;
+            min-width: 34px !important;
+        }}
+
+        /* Touch-friendly sidebar drawer & stepper buttons; prevent iOS auto-zoom on input focus */
+        [data-testid="stSidebar"] {{
+            width: min(264px, 84vw) !important;
+            min-width: min(264px, 84vw) !important;
+            max-width: min(264px, 84vw) !important;
+        }}
+
+        .stApp .st-key-tf_sidebar_nav .stButton > button {{
+            min-height: 2.5rem !important;
+            height: auto !important;
+            padding: 0.42rem 0.78rem !important;
+        }}
+
+        .stApp input,
+        .stApp textarea {{
+            font-size: 16px !important;
+        }}
+
+        .stNumberInput button,
+        [data-testid="stNumberInputStepDown"],
+        [data-testid="stNumberInputStepUp"] {{
+            min-width: 38px !important;
+            min-height: 38px !important;
+        }}
+
+        .stTabs [data-baseweb="tab-list"] {{
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            flex-wrap: nowrap !important;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding-bottom: 6px;
+        }}
+
+        .stTabs [data-baseweb="tab-list"]::-webkit-scrollbar {{
+            display: none;
+        }}
+
+        .stTabs [data-baseweb="tab"] {{
+            flex: 0 0 auto !important;
+            white-space: nowrap !important;
+            padding: 8px 13px !important;
+            font-size: 0.94rem !important;
+        }}
+
+        /* Hide tiny hover modebar on touch screens so chart titles stay crisp and unobstructed */
+        .stApp .js-plotly-plot .plotly .modebar {{
+            display: none !important;
+        }}
+
+        /* Ensure Three.js embedded 3D frames stay comfortably within phone viewport so page scrolls smoothly */
+        .stApp iframe {{
+            height: clamp(500px, 74dvh, 630px) !important;
+            min-height: 480px !important;
+        }}
+    }}
+
+    @media (max-width: 640px) {{
+        .block-container,
+        [data-testid="stMainBlockContainer"] {{
+            padding-left: 0.72rem !important;
+            padding-right: 0.72rem !important;
+        }}
+
+        .tf-topbar-title {{
+            font-size: 0.92rem;
+            gap: 0.35rem;
+        }}
+
+        .tf-topbar-brand {{
+            font-size: 1.0rem;
+        }}
+
+        .tf-topbar-status {{
+            font-size: 0.84rem;
+            gap: 0.34rem;
+        }}
+
+        [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage),
+        [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) {{
+            padding: 1.25rem 1.05rem 1.15rem !important;
+            gap: 0.72rem !important;
+        }}
+
+        .tf-hero-title {{
+            font-size: 2.12rem !important;
+        }}
+
+        .tf-hero-tagline {{
+            font-size: 1.18rem !important;
+            margin: 0.18rem 0 0.52rem !important;
+        }}
+
+        [data-testid="stVerticalBlock"]:has(.tf-hero-stage) .tf-hero-lead,
+        [data-testid="stVerticalBlock"]:has(.tf-hero-stage) p {{
+            font-size: 0.98rem !important;
+            line-height: 1.46 !important;
+        }}
+
+        /* 2-column responsive grid for Overview Feature Cards */
+        .stApp .st-key-ov_feat_grid [data-testid="stHorizontalBlock"] {{
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 0.55rem !important;
+            align-items: stretch !important;
+        }}
+
+        .stApp .st-key-ov_feat_grid [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+            width: 100% !important;
+            min-width: 0 !important;
+            display: flex !important;
+            flex-direction: column !important;
+        }}
+
+        .stApp .st-key-ov_feat_grid [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:last-child {{
+            grid-column: 1 / -1 !important;
+        }}
+
+        .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body),
+        .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) {{
+            height: 100% !important;
+            min-height: 136px !important;
+            padding: 0.85rem 0.85rem 0.72rem !important;
+            gap: 0.5rem !important;
+        }}
+
+        .tf-feat-title {{
+            font-size: 1.04rem;
+            min-height: auto;
+            margin-bottom: 0.18rem;
+        }}
+
+        .tf-feat-desc {{
+            font-size: 0.84rem;
+            margin-bottom: 0.38rem;
+        }}
+
+        /* Keep Available Modules rows and Simulation Status header strictly grid-aligned on phones */
+        .stApp .st-key-ov_avail_panel [data-testid="stHorizontalBlock"] {{
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) 40px !important;
+            align-items: center !important;
+            gap: 0.5rem !important;
+        }}
+
+        .stApp .st-key-ov_avail_panel [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+            width: 100% !important;
+            min-width: 0 !important;
+            flex: none !important;
+        }}
+
+        .stApp .st-key-ov_sim_head [data-testid="stHorizontalBlock"] {{
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) auto !important;
+            align-items: center !important;
+            gap: 0.5rem !important;
+        }}
+
+        .stApp .st-key-ov_sim_head [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+            width: auto !important;
+            min-width: 0 !important;
+            flex: none !important;
+        }}
+
+        .tf-lower-head-left {{
+            white-space: normal;
+            font-size: 1.1rem;
+        }}
+
+        .tf-ready-pill {{
+            margin-left: 0 !important;
+        }}
+
+        .stApp .st-key-ov_sim_body [data-testid="stHorizontalBlock"] {{
+            display: grid !important;
+            grid-template-columns: 92px minmax(0, 1fr) !important;
+            gap: 0.75rem !important;
+            align-items: center !important;
+        }}
+
+        .stApp .st-key-ov_sim_body [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+            width: 100% !important;
+            min-width: 0 !important;
+        }}
+
+        .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button,
+        .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button,
+        .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button,
+        .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button {{
+            width: 34px !important;
+            min-width: 34px !important;
+            max-width: 34px !important;
+            height: 34px !important;
+            min-height: 34px !important;
+        }}
+
+        [data-testid="stVerticalBlock"]:has(> .element-container .tf-panel-head-sentinel),
+        [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-panel-head-sentinel) {{
+            min-height: auto !important;
+            padding: 0.95rem 0.95rem 0.9rem !important;
+        }}
+
+        /* 2-column responsive grids for preset strips and leaf metric rows */
+        .stApp .st-key-igl_presets [data-testid="stHorizontalBlock"],
+        .stApp .st-key-pv_presets [data-testid="stHorizontalBlock"],
+        .stApp .st-key-bal_presets [data-testid="stHorizontalBlock"] {{
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 0.45rem !important;
+        }}
+
+        .stApp .st-key-igl_presets [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
+        .stApp .st-key-pv_presets [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
+        .stApp .st-key-bal_presets [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+            width: 100% !important;
+            min-width: 0 !important;
+        }}
+
+        .stApp [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]):not(:has([data-testid="stHorizontalBlock"])) {{
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 0.5rem !important;
+        }}
+
+        .stApp [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]):not(:has([data-testid="stHorizontalBlock"])) > [data-testid="stColumn"] {{
+            width: 100% !important;
+            min-width: 0 !important;
+        }}
+
+        [data-testid="stMetric"] {{
+            padding: 0.58rem 0.65rem !important;
+        }}
+
+        [data-testid="stMetricValue"],
+        [data-testid="stMetricValue"] > div {{
+            font-size: 0.98rem !important;
+        }}
+
+        /* Scrollable horizontal Sankey container so flow labels stay crisp on narrow phones */
+        .stApp .st-key-bfs_sankey_wrap {{
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+            border-radius: 8px;
+        }}
+
+        .stApp .st-key-bfs_sankey_wrap [data-testid="stPlotlyChart"] {{
+            min-width: 760px !important;
+        }}
+
+        .tf-mobile-swipe-hint {{
+            display: block !important;
+            font-size: 0.8rem;
+            font-style: italic;
+            color: var(--tf-muted);
+            margin-bottom: 0.25rem;
+        }}
+
+        /* Compact step cards, equations, cards, and scrollable tables */
+        .tf-card {{
+            min-height: auto !important;
+            padding: 0.95rem 1rem;
+        }}
+
+        .tf-steps-card {{
+            padding: 0.88rem 0.9rem;
+        }}
+
+        .tf-step-row {{
+            gap: 0.6rem;
+        }}
+
+        .tf-step-num {{
+            width: 22px;
+            height: 22px;
+            font-size: 0.72rem;
+        }}
+
+        .tf-step-formula {{
+            font-size: 0.78rem;
+            padding: 0.38rem 0.56rem;
+        }}
+
+        .tf-table {{
+            display: block !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+            max-width: 100% !important;
+        }}
+
+        .tf-table th,
+        .tf-table td {{
+            padding: 0.44rem 0.56rem;
+            font-size: 0.85rem;
+        }}
+
+        .tf-founder-shell {{
+            padding: 1rem 0.95rem;
+            gap: 1.05rem;
+        }}
+
+        .tf-footer {{
+            margin-top: 1.35rem;
+            font-size: 0.85rem;
+            gap: 0.35rem 0.8rem;
+        }}
+    }}
+
+    @media (min-width: 641px) {{
+        .tf-mobile-swipe-hint {{
+            display: none !important;
+        }}
     }}
 
     @media (prefers-reduced-motion: reduce) {{

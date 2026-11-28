@@ -56,6 +56,7 @@ canvas {
     display: block;
     width: 100%;
     height: 100%;
+    touch-action: none;
 }
 
 #hud {
@@ -415,20 +416,128 @@ button.active {
     margin-top: 9px;
 }
 
-@media (max-width: 680px) {
+#mobileInspectBtn {
+    display: none;
+}
+
+.panel-head-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+}
+
+#toggleComponentPanelBtn {
+    display: none;
+    width: auto !important;
+    margin-top: 0 !important;
+    padding: 3px 8px;
+    font-size: 11px;
+}
+
+@media (max-width: 768px) {
+    #scene-container {
+        min-height: 480px;
+    }
+
+    #hud {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        max-width: none;
+    }
+
+    #hud h2 {
+        font-size: 18px;
+    }
+
+    #hud p {
+        font-size: 11px;
+        margin-top: 2px;
+    }
+
+    #controls {
+        top: 66px;
+        left: 10px;
+        right: 10px;
+        flex-wrap: wrap;
+        white-space: normal;
+        width: fit-content;
+        max-width: calc(100% - 20px);
+        gap: 4px;
+        padding: 4px 6px;
+    }
+
+    #controls button {
+        padding: 5px 8px;
+        font-size: 11px;
+    }
+
+    #mobileInspectBtn {
+        display: inline-block;
+    }
+
+    #toggleComponentPanelBtn {
+        display: inline-block;
+    }
+
+    #hint {
+        display: none;
+    }
+
     #legend {
         display: none;
     }
+
     #stage-deck {
-        width: calc(100% - 28px);
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        width: auto;
+        padding: 8px 10px;
     }
+
+    #stage-title {
+        font-size: 15px;
+    }
+
+    #stage-desc {
+        font-size: 11.5px;
+        line-height: 1.35;
+        min-height: 0;
+        margin-bottom: 6px;
+    }
+
+    .stage-pill {
+        padding: 6px 0;
+        font-size: 11px;
+    }
+
+    .stage-actions button {
+        padding: 5px 8px;
+        font-size: 11px;
+    }
+
+    .stage-note {
+        font-size: 10px;
+    }
+
     #component-panel {
-        top: auto;
-        bottom: 205px;
-        right: 12px;
-        width: min(265px, 70%);
-        max-height: 290px;
+        top: 110px;
+        bottom: auto;
+        left: 8px;
+        right: 8px;
+        width: auto;
+        max-height: calc(100% - 344px);
+        z-index: 12;
+        padding: 10px 12px;
     }
+
+    #component-panel.mobile-collapsed {
+        display: none;
+    }
+
     #status {
         display: none;
     }
@@ -463,6 +572,7 @@ button.active {
         <button id="rotateBtn" class="active">Auto Rotate</button>
         <button id="cutawayBtn" class="active">Cutaway</button>
         <button id="resetBtn">Reset View</button>
+        <button id="mobileInspectBtn">Zone Info</button>
     </div>
 
     <div id="hint">Drag to rotate · Scroll to zoom · Click furnace zones to inspect</div>
@@ -502,7 +612,10 @@ button.active {
     <div id="status">MODEL: CONCEPTUAL GEOMETRY · EDUCATIONAL SEQUENCE</div>
 
     <div id="component-panel">
-        <div class="panel-eyebrow">Component Explorer</div>
+        <div class="panel-head-bar">
+            <div class="panel-eyebrow" style="margin-bottom:0;">Component Explorer</div>
+            <button id="toggleComponentPanelBtn" type="button">Hide</button>
+        </div>
 
         <h3 id="component-name">Blast Furnace</h3>
         <div class="zone" id="component-zone">INTERACTIVE LEARNING MODE</div>
@@ -584,9 +697,20 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x15181d);
 scene.fog = new THREE.Fog(0x15181d, 22, 46);
 
+function computePortraitFov(aspect) {
+    return aspect < 0.95 ? Math.min(54, 38 / Math.max(0.66, aspect)) : 38;
+}
+
+function getDefaultCameraTarget() {
+    return window.innerWidth <= 768
+        ? new THREE.Vector3(0.0, 5.2, 0)
+        : new THREE.Vector3(0.85, 5.2, 0);
+}
+
+const initAspect3d = (container.clientWidth || 1) / (container.clientHeight || 1);
 const camera = new THREE.PerspectiveCamera(
-    38,
-    container.clientWidth / container.clientHeight,
+    computePortraitFov(initAspect3d),
+    initAspect3d,
     0.1,
     100
 );
@@ -611,7 +735,7 @@ container.appendChild(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.055;
-controls.target.set(0.85, 5.2, 0);
+controls.target.copy(getDefaultCameraTarget());
 controls.minDistance = 7;
 controls.maxDistance = 36;
 controls.maxPolarAngle = Math.PI * 0.88;
@@ -1430,6 +1554,37 @@ let selectedComponent = null;
 let hoveredComponent = null;
 
 const componentPanel = document.getElementById("component-panel");
+const mobileInspectBtn = document.getElementById("mobileInspectBtn");
+const toggleComponentPanelBtn = document.getElementById("toggleComponentPanelBtn");
+
+function setMobileComponentPanelOpen(open) {
+    if (!componentPanel) return;
+    if (window.innerWidth > 768) {
+        componentPanel.classList.remove("mobile-collapsed");
+        return;
+    }
+    componentPanel.classList.toggle("mobile-collapsed", !open);
+    if (mobileInspectBtn) {
+        mobileInspectBtn.classList.toggle("active", open);
+    }
+}
+
+if (window.innerWidth <= 768) {
+    setMobileComponentPanelOpen(false);
+}
+
+if (mobileInspectBtn) {
+    mobileInspectBtn.addEventListener("click", () => {
+        const isClosed = componentPanel.classList.contains("mobile-collapsed");
+        setMobileComponentPanelOpen(isClosed);
+    });
+}
+
+if (toggleComponentPanelBtn) {
+    toggleComponentPanelBtn.addEventListener("click", () => {
+        setMobileComponentPanelOpen(false);
+    });
+}
 
 function selectComponent(id, fromUser = true) {
     const data = componentData[id];
@@ -1454,6 +1609,10 @@ function selectComponent(id, fromUser = true) {
         data.limitations || "Conceptual engineering illustration only.";
 
     componentPanel.style.borderColor = "#d6966e";
+
+    if (fromUser && window.innerWidth <= 768) {
+        setMobileComponentPanelOpen(true);
+    }
 
     // Activate the matching 3D component highlight
     updateComponentHighlights(id);
@@ -1506,8 +1665,10 @@ function clearComponentSelection() {
 }
 
 let manualSelection = false;
+let pointerDownPos3d = { x: 0, y: 0 };
 
-renderer.domElement.addEventListener("mousemove", (event) => {
+renderer.domElement.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch") return;
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1517,9 +1678,18 @@ renderer.domElement.addEventListener("mousemove", (event) => {
     renderer.domElement.style.cursor = hoveredComponent ? "pointer" : "grab";
 });
 
-renderer.domElement.addEventListener("click", (event) => {
-    const rect = renderer.domElement.getBoundingClientRect();
+renderer.domElement.addEventListener("pointerdown", (event) => {
+    pointerDownPos3d = { x: event.clientX, y: event.clientY };
+});
 
+renderer.domElement.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const tapTolerance = event.pointerType === "touch" ? 12 : 6;
+    if (Math.hypot(event.clientX - pointerDownPos3d.x, event.clientY - pointerDownPos3d.y) > tapTolerance) {
+        return;
+    }
+
+    const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
@@ -1794,7 +1964,7 @@ document.getElementById("rotateBtn").addEventListener("click", (event) => {
 
 document.getElementById("resetBtn").addEventListener("click", () => {
     camera.position.set(14.8, 9.6, 18.2);
-    controls.target.set(0.85, 5.2, 0);
+    controls.target.copy(getDefaultCameraTarget());
     controls.update();
 });
 
@@ -1938,15 +2108,20 @@ function animate() {
 
 animate();
 
-// Responsive rendering
+// Responsive rendering & portrait FOV adaptation
 const resizeObserver = new ResizeObserver(() => {
     const width = container.clientWidth;
     const height = container.clientHeight;
     if (width > 0 && height > 0) {
-        camera.aspect = width / height;
+        const aspect = width / height;
+        camera.aspect = aspect;
+        camera.fov = computePortraitFov(aspect);
         camera.updateProjectionMatrix();
         renderer.setSize(width, height);
         renderer.render(scene, camera);
+        if (window.innerWidth > 768 && componentPanel) {
+            componentPanel.classList.remove("mobile-collapsed");
+        }
     }
 });
 

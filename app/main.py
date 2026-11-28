@@ -16,6 +16,7 @@ from app.studios.founder_page import render_founder_page
 from app.studios.pv_visualizer_page import render_pv_visualizer_page
 from app.studios.solution_steps import frac, render_solution_steps, ufrac
 from app.ui.theme import (
+    NAV_MOBILE_LABELS,
     NAV_ROUTE_KEYS,
     THERMOFORGE_WORKSTATION_CSS,
     apply_editorial_plotly_layout,
@@ -64,7 +65,7 @@ st.set_page_config(
     page_title="ThermoForge V1 | Engineering Workstation",
     page_icon="⚙️",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 if "calc_history" not in st.session_state:
@@ -320,7 +321,7 @@ with st.sidebar:
 # TOP WORKSTATION HEADER BAR
 # ============================================================
 
-with st.container():
+with st.container(key="tf_topbar_container"):
     st.markdown('<div class="tf-topbar-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
     tb_left, tb_status, tb_toggle = st.columns([6.6, 1.35, 1.15])
     with tb_left:
@@ -344,7 +345,7 @@ with st.container():
             """
         )
     with tb_toggle:
-        with st.container():
+        with st.container(key="tf_theme_pill_container"):
             st.markdown('<div class="tf-pill-wrap" style="display:none;"></div>', unsafe_allow_html=True)
             tcol_light, tcol_dark = st.columns(2)
             with tcol_light:
@@ -365,6 +366,16 @@ with st.container():
                     args=("dark",),
                     width="stretch",
                 )
+
+with st.container(key="tf_mobile_nav_bar", horizontal=True, wrap=False):
+    for route_name, widget_key in NAV_ROUTE_KEYS:
+        st.button(
+            NAV_MOBILE_LABELS.get(route_name, route_name),
+            key=f"mob_{widget_key}",
+            type="primary" if page == route_name else "secondary",
+            on_click=navigate_to,
+            args=(route_name,),
+        )
 
 
 def page_header(eyebrow: str, title: str, description: str, badge: str = "") -> None:
@@ -410,6 +421,15 @@ if page == "Overview":
             background-position: right center, center, right 36% !important;
             background-size: cover !important;
             background-repeat: no-repeat !important;
+        }}
+        @media (max-width: 768px) {{
+            [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage),
+            [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) {{
+                background-image:
+                    linear-gradient(180deg, rgba(22, 20, 19, 0.88) 0%, rgba(22, 20, 19, 0.78) 55%, rgba(22, 20, 19, 0.90) 100%),
+                    url("{hero_uri}") !important;
+                background-position: center center !important;
+            }}
         }}
         </style>
         """
@@ -476,24 +496,25 @@ if page == "Overview":
         ),
     ]
 
-    fcols = st.columns(5, gap="small")
-    for col, (title_txt, desc_txt, target_pg, key_id, svg_icon) in zip(fcols, feature_specs):
-        with col:
-            render_html(
-                f"""
-                <div class="tf-feat-card-body">
-                    <div class="tf-feat-icon">{svg_icon}</div>
-                    <div class="tf-feat-title">{title_txt}</div>
-                    <div class="tf-feat-desc">{desc_txt}</div>
-                </div>
-                """
-            )
-            st.button(
-                "→",
-                key=f"ov_{key_id}",
-                on_click=navigate_to,
-                args=(target_pg,),
-            )
+    with st.container(key="ov_feat_grid"):
+        fcols = st.columns(5, gap="small")
+        for col, (title_txt, desc_txt, target_pg, key_id, svg_icon) in zip(fcols, feature_specs):
+            with col:
+                render_html(
+                    f"""
+                    <div class="tf-feat-card-body">
+                        <div class="tf-feat-icon">{svg_icon}</div>
+                        <div class="tf-feat-title">{title_txt}</div>
+                        <div class="tf-feat-desc">{desc_txt}</div>
+                    </div>
+                    """
+                )
+                st.button(
+                    "→",
+                    key=f"ov_{key_id}",
+                    on_click=navigate_to,
+                    args=(target_pg,),
+                )
 
     st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
 
@@ -545,73 +566,76 @@ if page == "Overview":
             ),
         ]
 
-        for m_title, m_sub, m_target, m_key, m_svg in quick_modules:
-            rc_info, rc_btn = st.columns([5.0, 1.0], gap="small")
-            with rc_info:
+        with st.container(key="ov_avail_panel"):
+            for m_title, m_sub, m_target, m_key, m_svg in quick_modules:
+                rc_info, rc_btn = st.columns([5.0, 1.0], gap="small")
+                with rc_info:
+                    render_html(
+                        f"""
+                        <div class="tf-mod-row-item">
+                            <span class="tf-mod-row-badge">{m_svg}</span>
+                            <div>
+                                <div class="tf-mod-row-title">{m_title}</div>
+                                <div class="tf-mod-row-sub">{m_sub}</div>
+                            </div>
+                        </div>
+                        """
+                    )
+                with rc_btn:
+                    st.markdown('<div class="tf-mod-row-btn">', unsafe_allow_html=True)
+                    st.button(
+                        "→",
+                        key=f"ov_{m_key}",
+                        on_click=navigate_to,
+                        args=(m_target,),
+                    )
+                    st.markdown("</div>", unsafe_allow_html=True)
+
+    with lp2:
+        st.markdown('<div class="tf-panel-head-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
+        with st.container(key="ov_sim_head"):
+            s_left, s_right = st.columns([2.6, 1.4])
+            with s_left:
                 render_html(
-                    f"""
-                    <div class="tf-mod-row-item">
-                        <span class="tf-mod-row-badge">{m_svg}</span>
-                        <div>
-                            <div class="tf-mod-row-title">{m_title}</div>
-                            <div class="tf-mod-row-sub">{m_sub}</div>
+                    """
+                    <div class="tf-lower-head-left">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#C99A70" stroke-width="1.7"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg>
+                        <span>Simulation Status</span>
+                    </div>
+                    """
+                )
+            with s_right:
+                render_html('<div class="tf-ready-pill"><span class="tf-dot"></span><span>Ready</span></div>')
+
+        render_html('<div class="tf-lower-divider"></div>')
+
+        with st.container(key="ov_sim_body"):
+            sc_img, sc_copy = st.columns([0.76, 1.44], gap="small")
+            with sc_img:
+                if thumb_uri:
+                    render_html(
+                        f'<img class="tf-sim-thumb" src="{thumb_uri}" alt="Blast Furnace Dusk Model Thumbnail" />'
+                    )
+            with sc_copy:
+                render_html(
+                    """
+                    <div>
+                        <div class="tf-sim-title">Blast Furnace 3D</div>
+                        <div class="tf-sim-desc">
+                            Explore the structure and operation of a blast furnace.
                         </div>
                     </div>
                     """
                 )
-            with rc_btn:
-                st.markdown('<div class="tf-mod-row-btn">', unsafe_allow_html=True)
+                st.markdown('<div class="tf-cta-pill">', unsafe_allow_html=True)
                 st.button(
-                    "→",
-                    key=f"ov_{m_key}",
+                    "Open Visualization  →",
+                    key="ov_open_bf3d_card",
+                    width="stretch",
                     on_click=navigate_to,
-                    args=(m_target,),
+                    args=("Blast Furnace 3D",),
                 )
                 st.markdown("</div>", unsafe_allow_html=True)
-
-    with lp2:
-        st.markdown('<div class="tf-panel-head-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
-        s_left, s_right = st.columns([2.6, 1.4])
-        with s_left:
-            render_html(
-                """
-                <div class="tf-lower-head-left">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#C99A70" stroke-width="1.7"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg>
-                    <span>Simulation Status</span>
-                </div>
-                """
-            )
-        with s_right:
-            render_html('<div class="tf-ready-pill"><span class="tf-dot"></span><span>Ready</span></div>')
-
-        render_html('<div class="tf-lower-divider"></div>')
-
-        sc_img, sc_copy = st.columns([0.76, 1.44], gap="small")
-        with sc_img:
-            if thumb_uri:
-                render_html(
-                    f'<img class="tf-sim-thumb" src="{thumb_uri}" alt="Blast Furnace Dusk Model Thumbnail" />'
-                )
-        with sc_copy:
-            render_html(
-                """
-                <div>
-                    <div class="tf-sim-title">Blast Furnace 3D</div>
-                    <div class="tf-sim-desc">
-                        Explore the structure and operation of a blast furnace.
-                    </div>
-                </div>
-                """
-            )
-            st.markdown('<div class="tf-cta-pill">', unsafe_allow_html=True)
-            st.button(
-                "Open Visualization  →",
-                key="ov_open_bf3d_card",
-                width="stretch",
-                on_click=navigate_to,
-                args=("Blast Furnace 3D",),
-            )
-            st.markdown("</div>", unsafe_allow_html=True)
 
     with lp3:
         st.markdown('<div class="tf-panel-head-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
@@ -1039,35 +1063,36 @@ elif page == "Ideal Gas Law":
         """
     )
 
-    pcol1, pcol2, pcol3, pcol4 = st.columns(4)
-    with pcol1:
-        st.button(
-            "STP (273.15 K, 100 kPa)",
-            width="stretch",
-            on_click=apply_gas_preset,
-            args=(100000.0, 0.022711, 273.15, 1.0),
-        )
-    with pcol2:
-        st.button(
-            "NTP (293.15 K, 101.3 kPa)",
-            width="stretch",
-            on_click=apply_gas_preset,
-            args=(101325.0, 0.024055, 293.15, 1.0),
-        )
-    with pcol3:
-        st.button(
-            "SATP (298.15 K, 100 kPa)",
-            width="stretch",
-            on_click=apply_gas_preset,
-            args=(100000.0, 0.024789, 298.15, 1.0),
-        )
-    with pcol4:
-        st.button(
-            "Furnace Zone (1800 K)",
-            width="stretch",
-            on_click=apply_gas_preset,
-            args=(250000.0, 0.059864, 1800.0, 1.0),
-        )
+    with st.container(key="igl_presets"):
+        pcol1, pcol2, pcol3, pcol4 = st.columns(4)
+        with pcol1:
+            st.button(
+                "STP (273.15 K, 100 kPa)",
+                width="stretch",
+                on_click=apply_gas_preset,
+                args=(100000.0, 0.022711, 273.15, 1.0),
+            )
+        with pcol2:
+            st.button(
+                "NTP (293.15 K, 101.3 kPa)",
+                width="stretch",
+                on_click=apply_gas_preset,
+                args=(101325.0, 0.024055, 293.15, 1.0),
+            )
+        with pcol3:
+            st.button(
+                "SATP (298.15 K, 100 kPa)",
+                width="stretch",
+                on_click=apply_gas_preset,
+                args=(100000.0, 0.024789, 298.15, 1.0),
+            )
+        with pcol4:
+            st.button(
+                "Furnace Zone (1800 K)",
+                width="stretch",
+                on_click=apply_gas_preset,
+                args=(250000.0, 0.059864, 1800.0, 1.0),
+            )
 
     st.markdown("<br>", unsafe_allow_html=True)
 
@@ -1548,10 +1573,16 @@ elif page == "Sensible Heat":
                     xaxis_title="Temperature, T (K)",
                     yaxis_title="Cumulative Enthalpy Change, ΔH (kJ)",
                     height=310,
-                    margin=dict(l=24, r=24, t=54, b=36),
+                    margin=dict(l=16, r=16, t=54, b=36),
                     theme_mode=active_theme,
                 )
-                st.plotly_chart(sh_fig, width="stretch", theme=None, key="sensible_heat_chart")
+                st.plotly_chart(
+                    sh_fig,
+                    width="stretch",
+                    theme=None,
+                    config={"displaylogo": False, "responsive": True},
+                    key="sensible_heat_chart",
+                )
             st.markdown("</div>", unsafe_allow_html=True)
 
             render_solution_steps(
@@ -1732,6 +1763,7 @@ elif page == "Simulation Lab":
                     figure,
                     width="stretch",
                     theme=None,
+                    config={"displaylogo": False, "responsive": True},
                     key="thermal_cycle_chart",
                 )
 
@@ -1980,6 +2012,7 @@ elif page == "Simulation Lab":
                     figure,
                     width="stretch",
                     theme=None,
+                    config={"displaylogo": False, "responsive": True},
                     key="transient_heat_transfer_chart",
                 )
 
