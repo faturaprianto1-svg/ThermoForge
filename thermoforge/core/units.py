@@ -78,7 +78,14 @@ def convert(value: float, from_unit: str, to_unit: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise TypeError("Value must be a real number, not a boolean.")
 
-    if not math.isfinite(value):
+    try:
+        numeric_value = float(value)
+    except OverflowError as exc:
+        raise ValueError(
+            "Value must be finite and representable as a float."
+        ) from exc
+
+    if not math.isfinite(numeric_value):
         raise ValueError("Value must be finite.")
 
     if from_unit not in UNITS:
@@ -96,5 +103,76 @@ def convert(value: float, from_unit: str, to_unit: str) -> float:
             f"{target.dimension!r}."
         )
 
-    base_value = source.to_base(float(value))
-    return target.from_base(base_value)
+    try:
+        base_value = source.to_base(numeric_value)
+        result = target.from_base(base_value)
+    except OverflowError as exc:
+        raise UnitConversionError(
+            "Converted value exceeds the supported numerical range."
+        ) from exc
+
+    if not math.isfinite(base_value) or not math.isfinite(result):
+        raise UnitConversionError(
+            "Converted value exceeds the supported numerical range."
+        )
+
+    return result
+
+
+TEMPERATURE_DIFFERENCE_UNITS: dict[str, float] = {
+    "delta_K": 1.0,
+    "delta_degC": 1.0,
+    "delta_degF": 5.0 / 9.0,
+}
+
+
+def convert_temperature_difference(
+    value: float,
+    from_unit: str,
+    to_unit: str,
+) -> float:
+    """Convert a temperature difference between supported units."""
+
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError("Value must be a real number, not a boolean.")
+
+    try:
+        numeric_value = float(value)
+    except OverflowError as exc:
+        raise ValueError(
+            "Value must be finite and representable as a float."
+        ) from exc
+
+    if not math.isfinite(numeric_value):
+        raise ValueError("Value must be finite.")
+
+    if from_unit not in TEMPERATURE_DIFFERENCE_UNITS:
+        raise UnitConversionError(
+            f"Unknown or unsupported temperature-difference source unit: "
+            f"{from_unit!r}"
+        )
+
+    if to_unit not in TEMPERATURE_DIFFERENCE_UNITS:
+        raise UnitConversionError(
+            f"Unknown or unsupported temperature-difference target unit: "
+            f"{to_unit!r}"
+        )
+
+    try:
+        base_value = (
+            numeric_value * TEMPERATURE_DIFFERENCE_UNITS[from_unit]
+        )
+        result = (
+            base_value / TEMPERATURE_DIFFERENCE_UNITS[to_unit]
+        )
+    except OverflowError as exc:
+        raise UnitConversionError(
+            "Converted value exceeds the supported numerical range."
+        ) from exc
+
+    if not math.isfinite(base_value) or not math.isfinite(result):
+        raise UnitConversionError(
+            "Converted value exceeds the supported numerical range."
+        )
+
+    return result

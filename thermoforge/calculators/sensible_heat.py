@@ -7,30 +7,36 @@ class SensibleHeatError(ValueError):
     """Raised when sensible heat calculation inputs are invalid."""
 
 
-def _validate_finite_real(value: float, name: str) -> None:
-    """Validate that a value is a finite real number."""
+def _validate_finite_real(value: float, name: str) -> float:
+    """Validate and normalize a finite real number."""
 
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise TypeError(f"{name} must be a real number.")
 
     try:
-        finite = math.isfinite(value)
+        numeric_value = float(value)
     except OverflowError as exc:
-        raise SensibleHeatError(f"{name} must be finite.") from exc
+        raise SensibleHeatError(
+            f"{name} exceeds the supported numerical range."
+        ) from exc
 
-    if not finite:
+    if not math.isfinite(numeric_value):
         raise SensibleHeatError(f"{name} must be finite.")
 
+    return numeric_value
 
-def _validate_positive(value: float, name: str) -> None:
-    """Validate that a value is a finite, positive real number."""
 
-    _validate_finite_real(value, name)
+def _validate_positive(value: float, name: str) -> float:
+    """Validate and normalize a finite, positive real number."""
 
-    if value <= 0:
+    numeric_value = _validate_finite_real(value, name)
+
+    if numeric_value <= 0:
         raise SensibleHeatError(
             f"{name} must be greater than zero."
         )
+
+    return numeric_value
 
 
 def calculate_sensible_heat(
@@ -54,34 +60,53 @@ def calculate_sensible_heat(
         - Mass and specific heat capacity are positive.
     """
 
-    _validate_positive(mass_kg, "Mass")
-    _validate_positive(
+    mass_kg = _validate_positive(mass_kg, "Mass")
+    specific_heat_j_kg_k = _validate_positive(
         specific_heat_j_kg_k,
         "Specific heat capacity",
     )
-    _validate_positive(
+    initial_temperature_k = _validate_positive(
         initial_temperature_k,
         "Initial temperature",
     )
-    _validate_positive(
+    final_temperature_k = _validate_positive(
         final_temperature_k,
         "Final temperature",
     )
 
+    temperature_difference = (
+        final_temperature_k - initial_temperature_k
+    )
+
+    if temperature_difference == 0.0:
+        return 0.0
+
+    direct_result = (
+        mass_kg
+        * specific_heat_j_kg_k
+        * temperature_difference
+    )
+
+    if math.isfinite(direct_result) and direct_result != 0.0:
+        return float(direct_result)
+
     try:
-        result = (
-            mass_kg
-            * specific_heat_j_kg_k
-            * (final_temperature_k - initial_temperature_k)
+        log_magnitude = math.fsum(
+            (
+                math.log(mass_kg),
+                math.log(specific_heat_j_kg_k),
+                math.log(abs(temperature_difference)),
+            )
         )
-    except OverflowError as exc:
+        magnitude = math.exp(log_magnitude)
+    except (OverflowError, ValueError) as exc:
         raise SensibleHeatError(
             "Calculated enthalpy change exceeds the supported numerical range."
         ) from exc
 
-    if not math.isfinite(result):
+    if not math.isfinite(magnitude) or magnitude == 0.0:
         raise SensibleHeatError(
-            "Calculated enthalpy change must be finite."
+            "Calculated enthalpy change is outside the supported numerical range."
         )
 
-    return result
+    return math.copysign(magnitude, temperature_difference)

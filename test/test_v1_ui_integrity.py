@@ -1,0 +1,167 @@
+"""Regression checks for ThermoForge V1 editorial styling, founder assets, and 3D stage metadata."""
+
+from pathlib import Path
+import py_compile
+
+from app.main import _load_visual_asset_uri, get_simulation_catalog
+from app.studios.founder_page import _load_portrait_data_uri
+from app.ui.theme import (
+    THERMOFORGE_SERIF_STACK,
+    THERMOFORGE_WORKSTATION_CSS,
+    get_workstation_css,
+)
+from app.visualizations.blast_furnace_3d import BLAST_FURNACE_HTML
+from thermoforge.core.units import convert_temperature_difference
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_editorial_garamond_theme_and_no_em_dash():
+    assert "EB Garamond" in THERMOFORGE_SERIF_STACK
+    assert "EB Garamond" in THERMOFORGE_WORKSTATION_CSS
+    assert "prefers-reduced-motion" in THERMOFORGE_WORKSTATION_CSS
+    assert "\u2014" not in THERMOFORGE_WORKSTATION_CSS
+
+
+def test_active_source_and_docs_contain_no_em_dash():
+    checked_files = [
+        PROJECT_ROOT / "app" / "main.py",
+        PROJECT_ROOT / "app" / "ui" / "theme.py",
+        PROJECT_ROOT / "app" / "studios" / "founder_page.py",
+        PROJECT_ROOT / "app" / "studios" / "pv_visualizer_page.py",
+        PROJECT_ROOT / "app" / "studios" / "blast_furnace_studio_page.py",
+        PROJECT_ROOT / "app" / "studios" / "sankey_builder.py",
+        PROJECT_ROOT / "app" / "studios" / "solution_steps.py",
+        PROJECT_ROOT / "app" / "visualizations" / "blast_furnace_3d.py",
+        PROJECT_ROOT / "app" / "visualizations" / "blast_furnace_studio.py",
+        PROJECT_ROOT / "thermoforge" / "simulation" / "thermal_visualization.py",
+        PROJECT_ROOT / "thermoforge" / "thermodynamics" / "furnace_balance.py",
+        PROJECT_ROOT / "docs" / "12_BLAST_FURNACE_STUDIO.md",
+        PROJECT_ROOT / "docs" / "13_THERMOFORGE_V1_ENHANCEMENTS.md",
+    ]
+    for path in checked_files:
+        content = path.read_text(encoding="utf-8")
+        assert "\u2014" not in content, f"Forbidden U+2014 em dash found in {path}"
+
+
+def test_founder_portrait_asset_present_and_loadable():
+    portrait_uri = _load_portrait_data_uri()
+    assert portrait_uri is not None
+    assert portrait_uri.startswith("data:image/jpeg;base64,")
+
+
+def test_blast_furnace_3d_contains_eight_conceptual_stages():
+    expected_stages = [
+        "1. Raw Material Charging",
+        "2. Burden Descent",
+        "3. Hot Blast Injection",
+        "4. Gas Flow and Heat Exchange",
+        "5. Reduction Zone",
+        "6. Melting and Dripping",
+        "7. Slag and Hot Metal Accumulation",
+        "8. Tapping",
+    ]
+    for label in expected_stages:
+        assert label in BLAST_FURNACE_HTML
+    assert 'id="cutawayBtn"' in BLAST_FURNACE_HTML
+    assert 'id="component-panel"' in BLAST_FURNACE_HTML
+    assert 'id="stagePlayBtn"' in BLAST_FURNACE_HTML
+    assert "Educational visualization only" in BLAST_FURNACE_HTML
+
+
+def test_modified_python_modules_compile():
+    py_files = [
+        PROJECT_ROOT / "app" / "main.py",
+        PROJECT_ROOT / "app" / "ui" / "theme.py",
+        PROJECT_ROOT / "app" / "studios" / "founder_page.py",
+        PROJECT_ROOT / "app" / "studios" / "pv_visualizer_page.py",
+        PROJECT_ROOT / "app" / "studios" / "blast_furnace_studio_page.py",
+        PROJECT_ROOT / "app" / "studios" / "sankey_builder.py",
+        PROJECT_ROOT / "app" / "studios" / "solution_steps.py",
+        PROJECT_ROOT / "app" / "visualizations" / "blast_furnace_3d.py",
+        PROJECT_ROOT / "app" / "visualizations" / "blast_furnace_studio.py",
+        PROJECT_ROOT / "thermoforge" / "simulation" / "thermal_visualization.py",
+        PROJECT_ROOT / "thermoforge" / "thermodynamics" / "furnace_balance.py",
+    ]
+    for path in py_files:
+        py_compile.compile(str(path), doraise=True)
+
+
+def test_simulation_catalog_uses_valid_registry_api():
+    registry = get_simulation_catalog()
+    models = registry.list_all()
+    model_ids = {m.model_id for m in models}
+    assert "thermal_profile" in model_ids
+    assert "lumped_heat_transfer" in model_ids
+    assert "blast_furnace_reduction_equilibrium" in model_ids
+
+
+def test_temperature_difference_mapping_support():
+    assert convert_temperature_difference(10.0, "delta_degC", "delta_K") == 10.0
+    assert abs(convert_temperature_difference(10.0, "delta_degC", "delta_degF") - 18.0) < 1e-9
+
+
+def test_overview_visual_assets_and_surface_modes():
+    hero_uri = _load_visual_asset_uri("blast_furnace_hero.jpg")
+    thumb_uri = _load_visual_asset_uri("blast_furnace_thumb.jpg")
+    assert hero_uri is not None and hero_uri.startswith("data:image/jpeg;base64,")
+    assert thumb_uri is not None and thumb_uri.startswith("data:image/jpeg;base64,")
+
+    dark_css = get_workstation_css("dark")
+    light_css = get_workstation_css("light")
+    assert "EB Garamond" in dark_css
+    assert "EB Garamond" in light_css
+    assert ".tf-frac" in dark_css
+    assert "stExpandSidebarButton" in dark_css
+    assert "\u2014" not in dark_css
+    assert "\u2014" not in light_css
+
+
+def test_stacked_fraction_and_thermal_chart_theme_and_apptest():
+    from streamlit.testing.v1 import AppTest
+    from app.studios.solution_steps import frac, ufrac
+    from thermoforge.simulation.thermal_profile import generate_thermal_profile
+    from thermoforge.simulation.thermal_visualization import create_thermal_cycle_figure
+
+    eq = frac("n · R · T", "V")
+    assert "tf-frac-num" in eq and "tf-frac-den" in eq and " / " not in eq
+    unit_eq = ufrac("J", "mol·K")
+    assert "tf-frac-sm" in unit_eq
+
+    prof = generate_thermal_profile()
+    fig_light = create_thermal_cycle_figure(prof, target_temperature_c=800.0, theme_mode="light")
+    assert fig_light.layout.paper_bgcolor == "#FAF6F0"
+
+    at = AppTest.from_file(str(PROJECT_ROOT / "app" / "main.py"), default_timeout=25).run()
+    assert len(at.exception) == 0
+    for nav_key in ("nav_unit_converter", "nav_ideal_gas", "nav_sensible_heat", "nav_simulation_lab", "nav_visualizer", "nav_bf_studio", "nav_documentation", "nav_founder"):
+        at.button(key=nav_key).click().run()
+        assert len(at.exception) == 0, f"Exception on {nav_key}: {at.exception[0].value}"
+
+
+def test_publication_packaging_and_metadata_files():
+    required = [
+        PROJECT_ROOT / "README.md",
+        PROJECT_ROOT / "LICENSE",
+        PROJECT_ROOT / "requirements.txt",
+        PROJECT_ROOT / "pyproject.toml",
+        PROJECT_ROOT / "Dockerfile",
+        PROJECT_ROOT / ".dockerignore",
+        PROJECT_ROOT / ".gitignore",
+        PROJECT_ROOT / ".streamlit" / "config.toml",
+        PROJECT_ROOT / ".github" / "workflows" / "ci.yml",
+    ]
+    for path in required:
+        assert path.is_file(), f"Missing publication file: {path}"
+        assert "\u2014" not in path.read_text(encoding="utf-8"), f"Forbidden em dash in {path}"
+
+    gitignore_txt = (PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8")
+    for pattern in ("assets/video/", "*:Zone.Identifier", "*_backup.py"):
+        assert pattern in gitignore_txt
+
+    reqs = (PROJECT_ROOT / "requirements.txt").read_text(encoding="utf-8")
+    for pkg in ("streamlit", "plotly", "pandas", "numpy"):
+        assert pkg in reqs
+
+    assert not (PROJECT_ROOT / "assets" / "founder" / "founder_portrait.jpeg:Zone.Identifier").exists()

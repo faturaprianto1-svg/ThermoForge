@@ -103,3 +103,78 @@ def test_result_must_be_finite():
             initial_temperature_k=1.0,
             final_temperature_k=2.0,
         )
+
+def test_extremely_large_integer_result_is_rejected():
+    with pytest.raises(SensibleHeatError):
+        calculate_sensible_heat(
+            mass_kg=10**200,
+            specific_heat_j_kg_k=10**200,
+            initial_temperature_k=1,
+            final_temperature_k=2,
+        )
+
+
+def test_intermediate_overflow_with_finite_final_result():
+    result = calculate_sensible_heat(
+        mass_kg=1e200,
+        specific_heat_j_kg_k=1e200,
+        initial_temperature_k=1e-200,
+        final_temperature_k=2e-200,
+    )
+
+    assert math.isfinite(result)
+    assert result == pytest.approx(1e200, rel=1e-12, abs=0)
+
+
+def test_intermediate_underflow_with_finite_final_result():
+    result = calculate_sensible_heat(
+        mass_kg=1e-200,
+        specific_heat_j_kg_k=1e-200,
+        initial_temperature_k=1.0,
+        final_temperature_k=1e200,
+    )
+
+    assert math.isfinite(result)
+    assert result == pytest.approx(1e-200, rel=1e-12, abs=0)
+
+
+def test_zero_temperature_difference_remains_zero():
+    result = calculate_sensible_heat(
+        mass_kg=1e200,
+        specific_heat_j_kg_k=1e200,
+        initial_temperature_k=500.0,
+        final_temperature_k=500.0,
+    )
+
+    assert result == 0.0
+
+
+def test_log_fallback_preserves_negative_sign():
+    result = calculate_sensible_heat(
+        mass_kg=1e200,
+        specific_heat_j_kg_k=1e200,
+        initial_temperature_k=2e-200,
+        final_temperature_k=1e-200,
+    )
+
+    assert result == pytest.approx(-1e200, rel=1e-12, abs=0)
+
+
+def test_final_overflow_is_rejected():
+    with pytest.raises(SensibleHeatError):
+        calculate_sensible_heat(
+            mass_kg=1e308,
+            specific_heat_j_kg_k=1e308,
+            initial_temperature_k=1.0,
+            final_temperature_k=2.0,
+        )
+
+
+def test_final_underflow_to_zero_is_rejected():
+    with pytest.raises(SensibleHeatError):
+        calculate_sensible_heat(
+            mass_kg=1e-200,
+            specific_heat_j_kg_k=1e-200,
+            initial_temperature_k=1.0,
+            final_temperature_k=2.0,
+        )

@@ -24,16 +24,22 @@ build/
 dist/
 *.egg-info/
 
-# Editor and operating system files
+# Editor, AI agent, and operating system files
 .vscode/
 .idea/
+.agents/
+.claude/
 .DS_Store
 Thumbs.db
+*:Zone.Identifier
+*.lnk
 
-# Local backup files
+# Local backup & large offline media files
 *.bak
 *.bak.*
-*.pre_heat_transfer_*
-*.pre_sci_fi_*
+*.pre_*
+*_backup.py
 *_font_toolbar_*
 *_montserrat_*
+docs/*.pre_*.md
+assets/video/

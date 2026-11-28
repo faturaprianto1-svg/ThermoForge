@@ -159,3 +159,38 @@ def test_amount_result_must_be_finite():
             volume_m3=1e308,
             temperature_k=1.0,
         )
+
+def test_extremely_large_integer_input_is_rejected():
+    with pytest.raises(IdealGasError):
+        calculate_pressure(
+            amount_mol=10**400,
+            temperature_k=300,
+            volume_m3=0.01,
+        )
+
+
+def test_integer_inputs_are_supported_and_return_float():
+    results = [
+        calculate_pressure(
+            amount_mol=1,
+            temperature_k=300,
+            volume_m3=1,
+        ),
+        calculate_volume(
+            amount_mol=1,
+            temperature_k=300,
+            pressure_pa=101325,
+        ),
+        calculate_temperature(
+            pressure_pa=101325,
+            volume_m3=1,
+            amount_mol=1,
+        ),
+        calculate_amount(
+            pressure_pa=101325,
+            volume_m3=1,
+            temperature_k=300,
+        ),
+    ]
+
+    assert all(isinstance(result, float) for result in results)

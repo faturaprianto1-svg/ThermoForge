@@ -1,0 +1,2062 @@
+"""Garamond Editorial Engineering design system for ThermoForge V1."""
+
+from __future__ import annotations
+
+from typing import Any
+
+THERMOFORGE_SERIF_STACK = '"EB Garamond", "Garamond", "Adobe Garamond Pro", "Times New Roman", serif'
+THERMOFORGE_MONO_STACK = '"JetBrains Mono", "IBM Plex Mono", "Consolas", monospace'
+
+THERMOFORGE_PALETTE = {
+    "bg": "#151413",
+    "sidebar": "#131211",
+    "panel": "#1D1B18",
+    "panel_alt": "#24211D",
+    "panel_muted": "#181614",
+    "border": "#2E2924",
+    "text": "#EFEAE2",
+    "text_soft": "#CBC3B7",
+    "muted": "#938B80",
+    "copper": "#B4835A",
+    "copper_bright": "#C99A70",
+    "amber": "#AA8154",
+    "slate": "#7D8B97",
+    "sage": "#6F8E72",
+    "rust": "#A85D4E",
+}
+
+THERMOFORGE_LIGHT_PALETTE = {
+    "bg": "#F2ECE3",
+    "sidebar": "#EAE1D5",
+    "panel": "#FAF6F0",
+    "panel_alt": "#F1E9DE",
+    "panel_muted": "#EFE7DC",
+    "border": "#D9CEBF",
+    "text": "#231F1B",
+    "text_soft": "#4A433B",
+    "muted": "#746A5F",
+    "copper": "#92623D",
+    "copper_bright": "#7A4F2F",
+    "amber": "#8A623C",
+    "slate": "#536574",
+    "sage": "#516F54",
+    "rust": "#984E41",
+}
+
+
+def get_active_palette(theme_mode: str = "dark") -> dict[str, str]:
+    """Return palette dictionary for the active surface mode."""
+    if theme_mode == "light":
+        return THERMOFORGE_LIGHT_PALETTE
+    return THERMOFORGE_PALETTE
+
+
+def _svg_data_uri(svg_markup: str) -> str:
+    """Encode clean SVG path markup into a compact data URI for CSS mask icons."""
+    compact = (
+        svg_markup.strip()
+        .replace("#", "%23")
+        .replace("<", "%3C")
+        .replace(">", "%3E")
+        .replace('"', "'")
+    )
+    return f"data:image/svg+xml,{compact}"
+
+
+_NAV_ICON_SVGS = [
+    # 1: Overview
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>',
+    # 2: Unit Converter
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h8m4 0h4"/><circle cx="14" cy="7" r="2"/><path d="M4 17h4m4 0h8"/><circle cx="10" cy="17" r="2"/><path d="M4 12h16"/></svg>',
+    # 3: Ideal Gas Law
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 13l3.5-3.5"/><path d="M9 3h6"/></svg>',
+    # 4: Sensible Heat
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2 2 0 0 0-4 0v11.26a4.5 4.5 0 1 0 4 0z"/></svg>',
+    # 5: Simulation Lab
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M6 12h3l2-4 3 6 2-2h2"/><path d="M8 21h8"/></svg>',
+    # 6: Engineering Visualizer
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 9c2.5 5 6.5 6 12 6.5"/></svg>',
+    # 7: Blast Furnace Studio
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l1.5 9.5L19 20H5l1.5-7.5z"/><path d="M6.5 13h11"/></svg>',
+    # 8: Blast Furnace 3D
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7z"/><path d="M12 11.5 20 7"/><path d="M12 11.5v10"/><path d="M12 11.5 4 7"/></svg>',
+    # 9: Scientific References
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/><path d="M9 13h6m-6 4h4"/></svg>',
+    # 10: Founder
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.5 3.1-5.5 7-5.5s7 2 7 5.5"/></svg>',
+]
+
+
+NAV_ROUTE_KEYS = [
+    ("Overview", "nav_overview"),
+    ("Unit Converter", "nav_unit_converter"),
+    ("Ideal Gas Law", "nav_ideal_gas"),
+    ("Sensible Heat", "nav_sensible_heat"),
+    ("Simulation Lab", "nav_simulation_lab"),
+    ("Visualizer", "nav_visualizer"),
+    ("Blast Furnace Studio", "nav_bf_studio"),
+    ("Blast Furnace 3D", "nav_bf_3d"),
+    ("Documentation", "nav_documentation"),
+    ("Founder", "nav_founder"),
+]
+
+
+def _build_nav_icon_css() -> str:
+    rules: list[str] = []
+    for (_, widget_key), svg in zip(NAV_ROUTE_KEYS, _NAV_ICON_SVGS):
+        uri = _svg_data_uri(svg)
+        rules.append(
+            f"""
+            .stApp .st-key-{widget_key} button::before {{
+                -webkit-mask-image: url("{uri}");
+                mask-image: url("{uri}");
+            }}
+            """
+        )
+    return "\n".join(rules)
+
+
+def apply_editorial_plotly_layout(
+    fig: Any,
+    *,
+    title: str | None = None,
+    xaxis_title: str | None = None,
+    yaxis_title: str | None = None,
+    height: int | None = None,
+    margin: dict[str, int] | None = None,
+    legend_bottom: bool = False,
+    theme_mode: str = "dark",
+) -> Any:
+    """Apply consistent matte charcoal and warm bronze EB Garamond styling to a Plotly figure."""
+    pal = get_active_palette(theme_mode)
+    is_light = theme_mode == "light"
+    plot_bg = "#F4EEE5" if is_light else "#161513"
+    grid_rgba = "rgba(116, 106, 95, 0.16)" if is_light else "rgba(196, 154, 114, 0.12)"
+    line_rgba = "rgba(116, 106, 95, 0.28)" if is_light else "rgba(196, 154, 114, 0.24)"
+
+    layout_kwargs: dict[str, Any] = {
+        "template": "plotly_white" if is_light else "plotly_dark",
+        "paper_bgcolor": pal["panel"],
+        "plot_bgcolor": plot_bg,
+        "font": {
+            "family": THERMOFORGE_SERIF_STACK,
+            "color": pal["text"],
+            "size": 14,
+        },
+        "hoverlabel": {
+            "bgcolor": pal["panel_alt"],
+            "bordercolor": pal["copper"],
+            "font": {
+                "family": THERMOFORGE_MONO_STACK,
+                "size": 12,
+                "color": pal["text"],
+            },
+        },
+    }
+    if title is not None:
+        layout_kwargs["title"] = {
+            "text": title,
+            "font": {
+                "family": THERMOFORGE_SERIF_STACK,
+                "size": 18,
+                "color": pal["text"],
+            },
+            "x": 0.0,
+            "y": 0.96,
+        }
+    if xaxis_title is not None:
+        layout_kwargs["xaxis_title"] = xaxis_title
+    if yaxis_title is not None:
+        layout_kwargs["yaxis_title"] = yaxis_title
+    if height is not None:
+        layout_kwargs["height"] = height
+    if margin is not None:
+        layout_kwargs["margin"] = margin
+    if legend_bottom:
+        layout_kwargs["legend"] = {
+            "orientation": "h",
+            "yanchor": "top",
+            "y": -0.22,
+            "xanchor": "left",
+            "x": 0,
+            "font": {"family": THERMOFORGE_SERIF_STACK, "size": 13, "color": pal["text_soft"]},
+        }
+    else:
+        layout_kwargs["legend"] = {
+            "orientation": "h",
+            "yanchor": "bottom",
+            "y": 1.02,
+            "xanchor": "left",
+            "x": 0,
+            "font": {"family": THERMOFORGE_SERIF_STACK, "size": 13, "color": pal["text_soft"]},
+        }
+
+    fig.update_layout(**layout_kwargs)
+    axis_style = {
+        "showgrid": True,
+        "gridcolor": grid_rgba,
+        "linecolor": line_rgba,
+        "zerolinecolor": "rgba(180, 131, 90, 0.28)",
+        "tickfont": {
+            "family": THERMOFORGE_MONO_STACK,
+            "size": 11,
+            "color": pal["text_soft"],
+        },
+        "title_font": {
+            "family": THERMOFORGE_SERIF_STACK,
+            "size": 14,
+            "color": pal["text"],
+        },
+    }
+    fig.update_xaxes(**axis_style)
+    fig.update_yaxes(**axis_style)
+    return fig
+
+
+def get_workstation_css(theme_mode: str = "dark") -> str:
+    """Return cohesive understated EB Garamond CSS stylesheet for the active surface mode."""
+    pal = get_active_palette(theme_mode)
+    is_light = theme_mode == "light"
+    border_subtle = "rgba(74, 67, 59, 0.14)" if is_light else "rgba(255, 255, 255, 0.068)"
+    border_warm = "rgba(146, 98, 61, 0.28)" if is_light else "rgba(196, 154, 114, 0.18)"
+    shadow_card = (
+        "0 6px 18px rgba(42, 34, 26, 0.06)"
+        if is_light
+        else "0 8px 22px rgba(6, 5, 4, 0.28)"
+    )
+    ambient_wash = (
+        "radial-gradient(ellipse at 72% 4%, rgba(146, 98, 61, 0.055) 0%, transparent 56%)"
+        if is_light
+        else "radial-gradient(ellipse at 72% 4%, rgba(180, 131, 90, 0.045) 0%, transparent 56%)"
+    )
+    nav_active_bg = (
+        "linear-gradient(90deg, rgba(146, 98, 61, 0.16) 0%, rgba(146, 98, 61, 0.04) 76%, transparent 100%)"
+        if is_light
+        else "linear-gradient(90deg, rgba(180, 131, 90, 0.19) 0%, rgba(180, 131, 90, 0.04) 76%, transparent 100%)"
+    )
+    nav_hover_bg = "rgba(146, 98, 61, 0.08)" if is_light else "rgba(180, 131, 90, 0.08)"
+    input_bg = "#FFFFFF" if is_light else "#161412"
+    input_border = "#CFC3B4" if is_light else "#302A24"
+    table_head_bg = "#EAE1D5" if is_light else "#211E1B"
+    table_even_bg = "rgba(234, 225, 213, 0.42)" if is_light else "rgba(22, 20, 18, 0.55)"
+    btn_bg = "#EFE7DC" if is_light else "#211E1B"
+    btn_hover_bg = "#E5DACB" if is_light else "#2A2622"
+    btn_border = "#CBBBA7" if is_light else "#3A332C"
+    btn_text = "#231F1B" if is_light else "#EFEAE2"
+    circle_bg = "rgba(146, 98, 61, 0.09)" if is_light else "rgba(180, 131, 90, 0.09)"
+    circle_hover_bg = "rgba(146, 98, 61, 0.20)" if is_light else "rgba(180, 131, 90, 0.22)"
+    primary_bg = "rgba(146, 98, 61, 0.90)" if is_light else "rgba(146, 102, 65, 0.85)"
+    primary_hover_bg = "rgba(130, 84, 50, 0.96)" if is_light else "rgba(168, 118, 76, 0.94)"
+    primary_border = "rgba(146, 98, 61, 0.65)" if is_light else "rgba(204, 160, 119, 0.52)"
+    nav_icon_css = _build_nav_icon_css()
+
+    return f"""
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {{
+        --tf-bg: {pal["bg"]};
+        --tf-sidebar: {pal["sidebar"]};
+        --tf-panel: {pal["panel"]};
+        --tf-panel-alt: {pal["panel_alt"]};
+        --tf-panel-muted: {pal["panel_muted"]};
+        --tf-border: {pal["border"]};
+        --tf-border-subtle: {border_subtle};
+        --tf-border-warm: {border_warm};
+        --tf-border-hover: {pal["copper_bright"]};
+        --tf-text: {pal["text"]};
+        --tf-text-soft: {pal["text_soft"]};
+        --tf-muted: {pal["muted"]};
+        --tf-accent: {pal["copper"]};
+        --tf-accent-bright: {pal["copper_bright"]};
+        --tf-amber: {pal["amber"]};
+        --tf-cobalt: {pal["slate"]};
+        --tf-green: {pal["sage"]};
+        --tf-rust: {pal["rust"]};
+        --tf-shadow-card: {shadow_card};
+        --tf-font-serif: "EB Garamond", "Garamond", "Adobe Garamond Pro", "Times New Roman", serif;
+        --tf-font-sans: "EB Garamond", "Garamond", "Adobe Garamond Pro", "Times New Roman", serif;
+        --tf-font-mono: "JetBrains Mono", "IBM Plex Mono", "Consolas", monospace;
+    }}
+
+    @keyframes tfPageEnter {{
+        from {{ opacity: 0; transform: translateY(5px); }}
+        to {{ opacity: 1; transform: translateY(0); }}
+    }}
+
+    @keyframes tfResultReveal {{
+        from {{ opacity: 0; transform: translateY(4px); }}
+        to {{ opacity: 1; transform: translateY(0); }}
+    }}
+
+    @keyframes tfPulseSage {{
+        0%, 100% {{ opacity: 0.78; transform: scale(1); }}
+        50% {{ opacity: 1; transform: scale(1.08); }}
+    }}
+
+    html, body, .stApp,
+    [data-testid="stMarkdownContainer"],
+    [data-testid="stMarkdownContainer"] p,
+    [data-testid="stMarkdownContainer"] li,
+    [data-testid="stWidgetLabel"],
+    [data-testid="stCaptionContainer"],
+    div[data-baseweb="select"] span,
+    h1, h2, h3, h4,
+    .tf-title, .tf-subtitle, .tf-card h3, .tf-brand-title,
+    .tf-eyebrow, .tf-badge, .tf-card-tag, .tf-section-bar, .tf-table th {{
+        font-family: var(--tf-font-serif) !important;
+        color: var(--tf-text);
+    }}
+
+    .stApp {{
+        background-color: var(--tf-bg) !important;
+        background-image: {ambient_wash} !important;
+    }}
+
+    [data-testid="stAppViewContainer"] {{
+        background: transparent;
+    }}
+
+    .block-container,
+    [data-testid="stMainBlockContainer"] {{
+        max-width: 1440px !important;
+        padding-top: 2.35rem !important;
+        padding-bottom: 2.2rem !important;
+    }}
+
+    .tf-title, .tf-card h3, .tf-brand-title, h1, h2, h3 {{
+        letter-spacing: -0.012em;
+    }}
+
+    p, li {{
+        font-size: 1.04rem;
+        line-height: 1.54;
+    }}
+
+    [data-testid="stCaptionContainer"] p {{
+        font-size: 0.92rem !important;
+        color: var(--tf-muted) !important;
+    }}
+
+    /* Monospace strictly reserved for metrics, equations, inputs, and ledger readouts */
+    .tf-topbar-val,
+    .tf-hist-val,
+    .tf-bench-v,
+    [data-testid="stMetricValue"],
+    div[data-baseweb="input"] input,
+    .tf-mono,
+    code, pre {{
+        font-family: var(--tf-font-mono) !important;
+        font-variant-numeric: tabular-nums;
+    }}
+
+    /* Sidebar */
+    [data-testid="stSidebar"] {{
+        background: var(--tf-sidebar) !important;
+        border-right: 1px solid var(--tf-border-subtle);
+        width: 236px !important;
+        min-width: 236px !important;
+        max-width: 236px !important;
+    }}
+
+    [data-testid="stSidebar"] > div:first-child {{
+        background: transparent;
+        padding-top: 1.1rem !important;
+    }}
+
+    /* Brand Header in Sidebar */
+    .tf-brand-box {{
+        padding: 0.25rem 0.25rem 0.95rem;
+        margin-bottom: 0.7rem;
+        border-bottom: 1px solid var(--tf-border-subtle);
+    }}
+
+    .tf-brand-row {{
+        display: flex;
+        align-items: center;
+        gap: 0.78rem;
+    }}
+
+    .tf-brand-mark {{
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        background: linear-gradient(155deg, rgba(180, 131, 90, 0.14) 0%, rgba(180, 131, 90, 0.03) 100%);
+        border: 1px solid var(--tf-border-warm);
+    }}
+
+    .tf-brand-title {{
+        color: var(--tf-text);
+        font-size: 1.58rem;
+        font-weight: 600;
+        line-height: 1.04;
+    }}
+
+    .tf-brand-sub {{
+        margin-top: 0.14rem;
+        color: var(--tf-muted);
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.86rem;
+        letter-spacing: 0.04em;
+    }}
+
+    /* Sidebar Nav Items (Semantic st-key Buttons with Crisp Outline SVG Icons) */
+    .stApp .st-key-tf_sidebar_nav {{
+        gap: 0.14rem !important;
+    }}
+
+    .stApp .st-key-tf_sidebar_nav [data-testid="stVerticalBlock"] {{
+        gap: 0.14rem !important;
+    }}
+
+    .stApp .st-key-tf_sidebar_nav .stButton > button,
+    .stApp .st-key-tf_sidebar_nav .stButton > button[data-testid="stBaseButton-secondary"],
+    .stApp .st-key-tf_sidebar_nav .stButton > button[data-testid="stBaseButton-primary"] {{
+        display: flex !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        gap: 0.72rem !important;
+        width: 100% !important;
+        min-height: 2.12rem !important;
+        height: 2.12rem !important;
+        margin: 0 !important;
+        padding: 0.32rem 0.76rem !important;
+        border: none !important;
+        border-radius: 0 6px 6px 0 !important;
+        background: transparent !important;
+        font-family: var(--tf-font-serif) !important;
+        font-size: 1.03rem !important;
+        font-weight: 400 !important;
+        color: var(--tf-text-soft) !important;
+        box-shadow: none !important;
+        transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    }}
+
+    .stApp .st-key-tf_sidebar_nav .stButton > button p,
+    .stApp .st-key-tf_sidebar_nav .stButton > button span {{
+        color: var(--tf-text-soft) !important;
+        -webkit-text-fill-color: var(--tf-text-soft) !important;
+        font-size: 1.03rem !important;
+        font-weight: 400 !important;
+    }}
+
+    .stApp .st-key-tf_sidebar_nav .stButton > button::before {{
+        content: "" !important;
+        display: inline-block !important;
+        width: 17px !important;
+        height: 17px !important;
+        flex-shrink: 0 !important;
+        background-color: var(--tf-muted) !important;
+        -webkit-mask-repeat: no-repeat !important;
+        mask-repeat: no-repeat !important;
+        -webkit-mask-size: contain !important;
+        mask-size: contain !important;
+        -webkit-mask-position: center !important;
+        mask-position: center !important;
+        transition: background-color 150ms ease;
+    }}
+
+    {nav_icon_css}
+
+    .stApp .st-key-tf_sidebar_nav .stButton > button:hover {{
+        background: {nav_hover_bg} !important;
+        color: var(--tf-text) !important;
+    }}
+
+    .stApp .st-key-tf_sidebar_nav .stButton > button:hover p {{
+        color: var(--tf-text) !important;
+        -webkit-text-fill-color: var(--tf-text) !important;
+    }}
+
+    .stApp .st-key-tf_sidebar_nav .stButton > button:hover::before {{
+        background-color: var(--tf-accent-bright) !important;
+    }}
+
+    .stApp .st-key-tf_sidebar_nav .stButton > button[kind="primary"],
+    .stApp .st-key-tf_sidebar_nav .stButton > button[data-testid="stBaseButton-primary"],
+    .stApp .st-key-tf_sidebar_nav .stButton > button[kind="primary"]:hover,
+    .stApp .st-key-tf_sidebar_nav .stButton > button[data-testid="stBaseButton-primary"]:hover {{
+        background: {nav_active_bg} !important;
+        box-shadow: inset 3px 0 0 var(--tf-accent-bright) !important;
+        color: var(--tf-text) !important;
+        font-weight: 600 !important;
+    }}
+
+    .stApp .st-key-tf_sidebar_nav .stButton > button[kind="primary"] p,
+    .stApp .st-key-tf_sidebar_nav .stButton > button[data-testid="stBaseButton-primary"] p {{
+        color: var(--tf-text) !important;
+        -webkit-text-fill-color: var(--tf-text) !important;
+        font-weight: 600 !important;
+    }}
+
+    .stApp .st-key-tf_sidebar_nav .stButton > button[kind="primary"]::before,
+    .stApp .st-key-tf_sidebar_nav .stButton > button[data-testid="stBaseButton-primary"]::before {{
+        background-color: var(--tf-accent-bright) !important;
+    }}
+
+    /* Replace default Streamlit red horizontal radio circle accents on main content with warm bronze */
+    .stApp [data-testid="stRadio"] [data-baseweb="radio"] div:has(> input:checked),
+    .stApp [data-testid="stCheckbox"] [data-baseweb="checkbox"] span:has(> input:checked) {{
+        border-color: var(--tf-accent) !important;
+    }}
+
+    /* Subtle Orbital Dusk Crest at Sidebar Base */
+    .tf-sidebar-crest {{
+        margin-top: 1.1rem;
+        padding: 1.2rem 0.65rem 0.95rem;
+        border-top: 1px solid var(--tf-border-subtle);
+        border-radius: 6px;
+        background:
+            radial-gradient(ellipse at 50% 96%, rgba(180, 131, 90, 0.14) 0%, transparent 65%),
+            linear-gradient(180deg, transparent 0%, rgba(180, 131, 90, 0.04) 100%);
+        text-align: center;
+    }}
+
+    .tf-sidebar-crest-tag {{
+        margin-top: 0.42rem;
+        font-family: var(--tf-font-serif) !important;
+        font-style: italic;
+        font-size: 0.94rem;
+        line-height: 1.28;
+        color: var(--tf-text-soft);
+    }}
+
+    /* Top Workstation Bar */
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-topbar-sentinel),
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-topbar-sentinel) {{
+        padding-bottom: 0.62rem;
+        margin-bottom: 1.15rem;
+        border-bottom: 1px solid var(--tf-border-subtle);
+        gap: 0 !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-topbar-sentinel) > [data-testid="stHorizontalBlock"],
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-topbar-sentinel) > [data-testid="stHorizontalBlock"] {{
+        align-items: center !important;
+    }}
+
+    .tf-topbar-title {{
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        color: var(--tf-muted);
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.98rem;
+    }}
+
+    .tf-topbar-brand {{
+        color: var(--tf-text);
+        font-style: italic;
+        font-weight: 600;
+        font-size: 1.06rem;
+    }}
+
+    .tf-topbar-ver {{
+        color: var(--tf-text-soft);
+        font-size: 0.9rem;
+        letter-spacing: 0.03em;
+    }}
+
+    .tf-topbar-div {{
+        color: var(--tf-border);
+        margin: 0 0.22rem;
+    }}
+
+    .tf-topbar-sub {{
+        color: var(--tf-muted);
+        font-style: italic;
+    }}
+
+    .tf-topbar-status {{
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.48rem;
+        color: var(--tf-text-soft);
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.94rem;
+        white-space: nowrap;
+    }}
+
+    .tf-dot {{
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--tf-green);
+        box-shadow: 0 0 4px rgba(111, 142, 114, 0.45);
+        animation: tfPulseSage 4.2s ease-in-out infinite;
+    }}
+
+    /* Clean Scoped Sun / Moon Surface Switcher Pill */
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap),
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) {{
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-warm);
+        border-radius: 999px;
+        padding: 0.14rem 0.24rem;
+        gap: 0 !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) [data-testid="stHorizontalBlock"],
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) [data-testid="stHorizontalBlock"] {{
+        gap: 0.2rem !important;
+        align-items: center !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button {{
+        min-height: 1.7rem !important;
+        height: 1.7rem !important;
+        padding: 0 0.45rem !important;
+        border-radius: 999px !important;
+        border: none !important;
+        background: transparent !important;
+        color: var(--tf-muted) !important;
+        font-size: 0.85rem !important;
+        line-height: 1 !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button p,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button span {{
+        color: var(--tf-muted) !important;
+        -webkit-text-fill-color: var(--tf-muted) !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button[kind="primary"],
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button[data-testid="stBaseButton-primary"] {{
+        background: rgba(180, 131, 90, 0.24) !important;
+        border: 1px solid var(--tf-border-warm) !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button[kind="primary"] p,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button[data-testid="stBaseButton-primary"] p,
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button[data-testid="stBaseButton-primary"] span {{
+        color: var(--tf-accent-bright) !important;
+        -webkit-text-fill-color: var(--tf-accent-bright) !important;
+    }}
+
+    /* Overview Integrated Atmospheric Hero Container */
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage),
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) {{
+        position: relative;
+        overflow: hidden;
+        padding: 2.2rem 2.4rem 2.1rem;
+        margin-bottom: 1.15rem;
+        border-radius: 10px;
+        border: 1px solid rgba(196, 154, 114, 0.16);
+        background-color: #161413;
+        box-shadow: 0 12px 32px rgba(6, 5, 4, 0.34);
+        animation: tfPageEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        gap: 0.95rem !important;
+    }}
+
+    .tf-hero-stage {{
+        position: relative;
+        z-index: 2;
+        max-width: 500px;
+    }}
+
+    .tf-hero-title {{
+        margin: 0 !important;
+        font-family: var(--tf-font-serif) !important;
+        font-size: clamp(2.55rem, 3.9vw, 3.55rem) !important;
+        font-weight: 500 !important;
+        line-height: 1.04;
+        color: #F0EBE3 !important;
+    }}
+
+    .tf-hero-tagline {{
+        margin: 0.25rem 0 0.85rem;
+        font-family: var(--tf-font-serif) !important;
+        font-style: italic;
+        font-size: clamp(1.32rem, 2.0vw, 1.72rem);
+        font-weight: 400;
+        line-height: 1.22;
+        color: #CCA077 !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(.tf-hero-stage) .tf-hero-lead,
+    [data-testid="stVerticalBlock"]:has(.tf-hero-stage) p {{
+        margin: 0;
+        font-family: var(--tf-font-serif) !important;
+        font-size: 1.07rem;
+        line-height: 1.52;
+        color: #CBC3B7 !important;
+        max-width: 470px;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton {{
+        position: relative;
+        z-index: 2;
+        width: fit-content !important;
+        margin-top: 0.35rem;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton > button,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton > button {{
+        padding: 0.5rem 1.38rem !important;
+        min-height: 2.35rem !important;
+        border-radius: 999px !important;
+        background: rgba(114, 83, 58, 0.58) !important;
+        border: 1px solid rgba(204, 160, 119, 0.44) !important;
+        color: #EFEAE2 !important;
+        font-size: 0.98rem !important;
+        font-weight: 500 !important;
+        white-space: nowrap !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton > button p,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton > button span {{
+        color: #EFEAE2 !important;
+        -webkit-text-fill-color: #EFEAE2 !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton > button:hover,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton > button:hover {{
+        background: rgba(146, 106, 74, 0.74) !important;
+        border-color: rgba(204, 160, 119, 0.72) !important;
+    }}
+
+    /* Row 1: Five Feature Cards */
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body),
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) {{
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-radius: 10px;
+        padding: 1.05rem 1.05rem 0.9rem;
+        height: 196px !important;
+        min-height: 196px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        gap: 0.45rem !important;
+        box-shadow: var(--tf-shadow-card);
+        transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+        animation: tfPageEnter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body):hover,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body):hover {{
+        border-color: var(--tf-border-warm);
+        background: var(--tf-panel-alt);
+        transform: translateY(-2px);
+    }}
+
+    .tf-feat-icon {{
+        width: 26px;
+        height: 26px;
+        margin-bottom: 0.52rem;
+        color: var(--tf-accent-bright);
+    }}
+
+    .tf-feat-title {{
+        font-family: var(--tf-font-serif) !important;
+        font-size: 1.14rem;
+        font-weight: 600;
+        line-height: 1.18;
+        min-height: 2.38rem;
+        color: var(--tf-text);
+        margin-bottom: 0.25rem;
+    }}
+
+    .tf-feat-desc {{
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.9rem;
+        line-height: 1.34;
+        color: var(--tf-muted);
+    }}
+
+    /* Bottom-Right Circular Icon Buttons inside Feature Cards & Module Rows */
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) > .element-container:has(.stButton),
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) > [data-testid="stElementContainer"]:has(.stButton) {{
+        width: 100% !important;
+        display: flex !important;
+        justify-content: flex-end !important;
+        margin-top: auto !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton {{
+        width: 100% !important;
+        display: flex !important;
+        justify-content: flex-end !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-panel-head-sentinel) [data-testid="stHorizontalBlock"],
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-panel-head-sentinel) [data-testid="stHorizontalBlock"] {{
+        align-items: center !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button,
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button {{
+        width: 30px !important;
+        min-width: 30px !important;
+        max-width: 30px !important;
+        height: 30px !important;
+        min-height: 30px !important;
+        padding: 0 !important;
+        border-radius: 999px !important;
+        border: 1px solid var(--tf-border-warm) !important;
+        background: {circle_bg} !important;
+        color: var(--tf-accent-bright) !important;
+        font-size: 0.9rem !important;
+        line-height: 1 !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button p,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button p,
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button p,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button p {{
+        color: var(--tf-accent-bright) !important;
+        -webkit-text-fill-color: var(--tf-accent-bright) !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button:hover,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button:hover,
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button:hover,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button:hover {{
+        background: {circle_hover_bg} !important;
+        border-color: var(--tf-accent-bright) !important;
+        transform: none !important;
+    }}
+
+    /* Row 2: Lower 3 Workbench Panels */
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-panel-head-sentinel),
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-panel-head-sentinel) {{
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-radius: 10px;
+        padding: 1.08rem 1.2rem 1.05rem;
+        min-height: 258px;
+        box-shadow: var(--tf-shadow-card);
+        gap: 0.65rem !important;
+        animation: tfPageEnter 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }}
+
+    .tf-lower-head-left {{
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-family: var(--tf-font-serif) !important;
+        font-size: 1.2rem;
+        font-weight: 500;
+        color: var(--tf-text);
+        white-space: nowrap;
+        padding-top: 0.12rem;
+    }}
+
+    .tf-lower-divider {{
+        height: 1px;
+        background: var(--tf-border-subtle);
+        margin: 0.08rem 0 0.28rem;
+    }}
+
+    /* Quiet header link buttons ("View All ->", "Clear ->") */
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton > button,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton > button {{
+        background: transparent !important;
+        border: none !important;
+        padding: 0.1rem 0.25rem !important;
+        min-height: 1.7rem !important;
+        color: var(--tf-accent-bright) !important;
+        font-size: 0.9rem !important;
+        font-weight: 500 !important;
+        white-space: nowrap !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton > button p,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton > button p {{
+        color: var(--tf-accent-bright) !important;
+        -webkit-text-fill-color: var(--tf-accent-bright) !important;
+        white-space: nowrap !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton > button:hover,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton > button:hover {{
+        background: {circle_bg} !important;
+    }}
+
+    /* Available Modules Row */
+    .tf-mod-row-item {{
+        display: flex;
+        align-items: center;
+        gap: 0.62rem;
+    }}
+
+    .tf-mod-row-badge {{
+        width: 32px;
+        height: 32px;
+        border-radius: 7px;
+        background: rgba(180, 131, 90, 0.10);
+        border: 1px solid var(--tf-border-warm);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--tf-accent-bright);
+        flex-shrink: 0;
+    }}
+
+    .tf-mod-row-title {{
+        font-family: var(--tf-font-serif) !important;
+        font-size: 1.01rem;
+        font-weight: 600;
+        line-height: 1.15;
+        color: var(--tf-text);
+    }}
+
+    .tf-mod-row-sub {{
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.84rem;
+        line-height: 1.22;
+        color: var(--tf-muted);
+    }}
+
+    /* Simulation Status Thumbnail & Ready Pill */
+    .tf-ready-pill {{
+        display: inline-flex;
+        align-items: center;
+        gap: 0.38rem;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        background: rgba(111, 142, 114, 0.14);
+        border: 1px solid rgba(111, 142, 114, 0.30);
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.86rem;
+        color: var(--tf-text-soft);
+        margin-left: auto;
+    }}
+
+    .tf-sim-thumb {{
+        width: 100%;
+        aspect-ratio: 14 / 9;
+        object-fit: cover;
+        border-radius: 7px;
+        border: 1px solid var(--tf-border-warm);
+        display: block;
+    }}
+
+    .tf-sim-title {{
+        font-family: var(--tf-font-serif) !important;
+        font-size: 1.18rem;
+        font-weight: 600;
+        color: var(--tf-text);
+        margin-bottom: 0.22rem;
+    }}
+
+    .tf-sim-desc {{
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.93rem;
+        line-height: 1.4;
+        color: var(--tf-muted);
+        margin-bottom: 0.55rem;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton > button,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton > button {{
+        border-radius: 999px !important;
+        min-height: 2.22rem !important;
+        background: {primary_bg} !important;
+        border: 1px solid {primary_border} !important;
+        color: #EFEAE2 !important;
+        font-weight: 500 !important;
+        white-space: nowrap !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton > button p,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton > button p {{
+        color: #EFEAE2 !important;
+        -webkit-text-fill-color: #EFEAE2 !important;
+    }}
+
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton > button:hover,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton > button:hover {{
+        background: {primary_hover_bg} !important;
+    }}
+
+    /* Recent Activity Timeline */
+    .tf-timeline {{
+        position: relative;
+        padding-left: 0.2rem;
+        margin-top: 0.15rem;
+    }}
+
+    .tf-timeline-item {{
+        position: relative;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.65rem;
+        padding: 0 0 0.85rem 1.25rem;
+        border-left: 1px solid var(--tf-border-warm);
+        margin-left: 0.32rem;
+    }}
+
+    .tf-timeline-item:last-child {{
+        border-left-color: transparent;
+        padding-bottom: 0.15rem;
+    }}
+
+    .tf-timeline-item::before {{
+        content: "";
+        position: absolute;
+        left: -4.5px;
+        top: 0.42rem;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--tf-accent-bright);
+    }}
+
+    .tf-timeline-label {{
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.98rem;
+        line-height: 1.32;
+        color: var(--tf-text-soft);
+    }}
+
+    .tf-timeline-time {{
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.85rem;
+        color: var(--tf-muted);
+        white-space: nowrap;
+        flex-shrink: 0;
+    }}
+
+    /* Editorial Page Header (Secondary Modules) */
+    .tf-header {{
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 1.1rem;
+        margin: 0 0 1.25rem;
+        padding-bottom: 0.9rem;
+        border-bottom: 1px solid var(--tf-border-subtle);
+        animation: tfPageEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }}
+
+    .tf-eyebrow {{
+        color: var(--tf-accent-bright);
+        font-size: 0.84rem;
+        font-weight: 600;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+    }}
+
+    .tf-title {{
+        margin: 0.18rem 0 0 !important;
+        color: var(--tf-text) !important;
+        font-size: clamp(1.95rem, 3.0vw, 2.55rem) !important;
+        font-weight: 600 !important;
+        line-height: 1.1;
+    }}
+
+    .tf-subtitle {{
+        max-width: 820px;
+        margin: 0.36rem 0 0;
+        color: var(--tf-muted);
+        font-size: 1.06rem;
+        line-height: 1.46;
+    }}
+
+    .tf-badge {{
+        flex-shrink: 0;
+        padding: 0.32rem 0.78rem;
+        color: var(--tf-text-soft);
+        background: rgba(180, 131, 90, 0.12);
+        border: 1px solid var(--tf-border-warm);
+        border-radius: 5px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }}
+
+    /* Generic Editorial Instrumentation Cards */
+    .tf-card {{
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 215px;
+        padding: 1.15rem 1.25rem;
+        margin-bottom: 0.55rem;
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-top: 2px solid var(--tf-border-warm);
+        border-radius: 8px;
+        box-shadow: var(--tf-shadow-card);
+        transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+        animation: tfPageEnter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }}
+
+    .tf-card:hover {{
+        border-color: var(--tf-border-warm);
+        border-top-color: var(--tf-accent-bright);
+        background: var(--tf-panel-alt);
+        transform: translateY(-2px);
+    }}
+
+    .tf-card-head {{
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.6rem;
+        margin-bottom: 0.35rem;
+    }}
+
+    .tf-card-tag {{
+        color: var(--tf-accent-bright);
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }}
+
+    .tf-card h3 {{
+        color: var(--tf-text);
+        font-size: 1.35rem;
+        font-weight: 600;
+        margin: 0.1rem 0 0.42rem;
+    }}
+
+    .tf-card p {{
+        color: var(--tf-text-soft);
+        font-size: 0.99rem;
+        line-height: 1.5;
+        margin: 0;
+    }}
+
+    .tf-card-meta {{
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.2rem;
+        margin-top: 0.85rem;
+        padding-top: 0.65rem;
+        border-top: 1px dashed var(--tf-border);
+        color: var(--tf-muted);
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.86rem;
+    }}
+
+    .tf-card-meta strong {{
+        display: block;
+        margin-top: 0.12rem;
+        color: var(--tf-text);
+        font-family: var(--tf-font-mono) !important;
+        font-size: 0.78rem;
+    }}
+
+    /* Section Bars */
+    .tf-section-bar {{
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.4rem 0.9rem;
+        margin: 0 0 0.8rem;
+        padding: 0.52rem 0.88rem;
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-left: 3px solid var(--tf-accent);
+        border-radius: 6px;
+        color: var(--tf-text);
+        font-size: 0.92rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }}
+
+    .tf-section-bar .sub {{
+        color: var(--tf-muted);
+        font-family: var(--tf-font-serif) !important;
+        font-style: italic;
+        text-transform: none;
+        letter-spacing: 0.01em;
+        font-size: 0.9rem;
+        font-weight: 400;
+    }}
+
+    .tf-eq-box {{
+        padding: 0.9rem 1.05rem;
+        margin: 0.6rem 0 0.9rem;
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-left: 3px solid var(--tf-amber);
+        border-radius: 6px;
+        line-height: 1.72;
+        animation: tfResultReveal 360ms ease both;
+    }}
+
+    /* Vertical Stacked Fraction (Vinculum Equation Style) */
+    .tf-frac {{
+        display: inline-flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        vertical-align: middle !important;
+        margin: 0.08rem 0.24rem !important;
+        line-height: 1.18 !important;
+        text-align: center !important;
+    }}
+
+    .tf-frac-num {{
+        display: block !important;
+        width: 100% !important;
+        padding: 0 0.34rem 0.14rem !important;
+        border-bottom: 1.5px solid currentColor !important;
+    }}
+
+    .tf-frac-den {{
+        display: block !important;
+        width: 100% !important;
+        padding: 0.14rem 0.34rem 0 !important;
+    }}
+
+    .tf-frac-sm {{
+        font-size: 0.8em !important;
+        margin: 0 0.16rem !important;
+    }}
+
+    .tf-frac-sm .tf-frac-num {{
+        padding: 0 0.22rem 0.08rem !important;
+        border-bottom-width: 1px !important;
+    }}
+
+    .tf-frac-sm .tf-frac-den {{
+        padding: 0.08rem 0.22rem 0 !important;
+    }}
+
+    .tf-result-reveal {{
+        animation: tfResultReveal 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }}
+
+    /* Undergraduate Worked Solution Steps Card */
+    .tf-steps-card {{
+        margin-top: 0.95rem;
+        margin-bottom: 0.75rem;
+        padding: 1.05rem 1.2rem;
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-left: 3px solid var(--tf-accent);
+        border-radius: 8px;
+        box-shadow: var(--tf-shadow-card);
+        animation: tfResultReveal 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }}
+
+    .tf-steps-header {{
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.4rem 0.9rem;
+        padding-bottom: 0.55rem;
+        margin-bottom: 0.75rem;
+        border-bottom: 1px solid var(--tf-border-subtle);
+        font-family: var(--tf-font-serif) !important;
+        font-size: 1.04rem;
+        font-weight: 600;
+        color: var(--tf-accent-bright);
+    }}
+
+    .tf-steps-sub {{
+        font-size: 0.88rem;
+        font-style: italic;
+        font-weight: 400;
+        color: var(--tf-muted);
+    }}
+
+    .tf-step-row {{
+        display: flex;
+        align-items: flex-start;
+        gap: 0.85rem;
+        padding: 0.55rem 0;
+        border-bottom: 1px dashed var(--tf-border);
+    }}
+
+    .tf-step-row:last-of-type {{
+        border-bottom: none;
+        padding-bottom: 0.2rem;
+    }}
+
+    .tf-step-num {{
+        width: 26px;
+        height: 26px;
+        border-radius: 999px;
+        flex-shrink: 0;
+        margin-top: 0.1rem;
+        background: rgba(180, 131, 90, 0.15);
+        border: 1px solid var(--tf-border-warm);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--tf-font-mono) !important;
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: var(--tf-accent-bright);
+    }}
+
+    .tf-step-body {{
+        flex: 1;
+        min-width: 0;
+    }}
+
+    .tf-step-title {{
+        font-family: var(--tf-font-serif) !important;
+        font-size: 1.02rem;
+        font-weight: 600;
+        color: var(--tf-text);
+        margin-bottom: 0.22rem;
+    }}
+
+    .tf-step-formula {{
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.28rem 0.42rem;
+        padding: 0.44rem 0.78rem;
+        margin-bottom: 0.34rem;
+        background: var(--tf-panel-muted);
+        border: 1px solid var(--tf-border-subtle);
+        border-radius: 5px;
+        font-size: 0.84rem;
+        line-height: 1.35;
+        color: var(--tf-accent-bright);
+        overflow-wrap: anywhere;
+        max-width: 100%;
+    }}
+
+    .tf-eq-grp {{
+        display: inline-flex;
+        align-items: center;
+        gap: 0.24rem;
+        white-space: nowrap;
+    }}
+
+    .tf-step-detail {{
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.97rem;
+        line-height: 1.72;
+        color: var(--tf-text-soft);
+    }}
+
+    .tf-step-takeaway {{
+        margin-top: 0.65rem;
+        padding: 0.62rem 0.88rem;
+        border-radius: 6px;
+        background: rgba(111, 142, 114, 0.10);
+        border: 1px solid rgba(111, 142, 114, 0.26);
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.95rem;
+        line-height: 1.72;
+        color: var(--tf-text-soft);
+    }}
+
+    /* Restrained Warm-Bronze Progress Bar & Informational Notices */
+    .stApp [data-testid="stProgress"] > div > div > div > div {{
+        background-color: var(--tf-accent) !important;
+    }}
+
+    .stApp [data-testid="stAlert"],
+    .stApp [data-testid="stAlert"] > div,
+    .stApp div[role="alert"] {{
+        background: var(--tf-panel) !important;
+        background-color: var(--tf-panel) !important;
+        border: 1px solid var(--tf-border-warm) !important;
+        border-left: 3px solid var(--tf-accent) !important;
+        border-radius: 8px !important;
+        color: var(--tf-text-soft) !important;
+    }}
+
+    .stApp [data-testid="stAlert"] p {{
+        color: var(--tf-text-soft) !important;
+    }}
+
+    /* Tables */
+    .tf-table {{
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        overflow: hidden;
+        border: 1px solid var(--tf-border-subtle);
+        border-radius: 8px;
+        font-size: 0.96rem;
+        background: var(--tf-panel);
+    }}
+
+    .tf-table th {{
+        padding: 0.62rem 0.85rem;
+        color: var(--tf-accent-bright);
+        background: {table_head_bg};
+        text-align: left;
+        font-size: 0.82rem;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        border-bottom: 1px solid var(--tf-border);
+    }}
+
+    .tf-table td {{
+        padding: 0.56rem 0.85rem;
+        color: var(--tf-text);
+        border-top: 1px solid var(--tf-border-subtle);
+        overflow-wrap: anywhere;
+    }}
+
+    .tf-table tr:nth-child(even) td {{
+        background: {table_even_bg};
+    }}
+
+    .tf-table tr.active td {{
+        background: rgba(180, 131, 90, 0.16);
+        color: var(--tf-text);
+        font-weight: 600;
+    }}
+
+    .tf-hist-item {{
+        padding: 0.52rem 0.68rem;
+        margin-bottom: 0.42rem;
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-left: 2px solid var(--tf-accent);
+        border-radius: 6px;
+        animation: tfResultReveal 300ms ease both;
+    }}
+
+    .tf-hist-top {{
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        color: var(--tf-muted);
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.82rem;
+    }}
+
+    .tf-hist-val {{
+        margin-top: 0.18rem;
+        color: var(--tf-accent-bright);
+        font-size: 0.72rem;
+        overflow-wrap: anywhere;
+    }}
+
+    /* Metric Cards */
+    [data-testid="stMetric"] {{
+        padding: 0.68rem 0.74rem;
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-top: 2px solid var(--tf-border-warm);
+        border-radius: 8px;
+        box-shadow: var(--tf-shadow-card);
+        animation: tfResultReveal 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        transition: border-color 160ms ease;
+    }}
+
+    [data-testid="stMetric"]:hover {{
+        border-color: var(--tf-border-warm);
+    }}
+
+    [data-testid="stMetricLabel"] p,
+    [data-testid="stMetricLabel"] {{
+        color: var(--tf-muted) !important;
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.76rem !important;
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+        line-height: 1.24 !important;
+        white-space: normal !important;
+        word-break: normal !important;
+        overflow-wrap: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+    }}
+
+    [data-testid="stMetricValue"],
+    [data-testid="stMetricValue"] > div {{
+        color: var(--tf-text) !important;
+        font-size: clamp(0.88rem, 1.08vw, 1.14rem) !important;
+        font-weight: 600 !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+    }}
+
+    [data-testid="stWidgetLabel"] p {{
+        color: var(--tf-text-soft) !important;
+        font-size: 0.98rem !important;
+        font-weight: 500;
+    }}
+
+    input, textarea,
+    div[data-baseweb="select"] > div {{
+        background-color: {input_bg} !important;
+        color: var(--tf-text) !important;
+        border-color: {input_border} !important;
+        border-radius: 6px !important;
+    }}
+
+    div[data-baseweb="select"] svg {{
+        color: var(--tf-text-soft) !important;
+        fill: var(--tf-text-soft) !important;
+    }}
+
+    div[data-baseweb="popover"] ul,
+    div[data-baseweb="popover"] li,
+    ul[role="listbox"] {{
+        background-color: var(--tf-panel) !important;
+        color: var(--tf-text) !important;
+    }}
+
+    .stNumberInput button,
+    [data-testid="stNumberInputStepDown"],
+    [data-testid="stNumberInputStepUp"] {{
+        background-color: {btn_bg} !important;
+        color: {btn_text} !important;
+        border-color: {input_border} !important;
+    }}
+
+    .stNumberInput button:hover,
+    [data-testid="stNumberInputStepDown"]:hover,
+    [data-testid="stNumberInputStepUp"]:hover {{
+        background-color: {btn_hover_bg} !important;
+        color: var(--tf-accent-bright) !important;
+    }}
+
+    .stNumberInput button svg,
+    [data-testid="stNumberInputStepDown"] svg,
+    [data-testid="stNumberInputStepUp"] svg {{
+        fill: {btn_text} !important;
+        color: {btn_text} !important;
+    }}
+
+    input:focus, textarea:focus {{
+        border-color: var(--tf-accent) !important;
+        box-shadow: 0 0 0 1px var(--tf-accent) !important;
+    }}
+
+    .stSlider [data-baseweb="slider"] div[role="slider"] {{
+        background: var(--tf-accent) !important;
+        border-color: var(--tf-accent-bright) !important;
+    }}
+
+    .stSlider [data-baseweb="slider"] > div > div > div:first-child {{
+        background: linear-gradient(90deg, var(--tf-accent), var(--tf-accent-bright)) !important;
+    }}
+
+    .stSlider [data-testid="stThumbValue"] {{
+        color: var(--tf-accent-bright) !important;
+    }}
+
+    /* High-Specificity General Buttons (Eliminates Stock Streamlit Coral-Red and Light-Mode Contrast Leaks) */
+    .stApp .stButton > button,
+    .stApp .stButton > button[data-testid="stBaseButton-secondary"],
+    .stApp [data-testid="stDownloadButton"] > button {{
+        min-height: 2.38rem;
+        color: {btn_text} !important;
+        background: {btn_bg} !important;
+        border: 1px solid {btn_border} !important;
+        border-radius: 6px;
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.98rem;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+        transition: border-color 160ms ease, background-color 160ms ease, transform 120ms ease;
+    }}
+
+    .stApp .stButton > button[data-testid="stBaseButton-secondary"] p,
+    .stApp .stButton > button[data-testid="stBaseButton-secondary"] span,
+    .stApp [data-testid="stDownloadButton"] > button p {{
+        color: {btn_text} !important;
+        -webkit-text-fill-color: {btn_text} !important;
+    }}
+
+    .stApp .stButton > button:hover,
+    .stApp .stButton > button[data-testid="stBaseButton-secondary"]:hover,
+    .stApp [data-testid="stDownloadButton"] > button:hover {{
+        color: {btn_text} !important;
+        border-color: var(--tf-accent) !important;
+        background: {btn_hover_bg} !important;
+    }}
+
+    .stApp .stButton > button[kind="primary"],
+    .stApp .stButton > button[data-testid="stBaseButton-primary"] {{
+        color: #EFEAE2 !important;
+        background: {primary_bg} !important;
+        border: 1px solid {primary_border} !important;
+        font-weight: 600 !important;
+    }}
+
+    .stApp .stButton > button[kind="primary"] p,
+    .stApp .stButton > button[kind="primary"] span,
+    .stApp .stButton > button[data-testid="stBaseButton-primary"] p,
+    .stApp .stButton > button[data-testid="stBaseButton-primary"] span {{
+        color: #EFEAE2 !important;
+        -webkit-text-fill-color: #EFEAE2 !important;
+    }}
+
+    .stApp .stButton > button[kind="primary"]:hover,
+    .stApp .stButton > button[data-testid="stBaseButton-primary"]:hover {{
+        background: {primary_hover_bg} !important;
+    }}
+
+    /* High-Specificity Scoped Overrides (Win Over General stButton Rules in Both Modes) */
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button {{
+        min-height: 1.72rem !important;
+        height: 1.72rem !important;
+        padding: 0 0.45rem !important;
+        border-radius: 999px !important;
+        border: none !important;
+        background: transparent !important;
+        color: var(--tf-muted) !important;
+    }}
+
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button p {{
+        color: var(--tf-muted) !important;
+        -webkit-text-fill-color: var(--tf-muted) !important;
+    }}
+
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button[data-testid="stBaseButton-primary"],
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button[data-testid="stBaseButton-primary"] {{
+        background: rgba(180, 131, 90, 0.24) !important;
+        border: 1px solid var(--tf-border-warm) !important;
+    }}
+
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button[data-testid="stBaseButton-primary"] p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button[data-testid="stBaseButton-primary"] p {{
+        color: var(--tf-accent-bright) !important;
+        -webkit-text-fill-color: var(--tf-accent-bright) !important;
+    }}
+
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton > button,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton > button {{
+        padding: 0.5rem 1.38rem !important;
+        min-height: 2.35rem !important;
+        border-radius: 999px !important;
+        background: rgba(114, 83, 58, 0.58) !important;
+        border: 1px solid rgba(204, 160, 119, 0.44) !important;
+        color: #EFEAE2 !important;
+    }}
+
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton > button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton > button p {{
+        color: #EFEAE2 !important;
+        -webkit-text-fill-color: #EFEAE2 !important;
+    }}
+
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton > button:hover,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton > button:hover {{
+        background: rgba(146, 106, 74, 0.76) !important;
+        border-color: rgba(204, 160, 119, 0.72) !important;
+    }}
+
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button {{
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin-left: auto !important;
+        width: 30px !important;
+        min-width: 30px !important;
+        max-width: 30px !important;
+        height: 30px !important;
+        min-height: 30px !important;
+        padding: 0 !important;
+        border-radius: 999px !important;
+        border: 1px solid var(--tf-border-warm) !important;
+        background: {circle_bg} !important;
+        color: var(--tf-accent-bright) !important;
+    }}
+
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button > div,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button > div,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button > div,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button > div {{
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }}
+
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button p {{
+        color: var(--tf-accent-bright) !important;
+        -webkit-text-fill-color: var(--tf-accent-bright) !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        line-height: 1 !important;
+        font-size: 0.92rem !important;
+    }}
+
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button:hover,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button:hover,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button:hover,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button:hover {{
+        background: {circle_hover_bg} !important;
+        border-color: var(--tf-accent-bright) !important;
+    }}
+
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton {{
+        width: 100% !important;
+        display: flex !important;
+        justify-content: flex-end !important;
+    }}
+
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton {{
+        width: 100% !important;
+        display: flex !important;
+        justify-content: flex-start !important;
+    }}
+
+    .stApp .st-key-ov_view_all_btn button,
+    .stApp .st-key-ov_clear_activity button,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton > button,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton > button {{
+        background: transparent !important;
+        border: none !important;
+        padding: 0.05rem 0.1rem !important;
+        min-height: 1.5rem !important;
+        height: 1.5rem !important;
+        width: auto !important;
+        min-width: max-content !important;
+        margin-left: 0 !important;
+        color: var(--tf-accent-bright) !important;
+        font-size: 0.88rem !important;
+        white-space: nowrap !important;
+        overflow: visible !important;
+    }}
+
+    .stApp .st-key-ov_view_all_btn button div,
+    .stApp .st-key-ov_clear_activity button div,
+    .stApp .st-key-ov_view_all_btn button p,
+    .stApp .st-key-ov_clear_activity button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton > button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton > button p {{
+        color: var(--tf-accent-bright) !important;
+        -webkit-text-fill-color: var(--tf-accent-bright) !important;
+        white-space: nowrap !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+    }}
+
+    .stApp .st-key-ov_open_bf3d_card button,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton > button,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton > button {{
+        border-radius: 999px !important;
+        min-height: 2.15rem !important;
+        padding: 0.32rem 0.65rem !important;
+        font-size: 0.87rem !important;
+        background: {primary_bg} !important;
+        border: 1px solid {primary_border} !important;
+        color: #EFEAE2 !important;
+        white-space: nowrap !important;
+        overflow: visible !important;
+    }}
+
+    .stApp .st-key-ov_open_bf3d_card button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton > button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton > button p {{
+        color: #EFEAE2 !important;
+        -webkit-text-fill-color: #EFEAE2 !important;
+        font-size: 0.87rem !important;
+        white-space: nowrap !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+    }}
+
+    /* Tabs */
+    .stTabs [data-baseweb="tab-list"] {{
+        gap: 6px;
+        border-bottom: 1px solid var(--tf-border-subtle);
+        padding-bottom: 4px;
+    }}
+
+    .stTabs [data-baseweb="tab"] {{
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-radius: 6px 6px 0 0;
+        color: var(--tf-muted);
+        padding: 7px 15px;
+        font-family: var(--tf-font-serif) !important;
+        font-size: 1.0rem;
+        font-weight: 500;
+        transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }}
+
+    .stTabs [aria-selected="true"] {{
+        background: rgba(180, 131, 90, 0.14) !important;
+        border-color: var(--tf-accent) !important;
+        color: var(--tf-text) !important;
+        font-weight: 600;
+    }}
+
+    [data-testid="stPlotlyChart"] {{
+        padding: 0.45rem;
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-radius: 8px;
+        box-shadow: var(--tf-shadow-card);
+        animation: tfResultReveal 380ms ease both;
+    }}
+
+    [data-testid="stExpander"] {{
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-radius: 8px;
+        transition: border-color 160ms ease;
+    }}
+
+    [data-testid="stExpander"]:hover {{
+        border-color: var(--tf-border-warm);
+    }}
+
+    /* Founder Editorial Profile Presentation */
+    .tf-founder-shell {{
+        display: grid;
+        grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+        gap: 2rem;
+        align-items: start;
+        padding: 1.5rem 1.65rem;
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-top: 2px solid var(--tf-accent);
+        border-radius: 8px;
+        box-shadow: var(--tf-shadow-card);
+        animation: tfPageEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }}
+
+    .tf-founder-frame {{
+        position: relative;
+        padding: 10px;
+        background: var(--tf-panel-muted);
+        border: 1px solid var(--tf-border-warm);
+        border-radius: 6px;
+        overflow: hidden;
+        transition: border-color 220ms ease, box-shadow 220ms ease;
+    }}
+
+    .tf-founder-frame:hover {{
+        border-color: var(--tf-accent-bright);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+    }}
+
+    .tf-founder-photo {{
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 3 / 2;
+        object-fit: cover;
+        object-position: 46% 24%;
+        border-radius: 4px;
+        transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    }}
+
+    .tf-founder-frame:hover .tf-founder-photo {{
+        transform: scale(1.015);
+    }}
+
+    .tf-founder-caption {{
+        margin-top: 0.55rem;
+        padding-top: 0.45rem;
+        border-top: 1px dashed var(--tf-border);
+        font-family: var(--tf-font-serif) !important;
+        font-style: italic;
+        font-size: 0.9rem;
+        color: var(--tf-muted);
+        text-align: center;
+    }}
+
+    .tf-founder-role {{
+        color: var(--tf-accent-bright);
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.92rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-bottom: 0.25rem;
+    }}
+
+    .tf-founder-name {{
+        font-family: var(--tf-font-serif) !important;
+        font-size: clamp(1.9rem, 2.8vw, 2.4rem);
+        font-weight: 600;
+        line-height: 1.12;
+        color: var(--tf-text);
+        margin: 0 0 0.35rem;
+    }}
+
+    .tf-founder-affil {{
+        font-family: var(--tf-font-serif) !important;
+        font-style: italic;
+        font-size: 1.06rem;
+        color: var(--tf-amber);
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--tf-border-subtle);
+    }}
+
+    .tf-founder-bio p {{
+        font-family: var(--tf-font-serif) !important;
+        font-size: 1.08rem;
+        line-height: 1.65;
+        color: var(--tf-text-soft);
+        margin: 0 0 0.85rem;
+    }}
+
+    .tf-founder-quote {{
+        margin-top: 1.1rem;
+        padding: 0.85rem 1.05rem;
+        background: rgba(180, 131, 90, 0.08);
+        border-left: 3px solid var(--tf-accent);
+        border-radius: 5px;
+        font-family: var(--tf-font-serif) !important;
+        font-style: italic;
+        font-size: 1.05rem;
+        line-height: 1.55;
+        color: var(--tf-text);
+    }}
+
+    .tf-footer {{
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.6rem 1.2rem;
+        margin-top: 2.1rem;
+        padding-top: 0.88rem;
+        border-top: 1px solid var(--tf-border-subtle);
+        color: var(--tf-muted);
+        font-family: var(--tf-font-serif) !important;
+        font-size: 0.94rem;
+    }}
+
+    .tf-footer-strong {{
+        color: var(--tf-text-soft);
+        font-style: italic;
+        font-weight: 500;
+    }}
+
+    /* Clean Tooltip Styling */
+    [data-baseweb="tooltip"] div {{
+        background: var(--tf-panel-alt) !important;
+        color: var(--tf-text) !important;
+        border: 1px solid var(--tf-border-warm) !important;
+        font-family: var(--tf-font-serif) !important;
+    }}
+
+    .stApp header[data-testid="stHeader"],
+    .stApp [data-testid="stAppToolbar"],
+    .stApp .stAppToolbar {{
+        background: transparent !important;
+        pointer-events: none !important;
+        height: 22px !important;
+        min-height: 22px !important;
+        overflow: visible !important;
+    }}
+
+    /* Always keep Sidebar Expand & Collapse toggle controls visible and clickable */
+    .stApp [data-testid="stExpandSidebarButton"],
+    .stApp [data-testid="stExpandSidebarButton"] button,
+    .stApp [data-testid="stSidebarCollapseButton"],
+    .stApp [data-testid="stSidebarCollapseButton"] button {{
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }}
+
+    .stApp [data-testid="stExpandSidebarButton"] {{
+        position: fixed !important;
+        top: 0.78rem !important;
+        left: 0.9rem !important;
+        z-index: 1000020 !important;
+    }}
+
+    .stApp [data-testid="stExpandSidebarButton"] button {{
+        width: 34px !important;
+        height: 34px !important;
+        min-height: 34px !important;
+        padding: 0 !important;
+        border-radius: 7px !important;
+        background: var(--tf-panel) !important;
+        border: 1px solid var(--tf-accent) !important;
+        color: var(--tf-accent-bright) !important;
+        box-shadow: var(--tf-shadow-card) !important;
+    }}
+
+    .stApp [data-testid="stExpandSidebarButton"] button svg,
+    .stApp [data-testid="stSidebarCollapseButton"] button svg {{
+        color: var(--tf-accent-bright) !important;
+        fill: var(--tf-accent-bright) !important;
+    }}
+
+    .stApp [data-testid="stExpandSidebarButton"] button:hover {{
+        background: var(--tf-panel-alt) !important;
+        border-color: var(--tf-accent-bright) !important;
+    }}
+
+    /* Hide secondary Streamlit deploy/menu chrome and prevent invisible hitbox overlay over top-right controls */
+    .stApp [data-testid="stToolbarActions"],
+    .stApp [data-testid="stDeployButton"],
+    .stApp [data-testid="stAppDeployButton"],
+    .stApp [data-testid="stMainMenu"] {{
+        opacity: 0 !important;
+        pointer-events: none !important;
+        transition: opacity 180ms ease !important;
+    }}
+    .stApp header[data-testid="stHeader"]:hover [data-testid="stToolbarActions"],
+    .stApp header[data-testid="stHeader"]:hover [data-testid="stDeployButton"],
+    .stApp header[data-testid="stHeader"]:hover [data-testid="stAppDeployButton"],
+    .stApp header[data-testid="stHeader"]:hover [data-testid="stMainMenu"] {{
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }}
+
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-topbar-sentinel),
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-topbar-sentinel) {{
+        position: relative;
+        z-index: 1000015;
+    }}
+
+    @media (max-width: 960px) {{
+        .tf-founder-shell {{ grid-template-columns: 1fr; }}
+        [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage),
+        [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) {{
+            padding: 1.5rem 1.35rem;
+        }}
+    }}
+    @media (max-width: 768px) {{
+        .block-container {{ padding-top: 0.75rem !important; }}
+        .tf-header {{ flex-direction: column; align-items: flex-start; }}
+    }}
+
+    @media (prefers-reduced-motion: reduce) {{
+        *, *::before, *::after {{
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }}
+    }}
+</style>
+"""
+
+
+THERMOFORGE_WORKSTATION_CSS = get_workstation_css("dark")

@@ -80,3 +80,15 @@ def test_invalid_parameters_are_rejected(parameter, value):
 def test_non_finite_parameters_are_rejected(parameter, value):
     with pytest.raises(ValueError):
         generate_thermal_profile(**{parameter: value})
+
+
+def test_excessive_planned_steps_rejected():
+    with pytest.raises(ValueError, match="too many time steps"):
+        generate_thermal_profile(
+            initial_temperature_c=0.0,
+            target_temperature_c=2000.0,
+            heating_rate_c_per_min=0.01,
+            holding_time_min=1000.0,
+            cooling_rate_c_per_min=0.01,
+            time_step_min=0.1,
+        )
