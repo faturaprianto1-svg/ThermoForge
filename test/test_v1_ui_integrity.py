@@ -116,8 +116,14 @@ def test_temperature_difference_mapping_support():
 def test_overview_visual_assets_and_surface_modes():
     hero_uri = _load_visual_asset_uri("blast_furnace_hero.jpg")
     thumb_uri = _load_visual_asset_uri("blast_furnace_thumb.jpg")
+    logo_uri = _load_visual_asset_uri("thermoforge_logo.png")
     assert hero_uri is not None and hero_uri.startswith("data:image/jpeg;base64,")
     assert thumb_uri is not None and thumb_uri.startswith("data:image/jpeg;base64,")
+    assert logo_uri is not None and logo_uri.startswith("data:image/png;base64,")
+
+    main_src = (PROJECT_ROOT / "app" / "main.py").read_text(encoding="utf-8")
+    assert 'page_icon="⚙️"' not in main_src
+    assert "thermoforge_logo.png" in main_src
 
     dark_css = get_workstation_css("dark")
     light_css = get_workstation_css("light")

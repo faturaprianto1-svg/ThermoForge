@@ -65,6 +65,7 @@ def render_auth_gate(
     *,
     auth_service: HybridAuthService,
     hero_uri: str | None,
+    logo_uri: str | None = None,
     on_authenticated: Callable[[AuthUser], None],
 ) -> None:
     """Render the responsive Sign In / Registration gate for ThermoForge."""
@@ -90,10 +91,20 @@ def render_auth_gate(
 
     with left_col:
         with st.container(key="tf_auth_hero_panel"):
-            _render_html(
-                """
-                <div class="tf-auth-hero">
+            brand_lockup = (
+                f"""
+                <div class="tf-auth-brand-row">
+                    <img class="tf-auth-brand-img" src="{logo_uri}" alt="ThermoForge emblem" />
                     <div class="tf-eyebrow">ThermoForge V1.0 · Member Access</div>
+                </div>
+                """
+                if logo_uri
+                else '<div class="tf-eyebrow">ThermoForge V1.0 · Member Access</div>'
+            )
+            _render_html(
+                f"""
+                <div class="tf-auth-hero">
+                    {brand_lockup}
                     <h1 class="tf-auth-hero-title">Engineering Beyond Calculation.</h1>
                     <p class="tf-auth-hero-copy">
                         Create your personal account with an email address and custom nickname to access

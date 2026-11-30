@@ -484,15 +484,26 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
     }}
 
     .tf-brand-mark {{
-        width: 38px;
-        height: 38px;
+        width: 40px;
+        height: 40px;
         flex-shrink: 0;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border-radius: 6px;
-        background: linear-gradient(155deg, rgba(180, 131, 90, 0.14) 0%, rgba(180, 131, 90, 0.03) 100%);
+        overflow: hidden;
+        padding: 0;
+        border-radius: 8px;
+        background: #151413;
         border: 1px solid var(--tf-border-warm);
+        box-shadow: 0 4px 12px rgba(6, 5, 4, 0.24);
+    }}
+
+    .tf-brand-logo-img {{
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+        border-radius: 7px;
     }}
 
     .tf-brand-title {{
@@ -2680,6 +2691,23 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
 
     .stApp .st-key-tf_auth_hero_panel .tf-eyebrow {{
         color: #C99A70 !important;
+    }}
+
+    .tf-auth-brand-row {{
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin-bottom: 0.35rem;
+    }}
+
+    .tf-auth-brand-img {{
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        object-fit: cover;
+        display: block;
+        border: 1px solid rgba(196, 154, 114, 0.34);
+        box-shadow: 0 4px 14px rgba(6, 5, 4, 0.35);
     }}
 
     .stApp input::placeholder,

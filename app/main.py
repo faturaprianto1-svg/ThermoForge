@@ -64,9 +64,11 @@ from thermoforge.export.simulation_export import simulation_to_csv
 # PAGE CONFIGURATION & STATE INITIALIZATION
 # ============================================================
 
+_PAGE_ICON_PATH = Path(_PROJECT_ROOT) / "assets" / "visuals" / "thermoforge_logo.png"
+
 st.set_page_config(
     page_title="ThermoForge V1 | Engineering Workstation",
-    page_icon="⚙️",
+    page_icon=str(_PAGE_ICON_PATH) if _PAGE_ICON_PATH.is_file() else ":material/local_fire_department:",
     layout="wide",
     initial_sidebar_state="auto",
 )
@@ -229,12 +231,18 @@ def _format_relative_time(ts: datetime) -> str:
 
 @st.cache_data(show_spinner=False)
 def _load_visual_asset_uri(filename: str) -> str | None:
-    """Load an image asset under assets/visuals/ as a base64 JPEG data URI."""
+    """Load an image asset under assets/visuals/ as a base64 data URI."""
     asset_path = Path(_PROJECT_ROOT) / "assets" / "visuals" / filename
     if not asset_path.is_file():
         return None
+    mime_type = {
+        ".png": "image/png",
+        ".webp": "image/webp",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+    }.get(asset_path.suffix.lower(), "image/jpeg")
     encoded = base64.b64encode(asset_path.read_bytes()).decode("ascii")
-    return f"data:image/jpeg;base64,{encoded}"
+    return f"data:{mime_type};base64,{encoded}"
 
 
 def log_calculation(module_name: str, expression: str) -> None:
@@ -331,12 +339,15 @@ with st.container(key="tf_topbar_container"):
 # ============================================================
 # AUTHENTICATION GATE (LOGIN & REGISTRATION)
 # ============================================================
+_brand_logo_uri = _load_visual_asset_uri("thermoforge_logo.png")
+
 auth_user = st.session_state.get("auth_user")
 if not auth_user:
     auth_service = build_auth_service(secrets=_get_safe_secrets())
     render_auth_gate(
         auth_service=auth_service,
         hero_uri=_load_visual_asset_uri("blast_furnace_hero.jpg"),
+        logo_uri=_brand_logo_uri,
         on_authenticated=_handle_authenticated_user,
     )
     render_footer()
@@ -353,15 +364,22 @@ _auth_initial = _auth_nickname.strip()[:1].upper() or "U"
 # ============================================================
 
 with st.sidebar:
+    _sidebar_mark_inner = (
+        f'<img class="tf-brand-logo-img" src="{_brand_logo_uri}" alt="ThermoForge logo" />'
+        if _brand_logo_uri
+        else (
+            '<svg viewBox="0 0 36 36" width="24" height="24" fill="none">'
+            '<rect x="3" y="3" width="30" height="30" rx="4" stroke="#B4835A" stroke-width="1.2" opacity="0.65" />'
+            '<path d="M10.5 11.5 H25.5 M10.5 11.5 V14 M25.5 11.5 V14 M18 11.5 V26.5 M14.8 26.5 H21.2" stroke="#C99A70" stroke-width="1.8" stroke-linecap="round" />'
+            '</svg>'
+        )
+    )
     render_html(
-        """
+        f"""
         <div class="tf-brand-box">
             <div class="tf-brand-row">
                 <span class="tf-brand-mark" aria-hidden="true">
-                    <svg viewBox="0 0 36 36" width="24" height="24" fill="none">
-                        <rect x="3" y="3" width="30" height="30" rx="4" stroke="#B4835A" stroke-width="1.2" opacity="0.65" />
-                        <path d="M10.5 11.5 H25.5 M10.5 11.5 V14 M25.5 11.5 V14 M18 11.5 V26.5 M14.8 26.5 H21.2" stroke="#C99A70" stroke-width="1.8" stroke-linecap="round" />
-                    </svg>
+                    {_sidebar_mark_inner}
                 </span>
                 <div>
                     <div class="tf-brand-title">ThermoForge</div>
