@@ -27,6 +27,7 @@ def test_editorial_garamond_theme_and_no_em_dash():
 def test_active_source_and_docs_contain_no_em_dash():
     checked_files = [
         PROJECT_ROOT / "app" / "main.py",
+        PROJECT_ROOT / "app" / "ui" / "auth_page.py",
         PROJECT_ROOT / "app" / "ui" / "theme.py",
         PROJECT_ROOT / "app" / "studios" / "founder_page.py",
         PROJECT_ROOT / "app" / "studios" / "pv_visualizer_page.py",
@@ -35,10 +36,15 @@ def test_active_source_and_docs_contain_no_em_dash():
         PROJECT_ROOT / "app" / "studios" / "solution_steps.py",
         PROJECT_ROOT / "app" / "visualizations" / "blast_furnace_3d.py",
         PROJECT_ROOT / "app" / "visualizations" / "blast_furnace_studio.py",
+        PROJECT_ROOT / "thermoforge" / "auth" / "__init__.py",
+        PROJECT_ROOT / "thermoforge" / "auth" / "security.py",
+        PROJECT_ROOT / "thermoforge" / "auth" / "store.py",
+        PROJECT_ROOT / "thermoforge" / "auth" / "validation.py",
         PROJECT_ROOT / "thermoforge" / "simulation" / "thermal_visualization.py",
         PROJECT_ROOT / "thermoforge" / "thermodynamics" / "furnace_balance.py",
         PROJECT_ROOT / "docs" / "12_BLAST_FURNACE_STUDIO.md",
         PROJECT_ROOT / "docs" / "13_THERMOFORGE_V1_ENHANCEMENTS.md",
+        PROJECT_ROOT / "docs" / "14_SUPABASE_AUTH_SETUP.md",
     ]
     for path in checked_files:
         content = path.read_text(encoding="utf-8")
@@ -73,6 +79,7 @@ def test_blast_furnace_3d_contains_eight_conceptual_stages():
 def test_modified_python_modules_compile():
     py_files = [
         PROJECT_ROOT / "app" / "main.py",
+        PROJECT_ROOT / "app" / "ui" / "auth_page.py",
         PROJECT_ROOT / "app" / "ui" / "theme.py",
         PROJECT_ROOT / "app" / "studios" / "founder_page.py",
         PROJECT_ROOT / "app" / "studios" / "pv_visualizer_page.py",
@@ -81,6 +88,10 @@ def test_modified_python_modules_compile():
         PROJECT_ROOT / "app" / "studios" / "solution_steps.py",
         PROJECT_ROOT / "app" / "visualizations" / "blast_furnace_3d.py",
         PROJECT_ROOT / "app" / "visualizations" / "blast_furnace_studio.py",
+        PROJECT_ROOT / "thermoforge" / "auth" / "__init__.py",
+        PROJECT_ROOT / "thermoforge" / "auth" / "security.py",
+        PROJECT_ROOT / "thermoforge" / "auth" / "store.py",
+        PROJECT_ROOT / "thermoforge" / "auth" / "validation.py",
         PROJECT_ROOT / "thermoforge" / "simulation" / "thermal_visualization.py",
         PROJECT_ROOT / "thermoforge" / "thermodynamics" / "furnace_balance.py",
     ]
@@ -115,6 +126,7 @@ def test_overview_visual_assets_and_surface_modes():
     assert ".tf-frac" in dark_css
     assert "stExpandSidebarButton" in dark_css
     assert "tf_mobile_nav_bar" in dark_css
+    assert "tf-auth-gate-root" in dark_css
     assert "@media (max-width: 640px)" in dark_css
     assert "tf-step-formula" in dark_css and "overflow-x: auto" in dark_css
     assert "\u2014" not in dark_css
@@ -132,11 +144,15 @@ def test_mobile_3d_studio_and_blast_furnace_controls():
     assert 'id="toggleComponentPanelBtn"' in BLAST_FURNACE_HTML
 
 
-def test_stacked_fraction_and_thermal_chart_theme_and_apptest():
+def test_stacked_fraction_and_thermal_chart_theme_and_apptest(tmp_path, monkeypatch):
     from streamlit.testing.v1 import AppTest
     from app.studios.solution_steps import frac, ufrac
     from thermoforge.simulation.thermal_profile import generate_thermal_profile
     from thermoforge.simulation.thermal_visualization import create_thermal_cycle_figure
+
+    monkeypatch.setenv("THERMOFORGE_AUTH_DB_PATH", str(tmp_path / "ui_apptest.db"))
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_KEY", raising=False)
 
     eq = frac("n · R · T", "V")
     assert "tf-frac-num" in eq and "tf-frac-den" in eq and " / " not in eq
@@ -149,6 +165,26 @@ def test_stacked_fraction_and_thermal_chart_theme_and_apptest():
 
     at = AppTest.from_file(str(PROJECT_ROOT / "app" / "main.py"), default_timeout=25).run()
     assert len(at.exception) == 0
+    assert at.session_state["auth_user"] is None
+
+    # Weak password without symbol must stay blocked on Auth Gate
+    at.text_input(key="auth_reg_email").input("tester@thermoforge.dev")
+    at.text_input(key="auth_reg_nickname").input("MetalTester")
+    at.text_input(key="auth_reg_password").input("Forge2026")
+    at.text_input(key="auth_reg_confirm").input("Forge2026")
+    at.button(key="auth_register_submit").click().run()
+    assert len(at.exception) == 0
+    assert at.session_state["auth_user"] is None
+    assert len(at.error) >= 1
+
+    # Valid password (>=8, letter + number + symbol) registers and enters ThermoForge
+    at.text_input(key="auth_reg_password").input("Forge2026!")
+    at.text_input(key="auth_reg_confirm").input("Forge2026!")
+    at.button(key="auth_register_submit").click().run()
+    assert len(at.exception) == 0
+    assert at.session_state["auth_user"] is not None
+    assert at.session_state["auth_user"]["nickname"] == "MetalTester"
+
     for nav_key in (
         "nav_unit_converter",
         "nav_ideal_gas",
@@ -165,6 +201,17 @@ def test_stacked_fraction_and_thermal_chart_theme_and_apptest():
         at.button(key=nav_key).click().run()
         assert len(at.exception) == 0, f"Exception on {nav_key}: {at.exception[0].value}"
 
+    # Sign out returns cleanly to Auth Gate and Sign In works with registered credentials
+    at.button(key="auth_logout_btn").click().run()
+    assert len(at.exception) == 0
+    assert at.session_state["auth_user"] is None
+
+    at.text_input(key="auth_login_email").input("tester@thermoforge.dev")
+    at.text_input(key="auth_login_password").input("Forge2026!")
+    at.button(key="auth_login_submit").click().run()
+    assert len(at.exception) == 0
+    assert at.session_state["auth_user"]["nickname"] == "MetalTester"
+
 
 def test_publication_packaging_and_metadata_files():
     required = [
@@ -176,6 +223,7 @@ def test_publication_packaging_and_metadata_files():
         PROJECT_ROOT / ".dockerignore",
         PROJECT_ROOT / ".gitignore",
         PROJECT_ROOT / ".streamlit" / "config.toml",
+        PROJECT_ROOT / ".streamlit" / "secrets.toml.example",
         PROJECT_ROOT / ".github" / "workflows" / "ci.yml",
     ]
     for path in required:
@@ -183,11 +231,11 @@ def test_publication_packaging_and_metadata_files():
         assert "\u2014" not in path.read_text(encoding="utf-8"), f"Forbidden em dash in {path}"
 
     gitignore_txt = (PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8")
-    for pattern in ("assets/video/", "*:Zone.Identifier", "*_backup.py"):
+    for pattern in ("assets/video/", "*:Zone.Identifier", "*_backup.py", "data/auth/"):
         assert pattern in gitignore_txt
 
     reqs = (PROJECT_ROOT / "requirements.txt").read_text(encoding="utf-8")
-    for pkg in ("streamlit", "plotly", "pandas", "numpy"):
+    for pkg in ("streamlit", "plotly", "pandas", "numpy", "requests"):
         assert pkg in reqs
 
     assert not (PROJECT_ROOT / "assets" / "founder" / "founder_portrait.jpeg:Zone.Identifier").exists()

@@ -34,7 +34,7 @@ Thumbs.db
 *:Zone.Identifier
 *.lnk
 
-# Local backup & large offline media files
+# Local backup, user auth database & large offline media files
 *.bak
 *.bak.*
 *.pre_*
@@ -43,3 +43,7 @@ Thumbs.db
 *_montserrat_*
 docs/*.pre_*.md
 assets/video/
+data/auth/
+*.db
+*.sqlite
+*.sqlite3

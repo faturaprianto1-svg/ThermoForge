@@ -1,5 +1,6 @@
 import base64
 from datetime import datetime
+from html import escape
 import math
 from pathlib import Path
 import sys
@@ -15,6 +16,7 @@ from app.studios.blast_furnace_studio_page import render_blast_furnace_studio_pa
 from app.studios.founder_page import render_founder_page
 from app.studios.pv_visualizer_page import render_pv_visualizer_page
 from app.studios.solution_steps import frac, render_solution_steps, ufrac
+from app.ui.auth_page import render_auth_gate
 from app.ui.theme import (
     NAV_MOBILE_LABELS,
     NAV_ROUTE_KEYS,
@@ -23,6 +25,7 @@ from app.ui.theme import (
     get_active_palette,
     get_workstation_css,
 )
+from thermoforge.auth import AuthUser, build_auth_service
 from thermoforge.calculators.pv_processes import REAL_GASES
 from thermoforge.thermodynamics import get_default_database
 
@@ -68,6 +71,8 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
+if "auth_user" not in st.session_state:
+    st.session_state["auth_user"] = None
 if "calc_history" not in st.session_state:
     st.session_state["calc_history"] = []
 if "activity_log" not in st.session_state:
@@ -145,6 +150,52 @@ def set_theme_mode(mode: str) -> None:
     """Switch workstation surface mode between charcoal dark and warm parchment light."""
     if mode in ("dark", "light"):
         st.session_state["tf_theme_mode"] = mode
+
+
+def _get_safe_secrets():
+    try:
+        return st.secrets
+    except Exception:
+        return None
+
+
+def _handle_authenticated_user(user: AuthUser) -> None:
+    """Store authenticated profile in session state and reset session workspace logs."""
+    st.session_state["auth_user"] = {
+        "email": user.email,
+        "nickname": user.nickname,
+        "backend": user.backend,
+        "created_at": user.created_at,
+    }
+    st.session_state["calc_history"] = []
+    st.session_state["activity_log"] = []
+    st.session_state["main_navigation"] = "Overview"
+    st.session_state["_last_tracked_page"] = None
+
+
+def sign_out_user() -> None:
+    """Sign out the current member and return to the Auth Gate."""
+    st.session_state["auth_user"] = None
+    st.session_state["calc_history"] = []
+    st.session_state["activity_log"] = []
+    st.session_state["_last_tracked_page"] = None
+    st.session_state["main_navigation"] = "Overview"
+
+
+def render_footer(user_nickname: str | None = None) -> None:
+    member_note = (
+        f" &nbsp;|&nbsp; Signed in as <span class='tf-footer-strong'>{escape(user_nickname)}</span>"
+        if user_nickname
+        else ""
+    )
+    render_html(
+        f"""
+        <div class="tf-footer">
+            <span><span class="tf-footer-strong">ThermoForge</span> V1.0 &nbsp;|&nbsp; Built for Engineers, Designed for Discovery.</span>
+            <span><span class="tf-footer-strong">Fatur Humaidy Aprianto</span> &nbsp;|&nbsp; Founder, CEO, CFO &amp; CMO{member_note}</span>
+        </div>
+        """
+    )
 
 
 def toggle_overview_directory(expand: bool | None = None) -> None:
@@ -225,14 +276,80 @@ def get_simulation_catalog() -> SimulationRegistry:
 
 
 # ============================================================
-# DESIGN SYSTEM: GARAMOND EDITORIAL ENGINEERING
+# DESIGN SYSTEM & TOP WORKSTATION HEADER BAR
 # ============================================================
 active_theme = st.session_state.get("tf_theme_mode", "dark")
 render_html(get_workstation_css(active_theme))
 
+with st.container(key="tf_topbar_container"):
+    st.markdown('<div class="tf-topbar-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
+    tb_left, tb_status, tb_toggle = st.columns([6.6, 1.35, 1.15])
+    with tb_left:
+        render_html(
+            """
+            <div class="tf-topbar-title">
+                <span class="tf-topbar-brand">ThermoForge</span>
+                <span class="tf-topbar-ver">V1.0</span>
+                <span class="tf-topbar-div">|</span>
+                <span class="tf-topbar-sub">Integrated Engineering Calculation and Simulation Platform</span>
+            </div>
+            """
+        )
+    with tb_status:
+        render_html(
+            f"""
+            <div class="tf-topbar-status" title="Standards: BIPM SI / NIST-JANAF SRD 13 | R = {GAS_CONSTANT:.5f} J/(mol*K) | T0 = 273.15 K | P0 = 101,325 Pa">
+                <span class="tf-dot"></span>
+                <span>Ready</span>
+            </div>
+            """
+        )
+    with tb_toggle:
+        with st.container(key="tf_theme_pill_container"):
+            st.markdown('<div class="tf-pill-wrap" style="display:none;"></div>', unsafe_allow_html=True)
+            tcol_light, tcol_dark = st.columns(2)
+            with tcol_light:
+                st.button(
+                    "☀",
+                    key="theme_mode_light_btn",
+                    type="primary" if active_theme == "light" else "secondary",
+                    on_click=set_theme_mode,
+                    args=("light",),
+                    width="stretch",
+                )
+            with tcol_dark:
+                st.button(
+                    "☾",
+                    key="theme_mode_dark_btn",
+                    type="primary" if active_theme == "dark" else "secondary",
+                    on_click=set_theme_mode,
+                    args=("dark",),
+                    width="stretch",
+                )
+
 
 # ============================================================
-# SIDEBAR: NAVIGATION & CALCULATION LEDGER
+# AUTHENTICATION GATE (LOGIN & REGISTRATION)
+# ============================================================
+auth_user = st.session_state.get("auth_user")
+if not auth_user:
+    auth_service = build_auth_service(secrets=_get_safe_secrets())
+    render_auth_gate(
+        auth_service=auth_service,
+        hero_uri=_load_visual_asset_uri("blast_furnace_hero.jpg"),
+        on_authenticated=_handle_authenticated_user,
+    )
+    render_footer()
+    st.stop()
+
+_auth_info = auth_user if isinstance(auth_user, dict) else {}
+_auth_nickname = str(_auth_info.get("nickname", "Member"))
+_auth_email = str(_auth_info.get("email", ""))
+_auth_initial = _auth_nickname.strip()[:1].upper() or "U"
+
+
+# ============================================================
+# SIDEBAR: MEMBER PROFILE, NAVIGATION & CALCULATION LEDGER
 # ============================================================
 
 with st.sidebar:
@@ -254,6 +371,25 @@ with st.sidebar:
         </div>
         """
     )
+
+    render_html(
+        f"""
+        <div class="tf-user-card">
+            <span class="tf-user-avatar">{escape(_auth_initial)}</span>
+            <div class="tf-user-meta">
+                <div class="tf-user-nick" title="{escape(_auth_nickname)}">{escape(_auth_nickname)}</div>
+                <div class="tf-user-email" title="{escape(_auth_email)}">{escape(_auth_email)}</div>
+            </div>
+        </div>
+        """
+    )
+    st.button(
+        "Sign Out",
+        key="auth_logout_btn",
+        on_click=sign_out_user,
+        width="stretch",
+    )
+    st.markdown("<div style='height:0.35rem;'></div>", unsafe_allow_html=True)
 
     page = st.session_state.get("main_navigation", "Overview")
     with st.container(key="tf_sidebar_nav"):
@@ -318,54 +454,8 @@ with st.sidebar:
 
 
 # ============================================================
-# TOP WORKSTATION HEADER BAR
+# MOBILE SWIPE QUICK-NAVIGATION BAR
 # ============================================================
-
-with st.container(key="tf_topbar_container"):
-    st.markdown('<div class="tf-topbar-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
-    tb_left, tb_status, tb_toggle = st.columns([6.6, 1.35, 1.15])
-    with tb_left:
-        render_html(
-            """
-            <div class="tf-topbar-title">
-                <span class="tf-topbar-brand">ThermoForge</span>
-                <span class="tf-topbar-ver">V1.0</span>
-                <span class="tf-topbar-div">|</span>
-                <span class="tf-topbar-sub">Integrated Engineering Calculation and Simulation Platform</span>
-            </div>
-            """
-        )
-    with tb_status:
-        render_html(
-            f"""
-            <div class="tf-topbar-status" title="Standards: BIPM SI / NIST-JANAF SRD 13 | R = {GAS_CONSTANT:.5f} J/(mol*K) | T0 = 273.15 K | P0 = 101,325 Pa">
-                <span class="tf-dot"></span>
-                <span>Ready</span>
-            </div>
-            """
-        )
-    with tb_toggle:
-        with st.container(key="tf_theme_pill_container"):
-            st.markdown('<div class="tf-pill-wrap" style="display:none;"></div>', unsafe_allow_html=True)
-            tcol_light, tcol_dark = st.columns(2)
-            with tcol_light:
-                st.button(
-                    "☀",
-                    key="theme_mode_light_btn",
-                    type="primary" if active_theme == "light" else "secondary",
-                    on_click=set_theme_mode,
-                    args=("light",),
-                    width="stretch",
-                )
-            with tcol_dark:
-                st.button(
-                    "☾",
-                    key="theme_mode_dark_btn",
-                    type="primary" if active_theme == "dark" else "secondary",
-                    on_click=set_theme_mode,
-                    args=("dark",),
-                    width="stretch",
-                )
 
 with st.container(key="tf_mobile_nav_bar", horizontal=True, wrap=False):
     for route_name, widget_key in NAV_ROUTE_KEYS:
@@ -376,6 +466,12 @@ with st.container(key="tf_mobile_nav_bar", horizontal=True, wrap=False):
             on_click=navigate_to,
             args=(route_name,),
         )
+    st.button(
+        "Sign Out",
+        key="mob_auth_logout",
+        type="secondary",
+        on_click=sign_out_user,
+    )
 
 
 def page_header(eyebrow: str, title: str, description: str, badge: str = "") -> None:
@@ -2205,11 +2301,4 @@ elif page == "Documentation":
 # FOOTER
 # ============================================================
 
-render_html(
-    """
-    <div class="tf-footer">
-        <span><span class="tf-footer-strong">ThermoForge</span> V1.0 &nbsp;|&nbsp; Built for Engineers, Designed for Discovery.</span>
-        <span><span class="tf-footer-strong">Fatur Humaidy Aprianto</span> &nbsp;|&nbsp; Founder, CEO, CFO &amp; CMO</span>
-    </div>
-    """
-)
+render_footer(_auth_nickname)

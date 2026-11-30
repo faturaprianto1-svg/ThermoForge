@@ -2554,6 +2554,229 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         }}
     }}
 
+    /* Authentication Gate & Member Profile Card */
+    .stApp:has(.tf-auth-gate-root) [data-testid="stSidebar"],
+    .stApp:has(.tf-auth-gate-root) [data-testid="stExpandSidebarButton"],
+    .stApp:has(.tf-auth-gate-root) [data-testid="stSidebarCollapseButton"] {{
+        display: none !important;
+    }}
+
+    .stApp:has(.tf-auth-gate-root) .tf-topbar-title {{
+        padding-left: 0 !important;
+    }}
+
+    .stApp .st-key-tf_auth_hero_panel {{
+        background-color: #161413;
+        border: 1px solid rgba(196, 154, 114, 0.22);
+        border-radius: 10px;
+        padding: 1.75rem 1.75rem 1.65rem;
+        box-shadow: var(--tf-shadow-card);
+        animation: tfPageEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }}
+
+    .tf-auth-hero-title {{
+        margin: 0.25rem 0 0.65rem !important;
+        font-family: var(--tf-font-serif) !important;
+        font-size: clamp(1.95rem, 3.1vw, 2.75rem) !important;
+        font-weight: 600 !important;
+        line-height: 1.08;
+        color: #EFEAE2 !important;
+    }}
+
+    .stApp .st-key-tf_auth_hero_panel .tf-eyebrow {{
+        color: #C99A70 !important;
+    }}
+
+    .stApp input::placeholder,
+    .stApp textarea::placeholder {{
+        color: var(--tf-muted) !important;
+        opacity: 0.78 !important;
+    }}
+
+    .tf-auth-hero-copy {{
+        color: #CBC3B7 !important;
+        font-size: 1.03rem !important;
+        line-height: 1.54 !important;
+        margin: 0 0 1.05rem !important;
+    }}
+
+    .tf-auth-highlights {{
+        display: grid;
+        gap: 0.65rem;
+        margin-top: 0.65rem;
+    }}
+
+    .tf-auth-hl-item {{
+        padding: 0.68rem 0.85rem;
+        background: rgba(24, 22, 20, 0.78);
+        border: 1px solid rgba(196, 154, 114, 0.20);
+        border-left: 3px solid #B4835A;
+        border-radius: 6px;
+    }}
+
+    .tf-auth-hl-item strong {{
+        display: block;
+        color: #EFEAE2 !important;
+        font-size: 0.98rem;
+        margin-bottom: 0.14rem;
+    }}
+
+    .tf-auth-hl-item span {{
+        display: block;
+        color: #C7BEB1 !important;
+        font-size: 0.88rem;
+        line-height: 1.38;
+    }}
+
+    .stApp .st-key-tf_auth_card {{
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-top: 2px solid var(--tf-accent);
+        border-radius: 10px;
+        padding: 1.45rem 1.55rem 1.25rem;
+        box-shadow: var(--tf-shadow-card);
+        animation: tfPageEnter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }}
+
+    .tf-auth-card-head h2 {{
+        margin: 0.16rem 0 0.22rem !important;
+        font-size: 1.72rem !important;
+        font-weight: 600 !important;
+        color: var(--tf-text) !important;
+    }}
+
+    .tf-auth-card-head p {{
+        margin: 0 0 0.75rem !important;
+        color: var(--tf-muted) !important;
+        font-size: 0.96rem !important;
+    }}
+
+    .tf-pw-rules {{
+        margin: 0.35rem 0 0.75rem;
+        padding: 0.68rem 0.8rem;
+        background: var(--tf-panel-muted);
+        border: 1px solid var(--tf-border-subtle);
+        border-radius: 7px;
+    }}
+
+    .tf-pw-rules-title {{
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--tf-accent-bright);
+        margin-bottom: 0.42rem;
+    }}
+
+    .tf-pw-pills {{
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.34rem 0.42rem;
+    }}
+
+    .tf-pw-pill {{
+        display: inline-flex;
+        align-items: center;
+        gap: 0.28rem;
+        padding: 0.16rem 0.52rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        border: 1px solid var(--tf-border-subtle);
+    }}
+
+    .tf-pw-pill.idle {{
+        color: var(--tf-muted);
+        background: transparent;
+    }}
+
+    .tf-pw-pill.ok {{
+        color: var(--tf-green);
+        border-color: rgba(111, 142, 114, 0.45);
+        background: rgba(111, 142, 114, 0.12);
+    }}
+
+    .tf-pw-pill.miss {{
+        color: var(--tf-accent-bright);
+        border-color: var(--tf-border-warm);
+        background: rgba(180, 131, 90, 0.10);
+    }}
+
+    .tf-auth-footer-note {{
+        margin-top: 0.82rem;
+        padding-top: 0.65rem;
+        border-top: 1px dashed var(--tf-border);
+        font-size: 0.84rem;
+        color: var(--tf-muted);
+        font-style: italic;
+    }}
+
+    /* Member Profile Badge in Sidebar */
+    .tf-user-card {{
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.58rem 0.68rem;
+        margin-bottom: 0.45rem;
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-left: 3px solid var(--tf-accent);
+        border-radius: 7px;
+    }}
+
+    .tf-user-avatar {{
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        flex-shrink: 0;
+        background: rgba(180, 131, 90, 0.20);
+        border: 1px solid var(--tf-border-warm);
+        color: var(--tf-accent-bright);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--tf-font-serif) !important;
+        font-size: 1.02rem;
+        font-weight: 600;
+    }}
+
+    .tf-user-meta {{
+        min-width: 0;
+        flex: 1;
+    }}
+
+    .tf-user-nick {{
+        color: var(--tf-text);
+        font-size: 0.98rem;
+        font-weight: 600;
+        line-height: 1.15;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }}
+
+    .tf-user-email {{
+        color: var(--tf-muted);
+        font-size: 0.78rem;
+        line-height: 1.2;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }}
+
+    @media (max-width: 640px) {{
+        .stApp .st-key-tf_auth_hero_panel {{
+            padding: 1.1rem 1.05rem !important;
+        }}
+
+        .tf-auth-highlights {{
+            display: none;
+        }}
+
+        .stApp .st-key-tf_auth_card {{
+            padding: 1.05rem 0.98rem 0.98rem !important;
+        }}
+    }}
+
     @media (prefers-reduced-motion: reduce) {{
         *, *::before, *::after {{
             animation-duration: 0.01ms !important;
