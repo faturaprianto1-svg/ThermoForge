@@ -331,13 +331,42 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
 
     [data-testid="stAppViewContainer"] {{
         background: transparent;
+        display: flex !important;
+        width: 100% !important;
+        overflow-x: clip !important;
+    }}
+
+    [data-testid="stMain"] {{
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        transition:
+            width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+            max-width 340ms cubic-bezier(0.22, 1, 0.36, 1) !important;
     }}
 
     .block-container,
     [data-testid="stMainBlockContainer"] {{
         max-width: 1440px !important;
+        width: 100% !important;
         padding-top: 2.35rem !important;
         padding-bottom: 2.2rem !important;
+        transition:
+            max-width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+            padding 340ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }}
+
+    .stApp:has([data-testid="stSidebar"][aria-expanded="false"]) .block-container,
+    .stApp:has([data-testid="stSidebar"][aria-expanded="false"]) [data-testid="stMainBlockContainer"] {{
+        max-width: 100% !important;
+    }}
+
+    @media (min-width: 961px) {{
+        .stApp:has([data-testid="stSidebar"][aria-expanded="false"]) .block-container,
+        .stApp:has([data-testid="stSidebar"][aria-expanded="false"]) [data-testid="stMainBlockContainer"] {{
+            padding-left: 3.1rem !important;
+            padding-right: 3.1rem !important;
+        }}
     }}
 
     .tf-title, .tf-card h3, .tf-brand-title, h1, h2, h3 {{
@@ -366,18 +395,46 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         font-variant-numeric: tabular-nums;
     }}
 
-    /* Sidebar */
+    /* Sidebar with Smooth Collapse & Zero Empty Residual Void */
     [data-testid="stSidebar"] {{
         background: var(--tf-sidebar) !important;
         border-right: 1px solid var(--tf-border-subtle);
+        overflow: hidden !important;
+        transition:
+            width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+            min-width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+            max-width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+            margin-left 340ms cubic-bezier(0.22, 1, 0.36, 1),
+            transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+            border-color 240ms ease,
+            opacity 240ms ease !important;
+    }}
+
+    [data-testid="stSidebar"][aria-expanded="true"] {{
         width: 248px !important;
         min-width: 248px !important;
         max-width: 248px !important;
+        transform: translateX(0) !important;
+    }}
+
+    [data-testid="stSidebar"][aria-expanded="false"] {{
+        width: 0 !important;
+        min-width: 0 !important;
+        max-width: 0 !important;
+        margin-left: 0 !important;
+        border-right-color: transparent !important;
+        transform: translateX(-100%) !important;
+        pointer-events: none !important;
     }}
 
     [data-testid="stSidebar"] > div:first-child {{
         background: transparent;
         padding-top: 1.1rem !important;
+        transition: opacity 200ms ease !important;
+    }}
+
+    [data-testid="stSidebar"][aria-expanded="false"] > div:first-child {{
+        opacity: 0 !important;
     }}
 
     /* Brand Header in Sidebar */
@@ -2242,7 +2299,7 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         }}
 
         /* Touch-friendly sidebar drawer & stepper buttons; prevent iOS auto-zoom on input focus */
-        [data-testid="stSidebar"] {{
+        [data-testid="stSidebar"][aria-expanded="true"] {{
             width: min(264px, 84vw) !important;
             min-width: min(264px, 84vw) !important;
             max-width: min(264px, 84vw) !important;

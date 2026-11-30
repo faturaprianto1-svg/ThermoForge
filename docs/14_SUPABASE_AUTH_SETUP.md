@@ -28,6 +28,9 @@ create table if not exists public.thermoforge_users (
 create index if not exists idx_thermoforge_users_email
     on public.thermoforge_users (email);
 
+create unique index if not exists idx_thermoforge_users_nickname_ci
+    on public.thermoforge_users (lower(btrim(nickname)));
+
 alter table public.thermoforge_users enable row level security;
 ```
 

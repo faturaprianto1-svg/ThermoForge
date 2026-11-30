@@ -166,7 +166,8 @@ def render_auth_gate(
                 )
                 reg_nickname = st.text_input(
                     "Custom Nickname",
-                    placeholder="Display nickname (2 to 32 characters)",
+                    placeholder="Unique display nickname (2 to 32 characters)",
+                    help="Nicknames must be unique across all ThermoForge members (case-insensitive).",
                     key="auth_reg_nickname",
                 )
                 reg_password = st.text_input(

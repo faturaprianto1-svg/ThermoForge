@@ -15,6 +15,7 @@ from thermoforge.auth.security import hash_password, verify_password
 from thermoforge.auth.validation import (
     AuthValidationError,
     normalize_email,
+    normalize_nickname_key,
     validate_email,
     validate_nickname,
     validate_password,
@@ -25,6 +26,9 @@ _DUMMY_HASH = (
     "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 )
 _DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "auth" / "thermoforge_users.db"
+_RESERVED_NICKNAME_OWNERS: dict[str, frozenset[str]] = {
+    "the founder": frozenset({"fha92926@gmail.com"}),
+}
 
 
 class AuthError(RuntimeError):
@@ -33,6 +37,10 @@ class AuthError(RuntimeError):
 
 class DuplicateAccountError(AuthError):
     """Raised when registering with an email that already exists."""
+
+
+class DuplicateNicknameError(AuthError):
+    """Raised when registering with a nickname already claimed or reserved."""
 
 
 class InvalidCredentialsError(AuthError):
@@ -60,6 +68,8 @@ class UserStoreProtocol(Protocol):
     backend_name: str
 
     def get_by_email(self, email: str) -> dict[str, Any] | None: ...
+
+    def get_by_nickname(self, nickname: str) -> dict[str, Any] | None: ...
 
     def create_user(
         self, *, email: str, nickname: str, password_hash: str, created_at: str
@@ -91,12 +101,33 @@ class SQLiteUserStore:
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     email TEXT NOT NULL UNIQUE,
                     nickname TEXT NOT NULL,
+                    nickname_lower TEXT,
                     password_hash TEXT NOT NULL,
                     created_at TEXT NOT NULL,
                     last_login_at TEXT
                 )
                 """
             )
+            cols = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
+            if "nickname_lower" not in cols:
+                conn.execute("ALTER TABLE users ADD COLUMN nickname_lower TEXT")
+
+            rows = conn.execute(
+                "SELECT id, nickname, nickname_lower FROM users"
+            ).fetchall()
+            for r in rows:
+                norm = normalize_nickname_key(str(r["nickname"]))
+                if r["nickname_lower"] != norm:
+                    conn.execute(
+                        "UPDATE users SET nickname_lower = ? WHERE id = ?",
+                        (norm, r["id"]),
+                    )
+            try:
+                conn.execute(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_nickname_lower ON users(nickname_lower)"
+                )
+            except sqlite3.IntegrityError:
+                pass
             conn.commit()
 
     def get_by_email(self, email: str) -> dict[str, Any] | None:
@@ -109,21 +140,47 @@ class SQLiteUserStore:
             return None
         return dict(row)
 
+    def get_by_nickname(self, nickname: str) -> dict[str, Any] | None:
+        nick_key = normalize_nickname_key(nickname)
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT id, email, nickname, created_at
+                FROM users
+                WHERE nickname_lower = ? OR LOWER(TRIM(nickname)) = ?
+                LIMIT 1
+                """,
+                (nick_key, nick_key),
+            ).fetchone()
+            if row is not None:
+                return dict(row)
+            all_rows = conn.execute("SELECT id, email, nickname, created_at FROM users").fetchall()
+        for item in all_rows:
+            if normalize_nickname_key(str(item["nickname"])) == nick_key:
+                return dict(item)
+        return None
+
     def create_user(
         self, *, email: str, nickname: str, password_hash: str, created_at: str
     ) -> dict[str, Any]:
+        nick_key = normalize_nickname_key(nickname)
         try:
             with self._connect() as conn:
                 cur = conn.execute(
                     """
-                    INSERT INTO users (email, nickname, password_hash, created_at, last_login_at)
-                    VALUES (?, ?, ?, ?, ?)
+                    INSERT INTO users (email, nickname, nickname_lower, password_hash, created_at, last_login_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
                     """,
-                    (email, nickname, password_hash, created_at, created_at),
+                    (email, nickname, nick_key, password_hash, created_at, created_at),
                 )
                 conn.commit()
                 user_id = cur.lastrowid
         except sqlite3.IntegrityError as exc:
+            err_lower = str(exc).lower()
+            if "nickname" in err_lower:
+                raise DuplicateNicknameError(
+                    "This nickname is already taken. Please choose another nickname."
+                ) from exc
             raise DuplicateAccountError(
                 "An account with this email address is already registered."
             ) from exc
@@ -205,6 +262,40 @@ class SupabaseUserStore:
             return None
         return dict(rows[0])
 
+    def get_by_nickname(self, nickname: str) -> dict[str, Any] | None:
+        nick_key = normalize_nickname_key(nickname)
+        escaped = (
+            nickname.strip()
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        )
+        try:
+            resp = requests.get(
+                self.base_rest_url,
+                headers=self._headers(),
+                params={
+                    "nickname": f"ilike.{escaped}",
+                    "select": "id,email,nickname,created_at",
+                    "limit": "20",
+                },
+                timeout=self.timeout_s,
+            )
+        except requests.RequestException as exc:
+            raise AuthStorageError(
+                "Unable to reach cloud user database right now. Please try again."
+            ) from exc
+
+        if resp.status_code >= 400:
+            raise AuthStorageError(
+                f"Cloud database nickname check failed (HTTP {resp.status_code})."
+            )
+        rows = resp.json()
+        for row in rows:
+            if normalize_nickname_key(str(row.get("nickname", ""))) == nick_key:
+                return dict(row)
+        return None
+
     def create_user(
         self, *, email: str, nickname: str, password_hash: str, created_at: str
     ) -> dict[str, Any]:
@@ -228,6 +319,10 @@ class SupabaseUserStore:
             ) from exc
 
         if resp.status_code == 409 or "23505" in resp.text:
+            if "nickname" in resp.text.lower():
+                raise DuplicateNicknameError(
+                    "This nickname is already taken. Please choose another nickname."
+                )
             raise DuplicateAccountError(
                 "An account with this email address is already registered."
             )
@@ -273,14 +368,28 @@ class HybridAuthService:
     ) -> AuthUser:
         clean_email = validate_email(email)
         clean_nickname = validate_nickname(nickname)
+        nick_key = normalize_nickname_key(clean_nickname)
+
+        allowed_owners = _RESERVED_NICKNAME_OWNERS.get(nick_key)
+        if allowed_owners is not None and clean_email not in allowed_owners:
+            raise DuplicateNicknameError(
+                f"The nickname '{clean_nickname}' is reserved. Please choose a different nickname."
+            )
+
         validate_password(password)
         if confirm_password is not None and password != confirm_password:
             raise AuthValidationError("Password confirmation does not match.")
 
-        existing = self.store.get_by_email(clean_email)
-        if existing is not None:
+        existing_email = self.store.get_by_email(clean_email)
+        if existing_email is not None:
             raise DuplicateAccountError(
                 "An account with this email address is already registered."
+            )
+
+        existing_nick = self.store.get_by_nickname(clean_nickname)
+        if existing_nick is not None:
+            raise DuplicateNicknameError(
+                "This nickname is already taken. Please choose another nickname."
             )
 
         now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")

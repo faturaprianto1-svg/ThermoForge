@@ -11,6 +11,7 @@ import requests
 from thermoforge.auth import (
     AuthValidationError,
     DuplicateAccountError,
+    DuplicateNicknameError,
     HybridAuthService,
     InvalidCredentialsError,
     SQLiteUserStore,
@@ -18,6 +19,7 @@ from thermoforge.auth import (
     build_auth_service,
     check_password_rules,
     hash_password,
+    normalize_nickname_key,
     validate_email,
     validate_nickname,
     validate_password,
@@ -137,14 +139,22 @@ def test_supabase_user_store_rest_flow(monkeypatch: pytest.MonkeyPatch):
     records: list[dict[str, str | int]] = []
 
     def fake_get(url, headers=None, params=None, timeout=10):
-        email_filter = (params or {}).get("email", "")
-        target_email = email_filter.removeprefix("eq.")
-        matched = [r for r in records if r["email"] == target_email]
-        return SimpleNamespace(status_code=200, text="[]", json=lambda: matched)
+        params = params or {}
+        if "email" in params:
+            target_email = params["email"].removeprefix("eq.")
+            matched = [r for r in records if r["email"] == target_email]
+            return SimpleNamespace(status_code=200, text="[]", json=lambda: matched)
+        if "nickname" in params:
+            nick_key = normalize_nickname_key(params["nickname"].removeprefix("ilike.").replace("\\_", "_").replace("\\%", "%"))
+            matched = [r for r in records if normalize_nickname_key(str(r["nickname"])) == nick_key]
+            return SimpleNamespace(status_code=200, text="[]", json=lambda: matched)
+        return SimpleNamespace(status_code=200, text="[]", json=lambda: [])
 
     def fake_post(url, headers=None, json=None, timeout=10):
         if any(r["email"] == json["email"] for r in records):
-            return SimpleNamespace(status_code=409, text='{"code":"23505"}', json=lambda: {})
+            return SimpleNamespace(status_code=409, text='{"code":"23505","message":"duplicate key email"}', json=lambda: {})
+        if any(normalize_nickname_key(str(r["nickname"])) == normalize_nickname_key(str(json["nickname"])) for r in records):
+            return SimpleNamespace(status_code=409, text='{"code":"23505","message":"duplicate key nickname"}', json=lambda: {})
         row = {"id": len(records) + 1, **json}
         records.append(row)
         return SimpleNamespace(status_code=201, text="[]", json=lambda: [row])
@@ -178,3 +188,72 @@ def test_supabase_user_store_rest_flow(monkeypatch: pytest.MonkeyPatch):
             password="Cloud#2026",
             confirm_password="Cloud#2026",
         )
+
+    with pytest.raises(DuplicateNicknameError):
+        svc.register_user(
+            email="another@thermoforge.dev",
+            nickname="cloudeng",
+            password="Cloud#2026",
+            confirm_password="Cloud#2026",
+        )
+
+
+def test_unique_nickname_and_reserved_founder_enforcement(tmp_path: Path):
+    import sqlite3
+
+    # Also verify legacy table without nickname_lower migrates cleanly
+    db_file = tmp_path / "legacy.db"
+    with sqlite3.connect(str(db_file)) as conn:
+        conn.execute(
+            """
+            CREATE TABLE users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                email TEXT NOT NULL UNIQUE,
+                nickname TEXT NOT NULL,
+                password_hash TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                last_login_at TEXT
+            )
+            """
+        )
+        conn.commit()
+
+    svc = HybridAuthService(SQLiteUserStore(db_file))
+
+    # Reserved founder nickname blocked for any other email
+    for bad_variant in ("The Founder", "the founder", "THE   FOUNDER"):
+        with pytest.raises(DuplicateNicknameError):
+            svc.register_user(
+                email="intruder@example.com",
+                nickname=bad_variant,
+                password="Forge#2026",
+                confirm_password="Forge#2026",
+            )
+
+    # Actual founder email can register with "The Founder"
+    founder = svc.register_user(
+        email="fha92926@gmail.com",
+        nickname="The Founder",
+        password="Forge#2026",
+        confirm_password="Forge#2026",
+    )
+    assert founder.nickname == "The Founder"
+
+    # Regular member gets a unique nickname
+    member = svc.register_user(
+        email="alice@example.com",
+        nickname="BlastMetallurgist",
+        password="Forge#2026",
+        confirm_password="Forge#2026",
+    )
+    assert member.nickname == "BlastMetallurgist"
+
+    # Another email cannot claim the same nickname (case or whitespace variants)
+    for dup_nick in ("BlastMetallurgist", "blastmetallurgist", "BLASTMETALLURGIST"):
+        with pytest.raises(DuplicateNicknameError):
+            svc.register_user(
+                email="bob@example.com",
+                nickname=dup_nick,
+                password="Forge#2026",
+                confirm_password="Forge#2026",
+            )

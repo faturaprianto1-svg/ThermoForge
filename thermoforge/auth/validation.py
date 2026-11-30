@@ -41,6 +41,13 @@ def validate_email(email: str) -> str:
     return cleaned
 
 
+def normalize_nickname_key(nickname: str) -> str:
+    """Normalize a display nickname into a canonical case-insensitive uniqueness key."""
+    if not isinstance(nickname, str):
+        raise AuthValidationError("Nickname must be a text string.")
+    return " ".join(nickname.strip().split()).lower()
+
+
 def validate_nickname(nickname: str) -> str:
     """Validate a custom user display nickname."""
     if not isinstance(nickname, str):

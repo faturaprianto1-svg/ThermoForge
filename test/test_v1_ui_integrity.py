@@ -127,6 +127,7 @@ def test_overview_visual_assets_and_surface_modes():
     assert "stExpandSidebarButton" in dark_css
     assert "tf_mobile_nav_bar" in dark_css
     assert "tf-auth-gate-root" in dark_css
+    assert '[data-testid="stSidebar"][aria-expanded="false"]' in dark_css
     assert "@media (max-width: 640px)" in dark_css
     assert "tf-step-formula" in dark_css and "overflow-x: auto" in dark_css
     assert "\u2014" not in dark_css
