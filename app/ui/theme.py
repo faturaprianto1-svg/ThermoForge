@@ -336,13 +336,16 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         overflow-x: clip !important;
     }}
 
+    [data-testid="stAppViewContainer"] > div:not([data-testid="stSidebar"]),
     [data-testid="stMain"] {{
         flex: 1 1 auto !important;
         min-width: 0 !important;
         width: 100% !important;
+        max-width: 100% !important;
         transition:
             width 340ms cubic-bezier(0.22, 1, 0.36, 1),
-            max-width 340ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+            max-width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+            flex-basis 340ms cubic-bezier(0.22, 1, 0.36, 1) !important;
     }}
 
     .block-container,
@@ -356,16 +359,29 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
             padding 340ms cubic-bezier(0.22, 1, 0.36, 1) !important;
     }}
 
+    .stApp:has([data-testid="stSidebar"][data-collapsed="true"]) .block-container,
+    .stApp:has([data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stMainBlockContainer"],
     .stApp:has([data-testid="stSidebar"][aria-expanded="false"]) .block-container,
     .stApp:has([data-testid="stSidebar"][aria-expanded="false"]) [data-testid="stMainBlockContainer"] {{
         max-width: 100% !important;
+        width: 100% !important;
     }}
 
     @media (min-width: 961px) {{
-        .stApp:has([data-testid="stSidebar"][aria-expanded="false"]) .block-container,
-        .stApp:has([data-testid="stSidebar"][aria-expanded="false"]) [data-testid="stMainBlockContainer"] {{
+        .stApp:has([data-testid="stSidebar"][data-collapsed="false"]) .block-container,
+        .stApp:has([data-testid="stSidebar"][data-collapsed="false"]) [data-testid="stMainBlockContainer"],
+        .stApp:has([data-testid="stSidebar"][aria-expanded="true"]) .block-container,
+        .stApp:has([data-testid="stSidebar"][aria-expanded="true"]) [data-testid="stMainBlockContainer"] {{
             padding-left: 3.1rem !important;
             padding-right: 3.1rem !important;
+        }}
+
+        .stApp:has([data-testid="stSidebar"][data-collapsed="true"]) .block-container,
+        .stApp:has([data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stMainBlockContainer"],
+        .stApp:has([data-testid="stSidebar"][aria-expanded="false"]) .block-container,
+        .stApp:has([data-testid="stSidebar"][aria-expanded="false"]) [data-testid="stMainBlockContainer"] {{
+            padding-left: 3.75rem !important;
+            padding-right: 3.75rem !important;
         }}
     }}
 
@@ -404,35 +420,52 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
             width 340ms cubic-bezier(0.22, 1, 0.36, 1),
             min-width 340ms cubic-bezier(0.22, 1, 0.36, 1),
             max-width 340ms cubic-bezier(0.22, 1, 0.36, 1),
-            margin-left 340ms cubic-bezier(0.22, 1, 0.36, 1),
+            flex-basis 340ms cubic-bezier(0.22, 1, 0.36, 1),
+            margin 340ms cubic-bezier(0.22, 1, 0.36, 1),
+            padding 340ms cubic-bezier(0.22, 1, 0.36, 1),
             transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
             border-color 240ms ease,
             opacity 240ms ease !important;
     }}
 
+    [data-testid="stSidebar"][data-collapsed="false"],
     [data-testid="stSidebar"][aria-expanded="true"] {{
         width: 248px !important;
         min-width: 248px !important;
         max-width: 248px !important;
+        flex: 0 0 248px !important;
         transform: translateX(0) !important;
+        opacity: 1 !important;
     }}
 
+    [data-testid="stSidebar"][data-collapsed="true"],
     [data-testid="stSidebar"][aria-expanded="false"] {{
         width: 0 !important;
         min-width: 0 !important;
         max-width: 0 !important;
-        margin-left: 0 !important;
+        flex: 0 0 0px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border-right-width: 0 !important;
         border-right-color: transparent !important;
         transform: translateX(-100%) !important;
         pointer-events: none !important;
+        opacity: 0 !important;
+    }}
+
+    [data-testid="stSidebar"][data-collapsed="true"] [data-testid="stSidebarResizeHandle"],
+    [data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarResizeHandle"] {{
+        display: none !important;
     }}
 
     [data-testid="stSidebar"] > div:first-child {{
         background: transparent;
         padding-top: 1.1rem !important;
+        min-width: min(248px, 84vw);
         transition: opacity 200ms ease !important;
     }}
 
+    [data-testid="stSidebar"][data-collapsed="true"] > div:first-child,
     [data-testid="stSidebar"][aria-expanded="false"] > div:first-child {{
         opacity: 0 !important;
     }}
@@ -2136,8 +2169,11 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         -webkit-overflow-scrolling: touch;
     }}
 
-    .stApp:has([data-testid="stSidebar"][aria-expanded="false"]) .tf-topbar-title {{
-        padding-left: 2.75rem;
+    @media (min-width: 961px) {{
+        .stApp:has([data-testid="stSidebar"][data-collapsed="true"]) .tf-topbar-title,
+        .stApp:has([data-testid="stSidebar"][aria-expanded="false"]) .tf-topbar-title {{
+            padding-left: 0;
+        }}
     }}
 
     /* Mobile & Tablet Swipeable Navigation Bar (Hidden on Desktop >= 961px) */
@@ -2299,10 +2335,12 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         }}
 
         /* Touch-friendly sidebar drawer & stepper buttons; prevent iOS auto-zoom on input focus */
+        [data-testid="stSidebar"][data-collapsed="false"],
         [data-testid="stSidebar"][aria-expanded="true"] {{
             width: min(264px, 84vw) !important;
             min-width: min(264px, 84vw) !important;
             max-width: min(264px, 84vw) !important;
+            flex: 0 0 min(264px, 84vw) !important;
         }}
 
         .stApp .st-key-tf_sidebar_nav .stButton > button {{
