@@ -1938,6 +1938,13 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         transition: border-color 160ms ease;
     }}
 
+    [data-testid="stExpander"] summary,
+    [data-testid="stExpander"] summary:hover,
+    [data-testid="stExpander"] details[open] > summary {{
+        background: transparent !important;
+        color: var(--tf-text) !important;
+    }}
+
     [data-testid="stExpander"]:hover {{
         border-color: var(--tf-border-warm);
     }}
@@ -2898,6 +2905,304 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         .stApp .st-key-tf_auth_card {{
             padding: 1.05rem 0.98rem 0.98rem !important;
         }}
+    }}
+
+    .tf-sim-terminal-card {{
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-top: 2px solid var(--tf-accent);
+        border-radius: 9px;
+        padding: 1.05rem 1.2rem;
+        box-shadow: var(--tf-shadow-card);
+        height: 100%;
+    }}
+
+    .tf-sim-terminal-title {{
+        margin: 0.18rem 0 0.45rem !important;
+        font-size: 1.32rem !important;
+        font-weight: 600 !important;
+        color: var(--tf-text) !important;
+    }}
+
+    .tf-sim-terminal-body {{
+        margin: 0 0 0.72rem !important;
+        color: var(--tf-text-soft) !important;
+        font-size: 0.96rem !important;
+        line-height: 1.48 !important;
+    }}
+
+    .tf-sim-terminal-ping {{
+        margin: 0 0 0.72rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 6px;
+        border: 1px solid var(--tf-border-warm);
+        background: rgba(180, 131, 90, 0.12);
+        color: var(--tf-accent-bright);
+        font-size: 0.9rem;
+    }}
+
+    .tf-sim-terminal-meta {{
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        padding-top: 0.58rem;
+        border-top: 1px solid var(--tf-border-subtle);
+        font-size: 0.85rem;
+        color: var(--tf-muted);
+    }}
+
+    .tf-sim-spec-list {{
+        display: flex;
+        flex-direction: column;
+        gap: 0.32rem;
+        padding-top: 0.45rem;
+        border-top: 1px solid var(--tf-border-subtle);
+    }}
+
+    .tf-sim-spec-row {{
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.86rem;
+        color: var(--tf-text-soft);
+    }}
+
+    .tf-mat-card {{
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-radius: 9px;
+        padding: 0.92rem 1.05rem;
+        margin-bottom: 0.45rem;
+        box-shadow: var(--tf-shadow-card);
+    }}
+
+    .tf-mat-head {{
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.75rem;
+        margin-bottom: 0.42rem;
+    }}
+
+    .tf-mat-name {{
+        margin: 0.1rem 0 0.08rem !important;
+        font-size: 1.18rem !important;
+        font-weight: 600 !important;
+        color: var(--tf-text) !important;
+    }}
+
+    .tf-mat-formula {{
+        font-family: var(--tf-font-mono) !important;
+        font-size: 0.82rem;
+        color: var(--tf-accent-bright);
+    }}
+
+    .tf-mat-stock-pill {{
+        text-align: right;
+        padding: 0.3rem 0.62rem;
+        border-radius: 6px;
+        background: var(--tf-panel-muted);
+        border: 1px solid var(--tf-border-warm);
+        flex-shrink: 0;
+    }}
+
+    .tf-mat-stock-pill span {{
+        display: block;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--tf-muted);
+    }}
+
+    .tf-mat-stock-pill strong {{
+        font-family: var(--tf-font-mono) !important;
+        font-size: 0.88rem;
+        color: var(--tf-text);
+    }}
+
+    .tf-mat-desc {{
+        margin: 0 0 0.52rem !important;
+        font-size: 0.92rem !important;
+        color: var(--tf-text-soft) !important;
+        line-height: 1.42 !important;
+    }}
+
+    .tf-mat-prop-grid {{
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.28rem 0.65rem;
+        padding: 0.48rem 0;
+        border-top: 1px solid var(--tf-border-subtle);
+        border-bottom: 1px solid var(--tf-border-subtle);
+        margin-bottom: 0.48rem;
+        font-size: 0.84rem;
+    }}
+
+    .tf-mat-prop-grid div {{
+        display: flex;
+        justify-content: space-between;
+        gap: 0.4rem;
+    }}
+
+    .tf-mat-prop-grid span {{
+        color: var(--tf-muted);
+    }}
+
+    .tf-mat-comp,
+    .tf-mat-prov {{
+        font-size: 0.82rem;
+        line-height: 1.38;
+        color: var(--tf-muted);
+        margin-top: 0.22rem;
+    }}
+
+    .tf-stage-grid {{
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.55rem;
+        margin: 0.65rem 0 0.85rem;
+    }}
+
+    @media (max-width: 820px) {{
+        .tf-stage-grid {{
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }}
+    }}
+
+    .tf-stage-pill {{
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-radius: 8px;
+        padding: 0.58rem 0.72rem;
+        transition: border-color 160ms ease, background-color 160ms ease;
+    }}
+
+    .tf-stage-pill.active {{
+        background: var(--tf-panel-muted);
+        border-color: var(--tf-accent-bright);
+        box-shadow: inset 0 2px 0 var(--tf-accent-bright);
+    }}
+
+    .tf-stage-pill.completed {{
+        border-color: rgba(114, 186, 128, 0.52);
+    }}
+
+    .tf-stage-pill-top {{
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.35rem;
+        font-family: var(--tf-font-mono) !important;
+        font-size: 0.72rem;
+        color: var(--tf-muted);
+        margin-bottom: 0.22rem;
+    }}
+
+    .tf-stage-pill.active .tf-stage-pill-top {{
+        color: var(--tf-accent-bright);
+        font-weight: 700;
+    }}
+
+    .tf-stage-pill-title {{
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: var(--tf-text);
+        line-height: 1.25;
+    }}
+
+    .tf-stage-pill-state {{
+        font-size: 0.76rem;
+        color: var(--tf-muted);
+        margin-top: 0.16rem;
+    }}
+
+    .tf-sim-terminal-card code,
+    .tf-mat-card code,
+    .tf-discovery-card code,
+    .tf-specimen-card code,
+    .stApp [data-testid="stExpander"] code,
+    .stApp [data-testid="stMarkdownContainer"] code {{
+        background: var(--tf-panel-muted) !important;
+        color: var(--tf-accent-bright) !important;
+        border: 1px solid var(--tf-border-subtle) !important;
+        border-radius: 4px;
+        padding: 0.12rem 0.42rem;
+        font-family: var(--tf-font-mono) !important;
+        font-size: 0.80rem;
+    }}
+
+    @keyframes tfSpecimenReveal {{
+        from {{
+            opacity: 0;
+            transform: translateY(6px);
+        }}
+        to {{
+            opacity: 1;
+            transform: translateY(0);
+        }}
+    }}
+
+    @keyframes tfSecretSealShimmer {{
+        0%, 100% {{
+            box-shadow: 0 0 0 1px rgba(230, 207, 152, 0.36), 0 10px 26px rgba(0, 0, 0, 0.16);
+        }}
+        50% {{
+            box-shadow: 0 0 0 2px rgba(230, 207, 152, 0.65), 0 12px 30px rgba(230, 207, 152, 0.14);
+        }}
+    }}
+
+    .tf-discovery-card,
+    .tf-specimen-card {{
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-specimen-accent, var(--tf-border-warm));
+        border-left: 4px solid var(--tf-specimen-accent, var(--tf-accent));
+        border-radius: 9px;
+        padding: 0.95rem 1.12rem;
+        margin: 0.65rem 0 0.75rem;
+        box-shadow: var(--tf-shadow-card);
+    }}
+
+    .tf-discovery-card {{
+        animation: tfSpecimenReveal 360ms ease-out both;
+    }}
+
+    .tf-discovery-card.secret-reveal {{
+        border-width: 1px 1px 1px 4px;
+        animation: tfSpecimenReveal 420ms ease-out both, tfSecretSealShimmer 3.2s ease-in-out infinite;
+    }}
+
+    .tf-specimen-head {{
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.75rem;
+        margin-bottom: 0.45rem;
+    }}
+
+    .tf-rarity-badge {{
+        display: inline-block;
+        padding: 0.18rem 0.62rem;
+        border-radius: 999px;
+        font-family: var(--tf-font-mono) !important;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }}
+
+    .tf-secret-seal-strip {{
+        padding: 0.28rem 0.62rem;
+        border-radius: 5px;
+        background: rgba(230, 207, 152, 0.14);
+        border: 1px solid rgba(230, 207, 152, 0.45);
+        font-family: var(--tf-font-mono) !important;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--tf-text);
+        margin-bottom: 0.52rem;
     }}
 
     @media (prefers-reduced-motion: reduce) {{

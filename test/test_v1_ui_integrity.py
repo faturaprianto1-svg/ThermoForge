@@ -31,11 +31,26 @@ def test_active_source_and_docs_contain_no_em_dash():
         PROJECT_ROOT / "app" / "ui" / "theme.py",
         PROJECT_ROOT / "app" / "studios" / "founder_page.py",
         PROJECT_ROOT / "app" / "studios" / "pv_visualizer_page.py",
+        PROJECT_ROOT / "app" / "studios" / "blast_furnace_research_page.py",
         PROJECT_ROOT / "app" / "studios" / "blast_furnace_studio_page.py",
         PROJECT_ROOT / "app" / "studios" / "sankey_builder.py",
         PROJECT_ROOT / "app" / "studios" / "solution_steps.py",
         PROJECT_ROOT / "app" / "visualizations" / "blast_furnace_3d.py",
         PROJECT_ROOT / "app" / "visualizations" / "blast_furnace_studio.py",
+        PROJECT_ROOT / "app" / "visualizations" / "blast_furnace_world.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "__init__.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "__init__.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "world.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "researcher.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "materials.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "recipes.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "smelting.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "session.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "rarity.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "inventory.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "laboratory.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "archive.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "store.py",
         PROJECT_ROOT / "thermoforge" / "auth" / "__init__.py",
         PROJECT_ROOT / "thermoforge" / "auth" / "security.py",
         PROJECT_ROOT / "thermoforge" / "auth" / "store.py",
@@ -45,6 +60,7 @@ def test_active_source_and_docs_contain_no_em_dash():
         PROJECT_ROOT / "docs" / "12_BLAST_FURNACE_STUDIO.md",
         PROJECT_ROOT / "docs" / "13_THERMOFORGE_V1_ENHANCEMENTS.md",
         PROJECT_ROOT / "docs" / "14_SUPABASE_AUTH_SETUP.md",
+        PROJECT_ROOT / "docs" / "15_BLAST_FURNACE_RESEARCH_SIMULATOR.md",
     ]
     for path in checked_files:
         content = path.read_text(encoding="utf-8")
@@ -83,11 +99,26 @@ def test_modified_python_modules_compile():
         PROJECT_ROOT / "app" / "ui" / "theme.py",
         PROJECT_ROOT / "app" / "studios" / "founder_page.py",
         PROJECT_ROOT / "app" / "studios" / "pv_visualizer_page.py",
+        PROJECT_ROOT / "app" / "studios" / "blast_furnace_research_page.py",
         PROJECT_ROOT / "app" / "studios" / "blast_furnace_studio_page.py",
         PROJECT_ROOT / "app" / "studios" / "sankey_builder.py",
         PROJECT_ROOT / "app" / "studios" / "solution_steps.py",
         PROJECT_ROOT / "app" / "visualizations" / "blast_furnace_3d.py",
         PROJECT_ROOT / "app" / "visualizations" / "blast_furnace_studio.py",
+        PROJECT_ROOT / "app" / "visualizations" / "blast_furnace_world.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "__init__.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "__init__.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "world.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "researcher.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "materials.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "recipes.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "smelting.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "session.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "rarity.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "inventory.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "laboratory.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "archive.py",
+        PROJECT_ROOT / "thermoforge" / "game" / "blast_furnace" / "store.py",
         PROJECT_ROOT / "thermoforge" / "auth" / "__init__.py",
         PROJECT_ROOT / "thermoforge" / "auth" / "security.py",
         PROJECT_ROOT / "thermoforge" / "auth" / "store.py",
@@ -159,6 +190,7 @@ def test_stacked_fraction_and_thermal_chart_theme_and_apptest(tmp_path, monkeypa
     from thermoforge.simulation.thermal_visualization import create_thermal_cycle_figure
 
     monkeypatch.setenv("THERMOFORGE_AUTH_DB_PATH", str(tmp_path / "ui_apptest.db"))
+    monkeypatch.setenv("THERMOFORGE_RESEARCH_DB_PATH", str(tmp_path / "ui_research.db"))
     monkeypatch.delenv("SUPABASE_URL", raising=False)
     monkeypatch.delenv("SUPABASE_KEY", raising=False)
 
@@ -201,6 +233,11 @@ def test_stacked_fraction_and_thermal_chart_theme_and_apptest(tmp_path, monkeypa
         "nav_visualizer",
         "nav_bf_studio",
         "nav_bf_3d",
+        "bf3d_mode_classic",
+        "bf3d_mode_simulator",
+        "bf_sim_jump_zone_01_raw_material_yard",
+        "bf_sim_jump_zone_02_charging_station",
+        "bf_sim_jump_zone_04_research_lab",
         "nav_documentation",
         "nav_founder",
         "mob_nav_ideal_gas",
@@ -208,6 +245,29 @@ def test_stacked_fraction_and_thermal_chart_theme_and_apptest(tmp_path, monkeypa
     ):
         at.button(key=nav_key).click().run()
         assert len(at.exception) == 0, f"Exception on {nav_key}: {at.exception[0].value}"
+
+    # Verify Phase 2 Yard collection & Charging Station staging end-to-end inside AppTest
+    at.button(key="nav_bf_3d").click().run()
+    at.button(key="bf3d_mode_simulator").click().run()
+    at.button(key="bf_sim_jump_zone_01_raw_material_yard").click().run()
+    at.button(key="bf_collect_btn_hematite").click().run()
+    assert len(at.exception) == 0
+
+    at.button(key="bf_sim_jump_zone_02_charging_station").click().run()
+    at.button(key="bf_charge_load_ref").click().run()
+    at.button(key="bf_stage_exp_btn").click().run()
+    assert len(at.exception) == 0
+    assert any("BF-" in str(el.value) for el in at.success)
+
+    # Verify Phase 3 Zone 03 furnace ignition & Zone 05 active telemetry in AppTest
+    at.button(key="bf_sim_jump_zone_03_blast_furnace").click().run()
+    assert len(at.exception) == 0
+    at.button(key="bf_zone03_ignite_btn").click().run()
+    assert len(at.exception) == 0
+    assert any("ignited" in str(el.value).lower() for el in at.success)
+
+    at.button(key="bf_sim_jump_zone_05_control_archive").click().run()
+    assert len(at.exception) == 0
 
     # Sign out returns cleanly to Auth Gate and Sign In works with registered credentials
     at.button(key="auth_logout_btn").click().run()

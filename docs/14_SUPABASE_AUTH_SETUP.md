@@ -52,3 +52,74 @@ table = "thermoforge_users"
 
 Save Secrets and reboot the app once. The login/registration screen will automatically display:
 `Storage: Cloud database active (Supabase).`
+
+## 4. Additional Tables for Blast Furnace Research Simulator (Phases 2-5)
+To persist raw material yard stocks, charging drafts, and staged experiment configurations (`BF-YYYY-NNNNNN`) across Streamlit Community Cloud container restarts, run the following additive SQL in **Supabase SQL Editor**:
+
+```sql
+create table if not exists public.bf_material_stock (
+    id bigint generated always as identity primary key,
+    owner_email text not null,
+    material_id text not null,
+    quantity_kg double precision not null,
+    updated_at timestamptz not null default now(),
+    unique (owner_email, material_id)
+);
+
+create index if not exists idx_bf_material_stock_owner
+    on public.bf_material_stock (owner_email);
+
+alter table public.bf_material_stock enable row level security;
+
+create table if not exists public.bf_charging_drafts (
+    owner_email text primary key,
+    entries_json jsonb not null default '[]'::jsonb,
+    process_params_json jsonb not null default '{}'::jsonb,
+    updated_at timestamptz not null default now()
+);
+
+alter table public.bf_charging_drafts enable row level security;
+
+create table if not exists public.bf_experiments (
+    id bigint generated always as identity primary key,
+    experiment_code text not null unique,
+    owner_email text not null,
+    status text not null,
+    config_json jsonb not null,
+    process_summary_json jsonb,
+    duration_seconds integer not null default 3600,
+    started_at timestamptz,
+    ends_at timestamptz,
+    completed_at timestamptz,
+    claimed_at timestamptz,
+    created_at timestamptz not null default now()
+);
+
+create index if not exists idx_bf_experiments_owner
+    on public.bf_experiments (owner_email, id desc);
+
+alter table public.bf_experiments enable row level security;
+
+create table if not exists public.bf_inventory_items (
+    id bigint generated always as identity primary key,
+    item_code text not null unique,
+    experiment_code text not null unique,
+    owner_email text not null,
+    product_id text not null,
+    product_name text not null,
+    product_category text not null,
+    rarity_id text not null,
+    rarity_label text not null,
+    rarity_roll integer not null,
+    product_mass_kg double precision not null,
+    chemical_composition_json jsonb not null default '{}'::jsonb,
+    process_conditions_json jsonb not null default '{}'::jsonb,
+    research_notes text not null default '',
+    acquired_at timestamptz not null default now()
+);
+
+create index if not exists idx_bf_inventory_owner
+    on public.bf_inventory_items (owner_email, id desc);
+
+alter table public.bf_inventory_items enable row level security;
+```

@@ -12,6 +12,7 @@ if _PROJECT_ROOT not in sys.path:
 import plotly.graph_objects as go
 import streamlit as st
 from app.visualizations.blast_furnace_3d import render_blast_furnace_3d
+from app.studios.blast_furnace_research_page import render_blast_furnace_research_page
 from app.studios.blast_furnace_studio_page import render_blast_furnace_studio_page
 from app.studios.founder_page import render_founder_page
 from app.studios.pv_visualizer_page import render_pv_visualizer_page
@@ -164,6 +165,7 @@ def _get_safe_secrets():
 def _handle_authenticated_user(user: AuthUser) -> None:
     """Store authenticated profile in session state and reset session workspace logs."""
     st.session_state["auth_user"] = {
+        "user_id": user.user_id,
         "email": user.email,
         "nickname": user.nickname,
         "backend": user.backend,
@@ -2214,18 +2216,46 @@ elif page == "Blast Furnace Studio":
 elif page == "Blast Furnace 3D":
 
     page_header(
-        "Module 07 · Staged 3D Anatomy & Process Sequence",
+        "Module 07 · Interactive Research Facility & Conceptual 3D Anatomy",
         "Blast Furnace 3D Workspace",
-        "Interactive conceptual ironmaking blast furnace with industrial anatomy explorer and 8-stage operational sequence.",
+        "Explore the 5-zone metallurgical facility as a third-person researcher or inspect the classic conceptual cutaway sequence.",
         badge="CONCEPTUAL 3D",
     )
+
+    st.session_state.setdefault("bf3d_workspace_mode", "simulator")
+    mode_c1, mode_c2 = st.columns(2, gap="small")
+    with mode_c1:
+        if st.button(
+            "Facility Research Simulator (3rd-Person)",
+            key="bf3d_mode_simulator",
+            type="primary" if st.session_state["bf3d_workspace_mode"] == "simulator" else "secondary",
+            width="stretch",
+        ):
+            st.session_state["bf3d_workspace_mode"] = "simulator"
+            st.rerun()
+    with mode_c2:
+        if st.button(
+            "Classic Anatomy & 8-Stage Viewer",
+            key="bf3d_mode_classic",
+            type="primary" if st.session_state["bf3d_workspace_mode"] == "classic" else "secondary",
+            width="stretch",
+        ):
+            st.session_state["bf3d_workspace_mode"] = "classic"
+            st.rerun()
 
     st.info(
         "EDUCATIONAL VISUALIZATION NOTICE: Geometry, gas streamlines, burden descent, and thermal highlights "
         "in Blast Furnace 3D are illustrative conceptual visuals and are not coupled to CFD or validated plant telemetry."
     )
 
-    render_blast_furnace_3d(height=840)
+    if st.session_state["bf3d_workspace_mode"] == "classic":
+        render_blast_furnace_3d(height=840)
+    else:
+        render_blast_furnace_research_page(
+            researcher_name=_auth_nickname,
+            owner_email=_auth_email,
+            secrets=_get_safe_secrets(),
+        )
 
 
 elif page == "Founder":
