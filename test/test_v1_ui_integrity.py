@@ -18,9 +18,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_editorial_garamond_theme_and_no_em_dash():
-    assert "Spectral" in THERMOFORGE_SERIF_STACK
-    assert "IBM Plex Sans" in THERMOFORGE_WORKSTATION_CSS
-    assert "tabular-nums" in THERMOFORGE_WORKSTATION_CSS
+    assert "EB Garamond" in THERMOFORGE_SERIF_STACK
+    assert "EB Garamond" in THERMOFORGE_WORKSTATION_CSS
     assert "prefers-reduced-motion" in THERMOFORGE_WORKSTATION_CSS
     assert "\u2014" not in THERMOFORGE_WORKSTATION_CSS
 
@@ -159,11 +158,8 @@ def test_overview_visual_assets_and_surface_modes():
 
     dark_css = get_workstation_css("dark")
     light_css = get_workstation_css("light")
-    assert "Spectral" in dark_css
-    assert "IBM Plex Sans" in dark_css
-    assert _load_visual_asset_uri("blast_furnace_etching.jpg") is not None
-    assert "Spectral" in light_css
-    assert "IBM Plex Sans" in light_css
+    assert "EB Garamond" in dark_css
+    assert "EB Garamond" in light_css
     assert ".tf-frac" in dark_css
     assert "stExpandSidebarButton" in dark_css
     assert "tf_mobile_nav_bar" in dark_css

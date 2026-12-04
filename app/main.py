@@ -81,7 +81,7 @@ if "calc_history" not in st.session_state:
 if "activity_log" not in st.session_state:
     st.session_state["activity_log"] = []
 if "tf_theme_mode" not in st.session_state:
-    st.session_state["tf_theme_mode"] = "light"
+    st.session_state["tf_theme_mode"] = "dark"
 if "overview_show_all_modules" not in st.session_state:
     st.session_state["overview_show_all_modules"] = False
 if "main_navigation" not in st.session_state:
@@ -521,91 +521,57 @@ if page == "Overview":
     sim_count = len(sim_registry.list_all())
     dim_count = len({u.dimension for u in UNITS.values()})
 
-    etching_uri = _load_visual_asset_uri("blast_furnace_etching.jpg") or _load_visual_asset_uri("blast_furnace_hero.jpg")
-    thumb_uri = _load_visual_asset_uri("blast_furnace_thumb.jpg") or etching_uri
+    hero_uri = _load_visual_asset_uri("blast_furnace_hero.jpg")
+    thumb_uri = _load_visual_asset_uri("blast_furnace_thumb.jpg") or hero_uri
 
-    # Reference Editorial Study Hero (Spectral Medium study title + architectural blast furnace cutaway)
-    hero_left, hero_right = st.columns([0.95, 1.35], gap="large")
-    with hero_left:
+    hero_bg_css = ""
+    if hero_uri:
+        hero_bg_css = f"""
+        <style>
+        [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage),
+        [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) {{
+            background-image:
+                linear-gradient(90deg, #161413 0%, #161413 33%, rgba(22, 20, 19, 0.80) 49%, rgba(22, 20, 19, 0.14) 76%, rgba(22, 20, 19, 0.34) 100%),
+                linear-gradient(180deg, rgba(22, 20, 19, 0.42) 0%, transparent 18%, transparent 74%, rgba(22, 20, 19, 0.86) 100%),
+                url("{hero_uri}") !important;
+            background-position: right center, center, right 36% !important;
+            background-size: cover !important;
+            background-repeat: no-repeat !important;
+        }}
+        @media (max-width: 768px) {{
+            [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage),
+            [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) {{
+                background-image:
+                    linear-gradient(180deg, rgba(22, 20, 19, 0.88) 0%, rgba(22, 20, 19, 0.78) 55%, rgba(22, 20, 19, 0.90) 100%),
+                    url("{hero_uri}") !important;
+                background-position: center center !important;
+            }}
+        }}
+        </style>
+        """
+
+    with st.container():
+        if hero_bg_css:
+            st.markdown(hero_bg_css, unsafe_allow_html=True)
         render_html(
             """
-            <div class="tf-ref-hero-copy">
-                <div class="tf-ref-eyebrow">Last opened study</div>
-                <h1 class="tf-ref-study-title">Blast furnace<br/>baseline</h1>
-                <div class="tf-ref-study-sub">Blast Furnace Studio</div>
+            <div class="tf-hero-stage">
+                <h1 class="tf-hero-title">ThermoForge</h1>
+                <div class="tf-hero-tagline">Engineering Beyond Calculation.</div>
+                <p class="tf-hero-lead">
+                    From fundamental equations to engineering simulation,
+                    ThermoForge brings together calculation, visualization,
+                    and scientific insight in one platform.
+                </p>
             </div>
             """
         )
-        act_c1, act_c2 = st.columns([1.15, 0.9], gap="small")
-        with act_c1:
-            st.button(
-                "Resume study  →",
-                key="ov_resume_study_btn",
-                type="primary",
-                on_click=navigate_to,
-                args=("Blast Furnace Studio",),
-                width="stretch",
-            )
-        with act_c2:
-            st.button(
-                "New study",
-                key="ov_new_study_btn",
-                on_click=navigate_to,
-                args=("Blast Furnace 3D",),
-                width="stretch",
-            )
-    with hero_right:
-        if etching_uri:
-            render_html(
-                f"""
-                <div class="tf-ref-etching-wrap">
-                    <img src="{etching_uri}" alt="Blast furnace cutaway architectural illustration" class="tf-ref-etching" />
-                </div>
-                """
-            )
-
-    render_html('<div class="tf-ref-divider"></div>')
-
-    # Reference Two-Column Tools Directory (IBM Plex Sans + tabular-nums formulas)
-    t_left, t_right = st.columns(2, gap="large")
-    with t_left:
-        render_html('<h2 class="tf-ref-tool-col-head">Calculation tools</h2>')
-        calc_tools = [
-            ("Unit Converter", "Pa ↔ kPa", "Unit Converter", "ov_tool_uc"),
-            ("Ideal Gas Law", "PV = nRT", "Ideal Gas Law", "ov_tool_igl"),
-            ("Sensible Heat", "Q = mcΔT", "Sensible Heat", "ov_tool_sh"),
-        ]
-        for label, formula, target_pg, btn_key in calc_tools:
-            c1, c2, c3 = st.columns([1.4, 1.0, 0.45], gap="small")
-            with c1:
-                render_html(f'<div class="tf-ref-tool-name">{label}</div>')
-            with c2:
-                render_html(f'<div class="tf-ref-tool-formula">{formula}</div>')
-            with c3:
-                st.button("→", key=btn_key, on_click=navigate_to, args=(target_pg,), width="stretch")
-            render_html('<div class="tf-ref-row-line"></div>')
-
-    with t_right:
-        render_html('<h2 class="tf-ref-tool-col-head">Simulation tools</h2>')
-        sim_tools = [
-            ("Blast Furnace 3D", "Blast Furnace 3D", "ov_tool_bf3d"),
-            ("Simulation Lab", "Simulation Lab", "ov_tool_simlab"),
-            ("Engineering Visualizer", "Engineering Visualizer", "ov_tool_engvis"),
-        ]
-        for label, target_pg, btn_key in sim_tools:
-            c1, c2 = st.columns([2.4, 0.45], gap="small")
-            with c1:
-                render_html(f'<div class="tf-ref-tool-name">{label}</div>')
-            with c2:
-                st.button("→", key=btn_key, on_click=navigate_to, args=(target_pg,), width="stretch")
-            render_html('<div class="tf-ref-row-line"></div>')
-
-    show_dir = bool(st.session_state.get("overview_show_all_modules", False))
-    st.button(
-        "Hide Modules  ↑" if show_dir else "Explore Modules  →",
-        key="hero_explore_modules_btn",
-        on_click=toggle_overview_directory,
-    )
+        show_dir = bool(st.session_state.get("overview_show_all_modules", False))
+        st.button(
+            "Hide Modules  ↑" if show_dir else "Explore Modules  →",
+            key="hero_explore_modules_btn",
+            on_click=toggle_overview_directory,
+        )
 
     # Row 1: Five Restrained Quick-Access Feature Cards
     feature_specs = [
