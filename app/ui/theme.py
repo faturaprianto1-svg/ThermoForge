@@ -1,10 +1,11 @@
-"""Garamond Editorial Engineering design system for ThermoForge V1."""
+"""Editorial Engineering design system for ThermoForge V1 (Spectral + IBM Plex Sans)."""
 
 from __future__ import annotations
 
 from typing import Any
 
-THERMOFORGE_SERIF_STACK = '"EB Garamond", "Garamond", "Adobe Garamond Pro", "Times New Roman", serif'
+THERMOFORGE_SERIF_STACK = '"Spectral", "Georgia", "Times New Roman", serif'
+THERMOFORGE_SANS_STACK = '"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
 THERMOFORGE_MONO_STACK = '"JetBrains Mono", "IBM Plex Mono", "Consolas", monospace'
 
 THERMOFORGE_PALETTE = {
@@ -26,21 +27,21 @@ THERMOFORGE_PALETTE = {
 }
 
 THERMOFORGE_LIGHT_PALETTE = {
-    "bg": "#F2ECE3",
-    "sidebar": "#EAE1D5",
-    "panel": "#FAF6F0",
-    "panel_alt": "#F1E9DE",
-    "panel_muted": "#EFE7DC",
-    "border": "#D9CEBF",
+    "bg": "#F6F3EC",
+    "sidebar": "#EFEAE0",
+    "panel": "#FAF8F4",
+    "panel_alt": "#F1ECE2",
+    "panel_muted": "#EDE7DC",
+    "border": "#DDD4C6",
     "text": "#231F1B",
     "text_soft": "#4A433B",
     "muted": "#746A5F",
-    "copper": "#92623D",
-    "copper_bright": "#7A4F2F",
+    "copper": "#8C3B2B",
+    "copper_bright": "#7A3224",
     "amber": "#8A623C",
     "slate": "#536574",
     "sage": "#516F54",
-    "rust": "#984E41",
+    "rust": "#8C3B2B",
 }
 
 
@@ -268,7 +269,7 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
 
     return f"""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 
     :root {{
         --tf-bg: {pal["bg"]};
@@ -290,8 +291,8 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         --tf-green: {pal["sage"]};
         --tf-rust: {pal["rust"]};
         --tf-shadow-card: {shadow_card};
-        --tf-font-serif: "EB Garamond", "Garamond", "Adobe Garamond Pro", "Times New Roman", serif;
-        --tf-font-sans: "EB Garamond", "Garamond", "Adobe Garamond Pro", "Times New Roman", serif;
+        --tf-font-serif: "Spectral", "Georgia", "Times New Roman", serif;
+        --tf-font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         --tf-font-mono: "JetBrains Mono", "IBM Plex Mono", "Consolas", monospace;
     }}
 
@@ -317,11 +318,27 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
     [data-testid="stWidgetLabel"],
     [data-testid="stCaptionContainer"],
     div[data-baseweb="select"] span,
-    h1, h2, h3, h4,
-    .tf-title, .tf-subtitle, .tf-card h3, .tf-brand-title,
+    input, textarea, select, button,
+    .stButton > button, .stDownloadButton > button,
+    .tf-subtitle, .tf-card h3,
     .tf-eyebrow, .tf-badge, .tf-card-tag, .tf-section-bar, .tf-table th {{
-        font-family: var(--tf-font-serif) !important;
+        font-family: var(--tf-font-sans) !important;
         color: var(--tf-text);
+    }}
+
+    /* Spectral Medium ONLY for ThermoForge brand & study/page titles */
+    .tf-brand-title, .tf-topbar-brand, .tf-hero-title,
+    h1, .tf-title, .tf-study-title {{
+        font-family: var(--tf-font-serif) !important;
+        font-weight: 500 !important;
+        color: var(--tf-text);
+    }}
+
+    /* Tabular numerals for aligned calculation tables and live metrics */
+    table, .tf-table, .tf-table td, .tf-table th,
+    [data-testid="stDataFrame"], [data-testid="stMetricValue"],
+    .tf-num-tabular {{
+        font-variant-numeric: tabular-nums !important;
     }}
 
     .stApp {{
@@ -3203,6 +3220,84 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         letter-spacing: 0.08em;
         color: var(--tf-text);
         margin-bottom: 0.52rem;
+    }}
+
+    .tf-ref-hero-copy {{
+        padding: 1.25rem 0 0.75rem;
+    }}
+
+    .tf-ref-eyebrow {{
+        font-family: var(--tf-font-sans) !important;
+        font-size: 0.92rem;
+        font-weight: 500;
+        color: var(--tf-accent);
+        margin-bottom: 0.45rem;
+    }}
+
+    .tf-ref-study-title {{
+        font-family: var(--tf-font-serif) !important;
+        font-weight: 500 !important;
+        font-size: clamp(2.35rem, 3.8vw, 3.35rem) !important;
+        line-height: 1.06 !important;
+        letter-spacing: -0.02em;
+        color: var(--tf-text) !important;
+        margin: 0 0 0.65rem !important;
+    }}
+
+    .tf-ref-study-sub {{
+        font-family: var(--tf-font-sans) !important;
+        font-size: 1.05rem;
+        color: var(--tf-text-soft);
+        margin-bottom: 1.25rem;
+    }}
+
+    .tf-ref-etching-wrap {{
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+    }}
+
+    .tf-ref-etching {{
+        width: 100%;
+        max-width: 620px;
+        height: auto;
+        border-radius: 6px;
+        mix-blend-mode: multiply;
+    }}
+
+    .tf-ref-divider {{
+        height: 1px;
+        background: var(--tf-border);
+        margin: 1.15rem 0 1.45rem;
+    }}
+
+    .tf-ref-tool-col-head {{
+        font-family: var(--tf-font-serif) !important;
+        font-weight: 500 !important;
+        font-size: 1.45rem !important;
+        color: var(--tf-text) !important;
+        margin: 0 0 0.85rem !important;
+    }}
+
+    .tf-ref-tool-name {{
+        font-family: var(--tf-font-sans) !important;
+        font-weight: 600;
+        font-size: 0.98rem;
+        color: var(--tf-text);
+        padding: 0.42rem 0;
+    }}
+
+    .tf-ref-tool-formula {{
+        font-family: var(--tf-font-mono) !important;
+        font-size: 0.88rem;
+        color: var(--tf-text-soft);
+        padding: 0.45rem 0;
+    }}
+
+    .tf-ref-row-line {{
+        height: 1px;
+        background: var(--tf-border-subtle);
+        margin: 0.25rem 0 0.45rem;
     }}
 
     @media (prefers-reduced-motion: reduce) {{
