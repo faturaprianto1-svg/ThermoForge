@@ -1,16 +1,54 @@
 import base64
 from datetime import datetime
 from html import escape
+import importlib
+import json
 import math
 from pathlib import Path
 import sys
+from typing import Any
 
 _PROJECT_ROOT = str(Path(__file__).resolve().parents[1])
 if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
+
+def _refresh_stale_app_submodules() -> None:
+    """Reload local app/auth submodules when their source files changed on disk (fixes Streamlit Cloud hot-reload cache)."""
+    tracked = sys.modules.setdefault("_tf_reloader_mtimes", {})
+    watch_names = (
+        "thermoforge.auth.session",
+        "thermoforge.auth",
+        "app.ui.theme",
+        "app.ui.auth_page",
+        "app.studios.founder_page",
+        "app.studios.pv_visualizer_page",
+        "app.studios.blast_furnace_research_page",
+        "app.studios.blast_furnace_studio_page",
+        "app.visualizations.blast_furnace_3d",
+    )
+    for mod_name in watch_names:
+        mod = sys.modules.get(mod_name)
+        if mod is None:
+            mod = importlib.import_module(mod_name)
+        mod_file = getattr(mod, "__file__", None)
+        if not mod_file:
+            continue
+        try:
+            mtime_ns = Path(mod_file).stat().st_mtime_ns
+        except OSError:
+            continue
+        prev = tracked.get(mod_name)
+        if prev is not None and mtime_ns != prev:
+            importlib.reload(mod)
+        tracked[mod_name] = mtime_ns
+
+
+_refresh_stale_app_submodules()
+
 import plotly.graph_objects as go
 import streamlit as st
+import streamlit.components.v1 as components
 from app.visualizations.blast_furnace_3d import render_blast_furnace_3d
 from app.studios.blast_furnace_research_page import render_blast_furnace_research_page
 from app.studios.blast_furnace_studio_page import render_blast_furnace_studio_page
@@ -26,7 +64,13 @@ from app.ui.theme import (
     get_active_palette,
     get_workstation_css,
 )
-from thermoforge.auth import AuthUser, build_auth_service
+from thermoforge.auth import (
+    AuthUser,
+    build_auth_service,
+    create_session_token,
+    resolve_session_secret,
+    verify_session_token,
+)
 from thermoforge.calculators.pv_processes import REAL_GASES
 from thermoforge.thermodynamics import get_default_database
 
@@ -145,6 +189,17 @@ _ROUTE_ALIAS_MAP: dict[str, tuple[str, str | None]] = {
     "nav_founder": ("Founder", None),
 }
 
+def _safe_request_cookies() -> dict[str, str]:
+    try:
+        raw = getattr(st, "context", None)
+        cookies = getattr(raw, "cookies", None) if raw is not None else None
+        if cookies is not None:
+            return {str(k): str(v) for k, v in cookies.items()}
+    except Exception:
+        pass
+    return {}
+
+
 if "auth_user" not in st.session_state:
     st.session_state["auth_user"] = None
 if "calc_history" not in st.session_state:
@@ -152,7 +207,8 @@ if "calc_history" not in st.session_state:
 if "activity_log" not in st.session_state:
     st.session_state["activity_log"] = []
 if "tf_theme_mode" not in st.session_state:
-    st.session_state["tf_theme_mode"] = "dark"
+    _cookie_theme = _safe_request_cookies().get("tf_theme_mode", "").strip().lower()
+    st.session_state["tf_theme_mode"] = _cookie_theme if _cookie_theme in ("dark", "light") else "dark"
 if "overview_show_all_modules" not in st.session_state:
     st.session_state["overview_show_all_modules"] = False
 if "main_navigation" not in st.session_state:
@@ -318,6 +374,7 @@ def set_theme_mode(mode: str) -> None:
     """Switch workstation surface mode between charcoal dark and warm parchment light."""
     if mode in ("dark", "light"):
         st.session_state["tf_theme_mode"] = mode
+        st.session_state["_tf_pending_theme_cookie"] = mode
 
 
 def _get_safe_secrets():
@@ -327,8 +384,66 @@ def _get_safe_secrets():
         return None
 
 
+def _get_session_secret() -> bytes:
+    return resolve_session_secret(secrets_obj=_get_safe_secrets())
+
+
+def _try_restore_auth_from_cookie(auth_service: Any) -> dict[str, Any] | None:
+    """Restore verified auth session across browser hard refresh without bypassing store checks."""
+    if st.session_state.get("_tf_signed_out_explicitly"):
+        return None
+    raw_token = _safe_request_cookies().get("tf_auth_session")
+    if not raw_token:
+        return None
+    payload = verify_session_token(raw_token, secret=_get_session_secret())
+    if not payload:
+        return None
+    try:
+        record = auth_service.store.get_by_email(payload["email"])
+    except Exception:
+        return None
+    if not record:
+        return None
+    return {
+        "user_id": record.get("id"),
+        "email": str(record["email"]),
+        "nickname": str(record["nickname"]),
+        "backend": auth_service.backend_name,
+        "created_at": str(record.get("created_at", "")),
+    }
+
+
+def _emit_pending_cookie_script() -> None:
+    """Sync signed session and theme cookies into the browser once when state changes."""
+    auth_action = st.session_state.pop("_tf_pending_auth_cookie", None)
+    theme_cookie = st.session_state.pop("_tf_pending_theme_cookie", None)
+    if not auth_action and not theme_cookie:
+        return
+
+    js_ops: list[str] = [
+        'var isHttps = (window.location && window.location.protocol === "https:");',
+        'var sameSiteAttr = isHttps ? "; SameSite=None; Secure" : "; SameSite=Lax";',
+        "function writeCookie(name, val, maxAge) {",
+        '  var c = name + "=" + encodeURIComponent(val) + "; path=/; max-age=" + maxAge + sameSiteAttr;',
+        "  try { window.parent.document.cookie = c; } catch (e) {}",
+        "  try { document.cookie = c; } catch (e) {}",
+        "}",
+    ]
+    if isinstance(auth_action, tuple) and len(auth_action) == 2:
+        mode, token = auth_action
+        if mode == "set" and token:
+            js_ops.append(f"writeCookie('tf_auth_session', {json.dumps(token)}, 604800);")
+        elif mode == "clear":
+            js_ops.append("writeCookie('tf_auth_session', '', 0);")
+    if theme_cookie in ("dark", "light"):
+        js_ops.append(f"writeCookie('tf_theme_mode', {json.dumps(theme_cookie)}, 2592000);")
+
+    components.html(f"<script>(function(){{{' '.join(js_ops)}}})();</script>", height=0, width=0)
+
+
 def _handle_authenticated_user(user: AuthUser) -> None:
     """Store authenticated profile in session state and preserve deep-linked route params."""
+    st.session_state["_tf_signed_out_explicitly"] = False
     st.session_state["auth_user"] = {
         "user_id": user.user_id,
         "email": user.email,
@@ -339,6 +454,11 @@ def _handle_authenticated_user(user: AuthUser) -> None:
     st.session_state["calc_history"] = []
     st.session_state["activity_log"] = []
     st.session_state["_last_tracked_page"] = None
+    try:
+        token = create_session_token(email=user.email, secret=_get_session_secret())
+        st.session_state["_tf_pending_auth_cookie"] = ("set", token)
+    except Exception:
+        pass
     try:
         qp_page = str(st.query_params.get("page", "") or "").strip()
         qp_mod = str(st.query_params.get("module", "") or "").strip()
@@ -356,6 +476,8 @@ def _handle_authenticated_user(user: AuthUser) -> None:
 def sign_out_user() -> None:
     """Sign out the current member and return to the Auth Gate."""
     st.session_state["auth_user"] = None
+    st.session_state["_tf_signed_out_explicitly"] = True
+    st.session_state["_tf_pending_auth_cookie"] = ("clear", "")
     st.session_state["calc_history"] = []
     st.session_state["activity_log"] = []
     st.session_state["_last_tracked_page"] = None
@@ -465,6 +587,7 @@ def get_simulation_catalog() -> SimulationRegistry:
 # ============================================================
 # DESIGN SYSTEM & TOP WORKSTATION HEADER BAR
 # ============================================================
+_brand_logo_uri = _load_visual_asset_uri("thermoforge_logo.png")
 active_theme = st.session_state.get("tf_theme_mode", "dark")
 resolve_incoming_query_params()
 _current_parent = st.session_state.get("main_navigation", "Overview")
@@ -477,21 +600,40 @@ _current_sub = (
         else ""
     )
 )
-render_html(get_workstation_css(active_theme))
+render_html(get_workstation_css(active_theme, logo_uri=_brand_logo_uri))
 
 with st.container(key="tf_topbar_container"):
     st.markdown('<div class="tf-topbar-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
     tb_left, tb_status, tb_toggle = st.columns([6.6, 1.35, 1.15])
     with tb_left:
         sub_html = f'<span class="tf-topbar-sub">· {escape(_current_sub)}</span>' if _current_sub else ""
-        render_html(
-            f"""
-            <div class="tf-topbar-title">
-                <span class="tf-topbar-loc">{escape(_current_parent)}</span>
-                {sub_html}
-            </div>
-            """
-        )
+        if _current_parent == "Overview":
+            render_html(
+                """
+                <div class="tf-topbar-title">
+                    <span class="tf-topbar-loc">Overview</span>
+                </div>
+                """
+            )
+        else:
+            with st.container(key="tf_topbar_nav_group"):
+                st.markdown('<div class="tf-topbar-nav-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
+                st.button(
+                    "Overview",
+                    key="topbar_overview_btn",
+                    help="Return to Overview",
+                    on_click=navigate_to,
+                    args=("Overview",),
+                )
+                render_html(
+                    f"""
+                    <div class="tf-topbar-title">
+                        <span class="tf-topbar-div">/</span>
+                        <span class="tf-topbar-loc">{escape(_current_parent)}</span>
+                        {sub_html}
+                    </div>
+                    """
+                )
     with tb_status:
         render_html(
             f"""
@@ -528,17 +670,22 @@ with st.container(key="tf_topbar_container"):
 # ============================================================
 # AUTHENTICATION GATE (LOGIN & REGISTRATION)
 # ============================================================
-_brand_logo_uri = _load_visual_asset_uri("thermoforge_logo.png")
-
+auth_service = build_auth_service(secrets=_get_safe_secrets())
 auth_user = st.session_state.get("auth_user")
 if not auth_user:
-    auth_service = build_auth_service(secrets=_get_safe_secrets())
+    restored = _try_restore_auth_from_cookie(auth_service)
+    if restored:
+        st.session_state["auth_user"] = restored
+        auth_user = restored
+
+if not auth_user:
     render_auth_gate(
         auth_service=auth_service,
         hero_uri=_load_visual_asset_uri("blast_furnace_hero.jpg"),
         logo_uri=_brand_logo_uri,
         on_authenticated=_handle_authenticated_user,
     )
+    _emit_pending_cookie_script()
     render_footer()
     st.stop()
 
@@ -553,25 +700,15 @@ _auth_initial = _auth_nickname.strip()[:1].upper() or "U"
 # ============================================================
 
 with st.sidebar:
-    _sidebar_mark_inner = (
-        f'<img class="tf-brand-logo-img" src="{_brand_logo_uri}" alt="ThermoForge logo" />'
-        if _brand_logo_uri
-        else (
-            '<svg viewBox="0 0 36 36" width="24" height="24" fill="none">'
-            '<rect x="3" y="3" width="30" height="30" rx="4" stroke="#B4835A" stroke-width="1.2" opacity="0.65" />'
-            '<path d="M10.5 11.5 H25.5 M10.5 11.5 V14 M25.5 11.5 V14 M18 11.5 V26.5 M14.8 26.5 H21.2" stroke="#C99A70" stroke-width="1.8" stroke-linecap="round" />'
-            '</svg>'
+    with st.container(key="tf_sidebar_logo_wrap"):
+        st.markdown('<div class="tf-brand-logo-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
+        st.button(
+            "Overview",
+            key="nav_overview",
+            help="Return to Overview",
+            on_click=navigate_to,
+            args=("Overview",),
         )
-    )
-    render_html(
-        f"""
-        <div class="tf-brand-box">
-            <span class="tf-brand-mark" aria-label="ThermoForge logo">
-                {_sidebar_mark_inner}
-            </span>
-        </div>
-        """
-    )
 
     render_html(
         f"""
@@ -644,6 +781,13 @@ with st.sidebar:
 # ============================================================
 
 with st.container(key="tf_mobile_nav_bar", horizontal=True, wrap=False):
+    st.button(
+        "Overview",
+        key="mob_nav_overview",
+        type="primary" if page == "Overview" else "secondary",
+        on_click=navigate_to,
+        args=("Overview",),
+    )
     for route_name, widget_key in NAV_ROUTE_KEYS:
         st.button(
             NAV_MOBILE_LABELS.get(route_name, route_name),
@@ -743,6 +887,7 @@ if active_view == "Overview":
             """
         )
         with st.container(key="tf_ov_hero_actions"):
+            st.markdown('<div class="tf-ov-hero-actions-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
             st.button(
                 "Open Calculation",
                 key="ov_open_calc_btn",
@@ -801,6 +946,7 @@ if active_view == "Overview":
         for col, (l_title, l_desc, target_parent, target_child, btn_key) in zip((lcol, rcol), row_pair):
             with col:
                 with st.container(key=f"tf_ov_link_row_{btn_key}"):
+                    st.markdown('<div class="tf-ov-link-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
                     render_html(
                         f"""
                         <div class="tf-ov-link-copy">
@@ -2271,4 +2417,5 @@ elif active_view == "Scientific Reference":
 # FOOTER
 # ============================================================
 
+_emit_pending_cookie_script()
 render_footer(_auth_nickname)

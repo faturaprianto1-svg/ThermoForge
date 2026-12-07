@@ -65,21 +65,18 @@ def _svg_data_uri(svg_markup: str) -> str:
 
 
 _NAV_ICON_SVGS = [
-    # 1: Overview
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>',
-    # 2: Calculation
+    # 1: Calculation
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h8m4 0h4"/><circle cx="14" cy="7" r="2"/><path d="M4 17h4m4 0h8"/><circle cx="10" cy="17" r="2"/><path d="M4 12h16"/></svg>',
-    # 3: 3D Simulation
+    # 2: 3D Simulation
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7z"/><path d="M12 11.5 20 7"/><path d="M12 11.5v10"/><path d="M12 11.5 4 7"/></svg>',
-    # 4: Scientific Reference
+    # 3: Scientific Reference
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/><path d="M9 13h6m-6 4h4"/></svg>',
-    # 5: Founder
+    # 4: Founder
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.5 3.1-5.5 7-5.5s7 2 7 5.5"/></svg>',
 ]
 
 
 NAV_ROUTE_KEYS = [
-    ("Overview", "nav_overview"),
     ("Calculation", "nav_calculation"),
     ("3D Simulation", "nav_simulation_3d"),
     ("Scientific Reference", "nav_documentation"),
@@ -210,8 +207,8 @@ def apply_editorial_plotly_layout(
     return fig
 
 
-def get_workstation_css(theme_mode: str = "dark") -> str:
-    """Return cohesive understated EB Garamond CSS stylesheet for the active surface mode."""
+def get_workstation_css(theme_mode: str = "dark", logo_uri: str | None = None) -> str:
+    """Return cohesive STIX Two Text + Source Sans 3 CSS stylesheet for the active surface mode."""
     pal = get_active_palette(theme_mode)
     is_light = theme_mode == "light"
     border_subtle = "rgba(74, 67, 59, 0.14)" if is_light else "rgba(255, 255, 255, 0.068)"
@@ -246,6 +243,11 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
     primary_hover_bg = "rgba(130, 84, 50, 0.96)" if is_light else "rgba(168, 118, 76, 0.94)"
     primary_border = "rgba(146, 98, 61, 0.65)" if is_light else "rgba(204, 160, 119, 0.52)"
     nav_icon_css = _build_nav_icon_css()
+    logo_bg_css = (
+        f'background: #151413 url("{logo_uri}") center/cover no-repeat !important;'
+        if logo_uri
+        else "background: #151413 !important;"
+    )
 
     return f"""
 <style>
@@ -503,7 +505,77 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         opacity: 0 !important;
     }}
 
-    /* Brand Header in Sidebar (standalone emblem mark only) */
+    /* Brand Header in Sidebar (standalone clickable logo emblem only) */
+    .stApp .st-key-tf_sidebar_logo_wrap,
+    .stApp [data-testid="stSidebar"] [data-testid="stVerticalBlock"]:has(> .element-container .tf-brand-logo-sentinel),
+    .stApp [data-testid="stSidebar"] [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-brand-logo-sentinel) {{
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        padding: 0.25rem 0.25rem 0.85rem !important;
+        margin-bottom: 0.7rem !important;
+        border-bottom: 1px solid var(--tf-border-subtle) !important;
+    }}
+
+    .stApp [data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.tf-brand-logo-sentinel),
+    .stApp [data-testid="stSidebar"] .element-container:has(.tf-brand-logo-sentinel) {{
+        display: none !important;
+    }}
+
+    .stApp .st-key-nav_overview .stButton,
+    .stApp .st-key-tf_sidebar_logo_wrap > [data-testid="stElementContainer"] .stButton,
+    .stApp .st-key-tf_sidebar_logo_wrap > .element-container .stButton,
+    .stApp [data-testid="stSidebar"] [data-testid="stVerticalBlock"]:has(> .element-container .tf-brand-logo-sentinel) > .element-container .stButton,
+    .stApp [data-testid="stSidebar"] [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-brand-logo-sentinel) > [data-testid="stElementContainer"] .stButton {{
+        width: auto !important;
+        flex: 0 0 auto !important;
+    }}
+
+    .stApp .st-key-nav_overview .stButton button,
+    .stApp .st-key-nav_overview .stButton button[data-testid],
+    .stApp .st-key-tf_sidebar_logo_wrap > [data-testid="stElementContainer"] .stButton button,
+    .stApp .st-key-tf_sidebar_logo_wrap > .element-container .stButton button,
+    .stApp [data-testid="stSidebar"] [data-testid="stVerticalBlock"]:has(> .element-container .tf-brand-logo-sentinel) > .element-container .stButton button,
+    .stApp [data-testid="stSidebar"] [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-brand-logo-sentinel) > [data-testid="stElementContainer"] .stButton button {{
+        width: 42px !important;
+        min-width: 42px !important;
+        height: 42px !important;
+        min-height: 42px !important;
+        padding: 0 !important;
+        border-radius: 8px !important;
+        {logo_bg_css}
+        border: 1px solid var(--tf-border-warm) !important;
+        box-shadow: 0 4px 12px rgba(6, 5, 4, 0.24) !important;
+        position: relative !important;
+        overflow: hidden !important;
+    }}
+
+    .stApp .st-key-nav_overview .stButton button:hover,
+    .stApp .st-key-tf_sidebar_logo_wrap > [data-testid="stElementContainer"] .stButton button:hover,
+    .stApp .st-key-tf_sidebar_logo_wrap > .element-container .stButton button:hover,
+    .stApp [data-testid="stSidebar"] [data-testid="stVerticalBlock"]:has(> .element-container .tf-brand-logo-sentinel) > .element-container .stButton button:hover,
+    .stApp [data-testid="stSidebar"] [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-brand-logo-sentinel) > [data-testid="stElementContainer"] .stButton button:hover {{
+        border-color: var(--tf-accent-bright) !important;
+        transform: translateY(-1px);
+    }}
+
+    .stApp .st-key-nav_overview .stButton button p,
+    .stApp .st-key-nav_overview .stButton button span,
+    .stApp .st-key-tf_sidebar_logo_wrap > [data-testid="stElementContainer"] .stButton button p,
+    .stApp .st-key-tf_sidebar_logo_wrap > .element-container .stButton button p,
+    .stApp [data-testid="stSidebar"] [data-testid="stVerticalBlock"]:has(> .element-container .tf-brand-logo-sentinel) > .element-container .stButton button p,
+    .stApp [data-testid="stSidebar"] [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-brand-logo-sentinel) > [data-testid="stElementContainer"] .stButton button p {{
+        font-size: 0 !important;
+        line-height: 0 !important;
+        color: transparent !important;
+        -webkit-text-fill-color: transparent !important;
+        opacity: 0 !important;
+        width: 0 !important;
+        height: 0 !important;
+        overflow: hidden !important;
+        position: absolute !important;
+    }}
+
     .tf-brand-box {{
         display: flex;
         align-items: center;
@@ -697,6 +769,83 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
     [data-testid="stVerticalBlock"]:has(> .element-container .tf-topbar-sentinel) > [data-testid="stHorizontalBlock"],
     [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-topbar-sentinel) > [data-testid="stHorizontalBlock"] {{
         align-items: center !important;
+    }}
+
+    .tf-topbar-crumb-row {{
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 0.35rem;
+        min-height: 1.8rem;
+    }}
+
+    .stApp .st-key-tf_topbar_nav_group,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-topbar-nav-sentinel),
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-topbar-nav-sentinel) {{
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        flex-wrap: wrap !important;
+        gap: 0.38rem !important;
+    }}
+
+    .stApp [data-testid="stElementContainer"]:has(.tf-topbar-nav-sentinel),
+    .stApp .element-container:has(.tf-topbar-nav-sentinel) {{
+        display: none !important;
+    }}
+
+    .stApp .st-key-tf_topbar_nav_group > [data-testid="stElementContainer"],
+    .stApp .st-key-tf_topbar_nav_group > .element-container,
+    .stApp .st-key-tf_topbar_nav_group .stButton {{
+        width: auto !important;
+        flex: 0 0 auto !important;
+    }}
+
+    .stApp .st-key-topbar_overview_btn .stButton button,
+    .stApp .st-key-topbar_overview_btn .stButton button[data-testid] {{
+        background: transparent !important;
+        border: none !important;
+        padding: 0.1rem 0.2rem !important;
+        min-height: 1.5rem !important;
+        height: 1.5rem !important;
+        color: var(--tf-accent-bright) !important;
+        font-family: var(--tf-font-sans) !important;
+        font-size: 0.94rem !important;
+        font-weight: 600 !important;
+        box-shadow: none !important;
+        border-radius: 3px !important;
+    }}
+
+    .stApp .st-key-topbar_overview_btn .stButton button p,
+    .stApp .st-key-topbar_overview_btn .stButton button[data-testid] p {{
+        color: var(--tf-accent-bright) !important;
+        -webkit-text-fill-color: var(--tf-accent-bright) !important;
+        font-family: var(--tf-font-sans) !important;
+        font-weight: 600 !important;
+        font-size: 0.94rem !important;
+    }}
+
+    .stApp .st-key-topbar_overview_btn .stButton button:hover {{
+        background: transparent !important;
+        text-decoration: underline !important;
+    }}
+
+    .stApp .st-key-tf_topbar_nav_group .tf-topbar-title {{
+        padding-left: 0 !important;
+    }}
+
+    .stApp [data-testid="stElementContainer"]:has(> [data-testid="stCustomComponentV1"] iframe[height="0"]),
+    .stApp [data-testid="stElementContainer"]:has(iframe[height="0"]),
+    .stApp .element-container:has(iframe[height="0"]) {{
+        position: absolute !important;
+        width: 0 !important;
+        height: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
     }}
 
     .tf-topbar-title {{
@@ -2283,6 +2432,7 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
             min-height: 38px !important;
         }}
 
+        .stApp .st-key-tf_topbar_container .st-key-tf_topbar_nav_group,
         .tf-topbar-title {{
             padding-left: 2.85rem;
         }}
@@ -2375,11 +2525,15 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
             padding-bottom: 0.72rem;
         }}
 
+        .stApp .st-key-tf_topbar_container .st-key-tf_topbar_nav_group,
         .stApp .st-key-tf_topbar_container .tf-topbar-title {{
             padding-left: 2.65rem;
         }}
 
-        .tf-topbar-div,
+        .stApp .st-key-tf_topbar_nav_group .tf-topbar-div {{
+            display: inline !important;
+        }}
+
         .tf-topbar-sub {{
             display: none !important;
         }}
@@ -3270,29 +3424,30 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         margin-bottom: 0.52rem;
     }}
 
-    /* New Overview Photographic Hero (2001x786 companion asset + 40-45% local scrim) */
+    /* New Overview Photographic Hero (2001x786 companion asset + 40-45% local scrim, cross-version safe) */
     .stApp .st-key-tf_ov_hero,
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-sentinel),
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-sentinel) {{
-        position: relative;
-        overflow: hidden;
-        border-radius: 10px;
-        border: 1px solid var(--tf-border-subtle);
-        background: var(--tf-panel);
-        min-height: 360px;
-        aspect-ratio: 2001 / 786;
-        padding: 2.25rem 2.75rem;
-        margin-bottom: 1.35rem;
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-sentinel),
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-sentinel) {{
+        position: relative !important;
+        overflow: hidden !important;
+        border-radius: 10px !important;
+        border: 1px solid var(--tf-border-subtle) !important;
+        background: var(--tf-panel) !important;
+        min-height: 360px !important;
+        aspect-ratio: 2001 / 786 !important;
+        padding: 2.25rem 2.75rem !important;
+        margin-bottom: 1.35rem !important;
         display: flex !important;
         flex-direction: column !important;
         justify-content: center !important;
         align-items: flex-start !important;
         gap: 1.05rem !important;
-        box-shadow: var(--tf-shadow-card);
+        box-shadow: var(--tf-shadow-card) !important;
         animation: tfPageEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
     }}
 
-    .stApp .st-key-tf_ov_hero > [data-testid="stLayoutWrapper"]:has(.st-key-tf_ov_hero_actions) {{
+    .stApp .st-key-tf_ov_hero > [data-testid="stLayoutWrapper"]:has(.st-key-tf_ov_hero_actions),
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-sentinel) > [data-testid="stLayoutWrapper"]:has(.tf-ov-hero-actions-sentinel) {{
         align-self: flex-start !important;
         width: 100% !important;
         max-width: 48% !important;
@@ -3300,12 +3455,18 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
     }}
 
     .stApp .st-key-tf_ov_hero > [data-testid="stElementContainer"]:has(.tf-ov-hero-sentinel),
-    .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-sentinel) {{
+    .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-sentinel),
+    .stApp [data-testid="stElementContainer"]:has(.tf-ov-hero-sentinel),
+    .stApp .element-container:has(.tf-ov-hero-sentinel),
+    .stApp [data-testid="stElementContainer"]:has(.tf-ov-hero-actions-sentinel),
+    .stApp .element-container:has(.tf-ov-hero-actions-sentinel) {{
         display: none !important;
     }}
 
     .stApp .st-key-tf_ov_hero > [data-testid="stElementContainer"]:has(.tf-ov-hero-photo),
-    .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-photo) {{
+    .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-photo),
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-sentinel) > .element-container:has(.tf-ov-hero-photo),
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-sentinel) > [data-testid="stElementContainer"]:has(.tf-ov-hero-photo) {{
         position: absolute !important;
         inset: 0 !important;
         z-index: 0 !important;
@@ -3318,7 +3479,9 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
 
     .stApp .st-key-tf_ov_hero > [data-testid="stElementContainer"]:has(.tf-ov-hero-photo) > div,
     .stApp .st-key-tf_ov_hero > [data-testid="stElementContainer"]:has(.tf-ov-hero-photo) [data-testid="stMarkdownContainer"],
-    .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-photo) > div {{
+    .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-photo) > div,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-sentinel) > .element-container:has(.tf-ov-hero-photo) > div,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-sentinel) > [data-testid="stElementContainer"]:has(.tf-ov-hero-photo) > div {{
         width: 100% !important;
         height: 100% !important;
         margin: 0 !important;
@@ -3351,7 +3514,9 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
     }}
 
     .stApp .st-key-tf_ov_hero > [data-testid="stElementContainer"]:has(.tf-ov-hero-copy),
-    .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-copy) {{
+    .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-copy),
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-sentinel) > .element-container:has(.tf-ov-hero-copy),
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-sentinel) > [data-testid="stElementContainer"]:has(.tf-ov-hero-copy) {{
         position: relative !important;
         z-index: 2 !important;
         max-width: 44% !important;
@@ -3382,10 +3547,12 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         color: var(--tf-text-soft) !important;
     }}
 
-    .stApp .st-key-tf_ov_hero_actions {{
-        position: relative;
-        z-index: 2;
-        max-width: 100%;
+    .stApp .st-key-tf_ov_hero_actions,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-actions-sentinel),
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-actions-sentinel) {{
+        position: relative !important;
+        z-index: 2 !important;
+        max-width: 100% !important;
         width: 100% !important;
         align-self: flex-start !important;
         display: flex !important;
@@ -3398,17 +3565,26 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
 
     .stApp .st-key-tf_ov_hero_actions > [data-testid="stElementContainer"],
     .stApp .st-key-tf_ov_hero_actions > .element-container,
-    .stApp .st-key-tf_ov_hero_actions [data-testid="stButton"] {{
+    .stApp .st-key-tf_ov_hero_actions [data-testid="stButton"],
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-actions-sentinel) > .element-container,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-actions-sentinel) > [data-testid="stElementContainer"],
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-actions-sentinel) [data-testid="stButton"] {{
         width: auto !important;
         flex: 0 0 auto !important;
     }}
 
-    .stApp .st-key-tf_ov_hero_actions .stButton button {{
+    .stApp .st-key-tf_ov_hero_actions .stButton button,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-actions-sentinel) .stButton button,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-actions-sentinel) .stButton button {{
         white-space: nowrap !important;
     }}
 
     .stApp .st-key-ov_open_sim3d_btn .stButton button,
     .stApp .st-key-ov_open_sim3d_btn .stButton button[data-testid="stBaseButton-secondary"],
+    .stApp .st-key-ov_open_sim3d_btn .stButton button[data-testid="baseButton-secondary"],
+    .stApp .st-key-tf_ov_hero_actions .stButton button[kind="secondary"],
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-actions-sentinel) .stButton button[kind="secondary"],
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-actions-sentinel) .stButton button[kind="secondary"],
     .stApp .st-key-ov_open_sim3d_btn button {{
         background: transparent !important;
         border: none !important;
@@ -3425,6 +3601,10 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
 
     .stApp .st-key-ov_open_sim3d_btn .stButton button p,
     .stApp .st-key-ov_open_sim3d_btn .stButton button[data-testid="stBaseButton-secondary"] p,
+    .stApp .st-key-ov_open_sim3d_btn .stButton button[data-testid="baseButton-secondary"] p,
+    .stApp .st-key-tf_ov_hero_actions .stButton button[kind="secondary"] p,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-actions-sentinel) .stButton button[kind="secondary"] p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-actions-sentinel) .stButton button[kind="secondary"] p,
     .stApp .st-key-ov_open_sim3d_btn button p {{
         color: var(--tf-accent-bright) !important;
         -webkit-text-fill-color: var(--tf-accent-bright) !important;
@@ -3434,47 +3614,70 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
 
     .stApp .st-key-ov_open_sim3d_btn .stButton button:hover,
     .stApp .st-key-ov_open_sim3d_btn .stButton button[data-testid="stBaseButton-secondary"]:hover,
+    .stApp .st-key-ov_open_sim3d_btn .stButton button[data-testid="baseButton-secondary"]:hover,
+    .stApp .st-key-tf_ov_hero_actions .stButton button[kind="secondary"]:hover,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-actions-sentinel) .stButton button[kind="secondary"]:hover,
     .stApp .st-key-ov_open_sim3d_btn button:hover {{
         background: transparent !important;
         border-color: transparent !important;
         border-bottom-color: var(--tf-accent-bright) !important;
     }}
 
-    /* Overview 4-Destination Links Grid */
-    .stApp [class*="st-key-tf_ov_link_row_"] {{
+    /* Overview 4-Destination Boxed Cards Grid */
+    .stApp [class*="st-key-tf_ov_link_row_"],
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-link-sentinel),
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-link-sentinel) {{
         display: flex !important;
         flex-direction: row !important;
         justify-content: space-between !important;
         align-items: center !important;
         gap: 0.85rem !important;
-        min-height: 5.2rem;
-        padding: 0.9rem 1.05rem !important;
-        background: var(--tf-panel);
-        border: 1px solid var(--tf-border-subtle);
-        border-radius: 8px;
-        margin-bottom: 0.65rem;
-        transition: border-color 160ms ease, background-color 160ms ease;
+        min-height: 5.4rem !important;
+        padding: 0.95rem 1.05rem !important;
+        background: var(--tf-panel) !important;
+        border: 1px solid var(--tf-border-subtle) !important;
+        border-top: 2px solid var(--tf-border-warm) !important;
+        border-radius: 8px !important;
+        margin-bottom: 0.72rem !important;
+        box-shadow: var(--tf-shadow-card) !important;
+        transition: border-color 160ms ease, background-color 160ms ease !important;
     }}
 
-    .stApp [class*="st-key-tf_ov_link_row_"]:hover {{
-        border-color: var(--tf-border-warm);
+    .stApp [data-testid="stElementContainer"]:has(.tf-ov-link-sentinel),
+    .stApp .element-container:has(.tf-ov-link-sentinel) {{
+        display: none !important;
+    }}
+
+    .stApp [class*="st-key-tf_ov_link_row_"]:hover,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-link-sentinel):hover,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-link-sentinel):hover {{
+        border-color: var(--tf-border-warm) !important;
+        border-top-color: var(--tf-accent-bright) !important;
+        background: var(--tf-panel-alt) !important;
     }}
 
     .stApp [class*="st-key-tf_ov_link_row_"] > [data-testid="stElementContainer"]:has(.tf-ov-link-copy),
-    .stApp [class*="st-key-tf_ov_link_row_"] > .element-container:has(.tf-ov-link-copy) {{
+    .stApp [class*="st-key-tf_ov_link_row_"] > .element-container:has(.tf-ov-link-copy),
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-link-sentinel) > .element-container:has(.tf-ov-link-copy),
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-link-sentinel) > [data-testid="stElementContainer"]:has(.tf-ov-link-copy) {{
         flex: 1 1 auto !important;
         min-width: 0 !important;
         width: auto !important;
     }}
 
     .stApp [class*="st-key-tf_ov_link_row_"] > [data-testid="stElementContainer"]:has(button),
-    .stApp [class*="st-key-tf_ov_link_row_"] > .element-container:has(button) {{
+    .stApp [class*="st-key-tf_ov_link_row_"] > .element-container:has(button),
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-link-sentinel) > .element-container:has(button),
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-link-sentinel) > [data-testid="stElementContainer"]:has(button) {{
         flex: 0 0 auto !important;
         width: auto !important;
     }}
 
     .stApp [class*="st-key-tf_ov_link_row_"] .stButton button,
-    .stApp [class*="st-key-tf_ov_link_row_"] .stButton button[data-testid="stBaseButton-secondary"] {{
+    .stApp [class*="st-key-tf_ov_link_row_"] .stButton button[data-testid="stBaseButton-secondary"],
+    .stApp [class*="st-key-tf_ov_link_row_"] .stButton button[data-testid="baseButton-secondary"],
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-link-sentinel) .stButton button,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-link-sentinel) .stButton button {{
         min-width: 2.35rem !important;
         min-height: 2.35rem !important;
         padding: 0.25rem 0.65rem !important;
@@ -3486,14 +3689,14 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         border: 1px solid {btn_border} !important;
     }}
 
-    .stApp [class*="st-key-tf_ov_link_row_"] .stButton button[data-testid="stBaseButton-secondary"] p,
-    .stApp [class*="st-key-tf_ov_link_row_"] .stButton button p {{
+    .stApp [class*="st-key-tf_ov_link_row_"] .stButton button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-link-sentinel) .stButton button p {{
         color: {btn_text} !important;
         -webkit-text-fill-color: {btn_text} !important;
     }}
 
     .stApp [class*="st-key-tf_ov_link_row_"] .stButton button:hover,
-    .stApp [class*="st-key-tf_ov_link_row_"] .stButton button[data-testid="stBaseButton-secondary"]:hover {{
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-link-sentinel) .stButton button:hover {{
         background: {btn_hover_bg} !important;
         border-color: var(--tf-accent) !important;
     }}
@@ -3606,15 +3809,19 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         }}
 
         .stApp .st-key-tf_ov_hero,
-        [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-sentinel),
-        [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-sentinel) {{
+        .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-sentinel),
+        .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-sentinel) {{
             aspect-ratio: auto !important;
             min-height: 0 !important;
-            padding: 1.25rem 1.15rem 1.15rem !important;
+            height: auto !important;
+            justify-content: flex-start !important;
+            padding: 1.25rem 0.95rem 1.1rem !important;
         }}
 
         .stApp .st-key-tf_ov_hero > [data-testid="stElementContainer"]:has(.tf-ov-hero-copy),
-        .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-copy) {{
+        .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-copy),
+        .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-sentinel) > .element-container:has(.tf-ov-hero-copy),
+        .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-sentinel) > [data-testid="stElementContainer"]:has(.tf-ov-hero-copy) {{
             max-width: 100% !important;
             width: 100% !important;
         }}
@@ -3623,14 +3830,24 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
             max-width: 100% !important;
         }}
 
+        .tf-ov-hero-title {{
+            font-size: clamp(2.05rem, 8.8vw, 2.5rem) !important;
+        }}
+
         .stApp .st-key-tf_ov_hero > [data-testid="stLayoutWrapper"]:has(.st-key-tf_ov_hero_actions),
-        .stApp .st-key-tf_ov_hero_actions {{
+        .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-sentinel) > [data-testid="stLayoutWrapper"]:has(.tf-ov-hero-actions-sentinel),
+        .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-sentinel) > [data-testid="stLayoutWrapper"]:has(.tf-ov-hero-actions-sentinel),
+        .stApp .st-key-tf_ov_hero_actions,
+        .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-actions-sentinel),
+        .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-actions-sentinel) {{
             max-width: 100% !important;
             width: 100% !important;
         }}
 
         .stApp .st-key-tf_ov_hero > [data-testid="stElementContainer"]:has(.tf-ov-hero-photo),
-        .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-photo) {{
+        .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-photo),
+        .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-sentinel) > .element-container:has(.tf-ov-hero-photo),
+        .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-sentinel) > [data-testid="stElementContainer"]:has(.tf-ov-hero-photo) {{
             position: relative !important;
             inset: auto !important;
             z-index: 1 !important;

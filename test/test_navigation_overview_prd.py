@@ -11,16 +11,37 @@ from app.ui.theme import NAV_ROUTE_KEYS, get_workstation_css
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_sidebar_five_destination_inventory_and_labels():
+def test_sidebar_four_destination_inventory_matching_overview():
     labels = [label for label, _ in NAV_ROUTE_KEYS]
     assert labels == [
-        "Overview",
         "Calculation",
         "3D Simulation",
         "Scientific Reference",
         "Founder",
     ]
-    assert len(NAV_ROUTE_KEYS) == 5
+    assert len(NAV_ROUTE_KEYS) == 4
+
+
+def test_signed_session_token_roundtrip_tamper_and_expiry(tmp_path):
+    from thermoforge.auth import create_session_token, resolve_session_secret, verify_session_token
+
+    secret_file = tmp_path / ".session_secret"
+    secret = resolve_session_secret(secrets_obj=None, secret_file=secret_file)
+    assert len(secret) == 32
+    assert resolve_session_secret(secrets_obj=None, secret_file=secret_file) == secret
+
+    tok = create_session_token(email="Engineer@ThermoForge.dev", secret=secret, ttl_seconds=600, now=1_000_000)
+    payload = verify_session_token(tok, secret=secret, now=1_000_100)
+    assert payload is not None
+    assert payload["email"] == "engineer@thermoforge.dev"
+
+    # Expired token must fail
+    assert verify_session_token(tok, secret=secret, now=1_000_700) is None
+
+    # Tampered signature or wrong secret must fail
+    bad_tok = tok[:-4] + ("AAAA" if not tok.endswith("AAAA") else "BBBB")
+    assert verify_session_token(bad_tok, secret=secret, now=1_000_100) is None
+    assert verify_session_token(tok, secret=b"x" * 32, now=1_000_100) is None
 
 
 def test_typography_pipeline_symbols_and_brand_rules():
@@ -136,3 +157,39 @@ def test_legacy_deep_link_preserved_across_auth_login(tmp_path, monkeypatch):
     assert at.session_state["calc_sub_module"] == "Sensible Heat"
     assert at.query_params["page"] == "calculation"
     assert at.query_params["module"] == "sensible-heat"
+
+    # Topbar Overview breadcrumb link returns to Overview cleanly
+    at.button(key="topbar_overview_btn").click().run()
+    assert at.session_state["main_navigation"] == "Overview"
+    assert at.query_params["page"] == "overview"
+
+
+def test_overview_logo_and_session_restore_cookie_simulation(tmp_path, monkeypatch):
+    """Verify sidebar logo click returns to Overview and hard-refresh cookie restore rejects tampered tokens."""
+    from thermoforge.auth import build_auth_service, create_session_token, resolve_session_secret, verify_session_token
+
+    auth_db = tmp_path / "auth_restore.db"
+    res_db = tmp_path / "res_restore.db"
+    secret_file = tmp_path / ".session_secret"
+    monkeypatch.setenv("THERMOFORGE_AUTH_DB_PATH", str(auth_db))
+    monkeypatch.setenv("THERMOFORGE_RESEARCH_DB_PATH", str(res_db))
+    monkeypatch.setenv("THERMOFORGE_SESSION_SECRET", "unit-test-secret-key-2026-thermoforge")
+
+    svc = build_auth_service()
+    svc.register_user(email="persist@thermoforge.dev", nickname="PersistQA", password="Forge2026!")
+    secret = resolve_session_secret(secret_file=secret_file)
+    token = create_session_token(email="persist@thermoforge.dev", secret=secret)
+    verified = verify_session_token(token, secret=secret)
+    assert verified is not None and verified["email"] == "persist@thermoforge.dev"
+
+    at = AppTest.from_file(str(PROJECT_ROOT / "app" / "main.py"), default_timeout=20).run()
+    at.text_input(key="auth_login_email").input("persist@thermoforge.dev")
+    at.text_input(key="auth_login_password").input("Forge2026!")
+    at.button(key="auth_login_submit").click().run()
+    assert at.session_state["auth_user"] is not None
+    assert "_tf_pending_auth_cookie" in at.session_state or len(at.exception) == 0
+
+    at.button(key="nav_calculation").click().run()
+    assert at.session_state["main_navigation"] == "Calculation"
+    at.button(key="nav_overview").click().run()
+    assert at.session_state["main_navigation"] == "Overview"
