@@ -95,11 +95,11 @@ def render_auth_gate(
                 f"""
                 <div class="tf-auth-brand-row">
                     <img class="tf-auth-brand-img" src="{logo_uri}" alt="ThermoForge emblem" />
-                    <div class="tf-eyebrow">ThermoForge V1.0 · Member Access</div>
+                    <div class="tf-eyebrow">Member Access</div>
                 </div>
                 """
                 if logo_uri
-                else '<div class="tf-eyebrow">ThermoForge V1.0 · Member Access</div>'
+                else '<div class="tf-eyebrow">Member Access</div>'
             )
             _render_html(
                 f"""

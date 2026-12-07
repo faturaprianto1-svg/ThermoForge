@@ -18,8 +18,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_editorial_garamond_theme_and_no_em_dash():
-    assert "EB Garamond" in THERMOFORGE_SERIF_STACK
-    assert "EB Garamond" in THERMOFORGE_WORKSTATION_CSS
+    assert "STIX Two Text" in THERMOFORGE_SERIF_STACK
+    assert "Source Sans 3" in THERMOFORGE_WORKSTATION_CSS
+    assert "tabular-nums" in THERMOFORGE_WORKSTATION_CSS
     assert "prefers-reduced-motion" in THERMOFORGE_WORKSTATION_CSS
     assert "\u2014" not in THERMOFORGE_WORKSTATION_CSS
 
@@ -146,20 +147,23 @@ def test_temperature_difference_mapping_support():
 
 def test_overview_visual_assets_and_surface_modes():
     hero_uri = _load_visual_asset_uri("blast_furnace_hero.jpg")
-    thumb_uri = _load_visual_asset_uri("blast_furnace_thumb.jpg")
+    overview_uri = _load_visual_asset_uri("thermoforge-overview-furnace.webp")
     logo_uri = _load_visual_asset_uri("thermoforge_logo.png")
     assert hero_uri is not None and hero_uri.startswith("data:image/jpeg;base64,")
-    assert thumb_uri is not None and thumb_uri.startswith("data:image/jpeg;base64,")
+    assert overview_uri is not None and overview_uri.startswith("data:image/webp;base64,")
     assert logo_uri is not None and logo_uri.startswith("data:image/png;base64,")
 
     main_src = (PROJECT_ROOT / "app" / "main.py").read_text(encoding="utf-8")
     assert 'page_icon="⚙️"' not in main_src
     assert "thermoforge_logo.png" in main_src
+    assert "thermoforge-overview-furnace.webp" in main_src
 
     dark_css = get_workstation_css("dark")
     light_css = get_workstation_css("light")
-    assert "EB Garamond" in dark_css
-    assert "EB Garamond" in light_css
+    assert "STIX Two Text" in dark_css
+    assert "Source Sans 3" in dark_css
+    assert "STIX Two Text" in light_css
+    assert "Source Sans 3" in light_css
     assert ".tf-frac" in dark_css
     assert "stExpandSidebarButton" in dark_css
     assert "tf_mobile_nav_bar" in dark_css
@@ -226,13 +230,15 @@ def test_stacked_fraction_and_thermal_chart_theme_and_apptest(tmp_path, monkeypa
     assert at.session_state["auth_user"]["nickname"] == "MetalTester"
 
     for nav_key in (
-        "nav_unit_converter",
-        "nav_ideal_gas",
-        "nav_sensible_heat",
-        "nav_simulation_lab",
-        "nav_visualizer",
-        "nav_bf_studio",
-        "nav_bf_3d",
+        "nav_calculation",
+        "subnav_calc_unit-converter",
+        "subnav_calc_ideal-gas-law",
+        "subnav_calc_sensible-heat",
+        "subnav_calc_simulation-lab",
+        "subnav_calc_engineering-visualizer",
+        "nav_simulation_3d",
+        "subnav_sim3d_blast-furnace-studio",
+        "subnav_sim3d_blast-furnace-3d",
         "bf3d_mode_classic",
         "bf3d_mode_simulator",
         "bf_sim_jump_zone_01_raw_material_yard",
@@ -240,14 +246,15 @@ def test_stacked_fraction_and_thermal_chart_theme_and_apptest(tmp_path, monkeypa
         "bf_sim_jump_zone_04_research_lab",
         "nav_documentation",
         "nav_founder",
-        "mob_nav_ideal_gas",
-        "mob_nav_bf_studio",
+        "mob_nav_calculation",
+        "mob_nav_simulation_3d",
     ):
         at.button(key=nav_key).click().run()
         assert len(at.exception) == 0, f"Exception on {nav_key}: {at.exception[0].value}"
 
     # Verify Phase 2 Yard collection & Charging Station staging end-to-end inside AppTest
-    at.button(key="nav_bf_3d").click().run()
+    at.button(key="nav_simulation_3d").click().run()
+    at.button(key="subnav_sim3d_blast-furnace-3d").click().run()
     at.button(key="bf3d_mode_simulator").click().run()
     at.button(key="bf_sim_jump_zone_01_raw_material_yard").click().run()
     at.button(key="bf_collect_btn_hematite").click().run()

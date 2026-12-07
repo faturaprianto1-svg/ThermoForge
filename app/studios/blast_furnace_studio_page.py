@@ -784,6 +784,6 @@ def render_blast_furnace_studio_page(page_header_fn, log_calc_fn, theme_mode: st
         st.markdown("### Equipment Platform Integration & Comparison")
         st.write(
             f"Wired Equipment Entity: **{furnace.metadata.name}** (`{furnace.metadata.id}`, {furnace.metadata.category}). "
-            "Use the sidebar selector to switch directly between **Blast Furnace 3D Workspace** (original v0.3 baseline) "
-            "and **Blast Furnace Studio** (new workstation) for side-by-side comparison."
+            "Use the module selector above to switch directly between **Blast Furnace Studio** (thermo-equilibrium workstation) "
+            "and **Blast Furnace 3D** (3rd-person research simulator and 8-stage anatomy viewer)."
         )

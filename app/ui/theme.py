@@ -1,10 +1,11 @@
-"""Garamond Editorial Engineering design system for ThermoForge V1."""
+"""STIX Two Text + Source Sans 3 Editorial Engineering design system for ThermoForge."""
 
 from __future__ import annotations
 
 from typing import Any
 
-THERMOFORGE_SERIF_STACK = '"EB Garamond", "Garamond", "Adobe Garamond Pro", "Times New Roman", serif'
+THERMOFORGE_SERIF_STACK = '"STIX Two Text", "Georgia", serif'
+THERMOFORGE_SANS_STACK = '"Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
 THERMOFORGE_MONO_STACK = '"JetBrains Mono", "IBM Plex Mono", "Consolas", monospace'
 
 THERMOFORGE_PALETTE = {
@@ -66,50 +67,30 @@ def _svg_data_uri(svg_markup: str) -> str:
 _NAV_ICON_SVGS = [
     # 1: Overview
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>',
-    # 2: Unit Converter
+    # 2: Calculation
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h8m4 0h4"/><circle cx="14" cy="7" r="2"/><path d="M4 17h4m4 0h8"/><circle cx="10" cy="17" r="2"/><path d="M4 12h16"/></svg>',
-    # 3: Ideal Gas Law
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 13l3.5-3.5"/><path d="M9 3h6"/></svg>',
-    # 4: Sensible Heat
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2 2 0 0 0-4 0v11.26a4.5 4.5 0 1 0 4 0z"/></svg>',
-    # 5: Simulation Lab
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M6 12h3l2-4 3 6 2-2h2"/><path d="M8 21h8"/></svg>',
-    # 6: Engineering Visualizer
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 9c2.5 5 6.5 6 12 6.5"/></svg>',
-    # 7: Blast Furnace Studio
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l1.5 9.5L19 20H5l1.5-7.5z"/><path d="M6.5 13h11"/></svg>',
-    # 8: Blast Furnace 3D
+    # 3: 3D Simulation
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7z"/><path d="M12 11.5 20 7"/><path d="M12 11.5v10"/><path d="M12 11.5 4 7"/></svg>',
-    # 9: Scientific References
+    # 4: Scientific Reference
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/><path d="M9 13h6m-6 4h4"/></svg>',
-    # 10: Founder
+    # 5: Founder
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.5 3.1-5.5 7-5.5s7 2 7 5.5"/></svg>',
 ]
 
 
 NAV_ROUTE_KEYS = [
     ("Overview", "nav_overview"),
-    ("Unit Converter", "nav_unit_converter"),
-    ("Ideal Gas Law", "nav_ideal_gas"),
-    ("Sensible Heat", "nav_sensible_heat"),
-    ("Simulation Lab", "nav_simulation_lab"),
-    ("Visualizer", "nav_visualizer"),
-    ("Blast Furnace Studio", "nav_bf_studio"),
-    ("Blast Furnace 3D", "nav_bf_3d"),
-    ("Documentation", "nav_documentation"),
+    ("Calculation", "nav_calculation"),
+    ("3D Simulation", "nav_simulation_3d"),
+    ("Scientific Reference", "nav_documentation"),
     ("Founder", "nav_founder"),
 ]
 
 NAV_MOBILE_LABELS = {
     "Overview": "Overview",
-    "Unit Converter": "Units",
-    "Ideal Gas Law": "Ideal Gas",
-    "Sensible Heat": "Sensible Heat",
-    "Simulation Lab": "Sim Lab",
-    "Visualizer": "P-V Lab",
-    "Blast Furnace Studio": "BF Studio",
-    "Blast Furnace 3D": "BF 3D",
-    "Documentation": "References",
+    "Calculation": "Calculation",
+    "3D Simulation": "3D Simulation",
+    "Scientific Reference": "Scientific Reference",
     "Founder": "Founder",
 }
 
@@ -268,7 +249,7 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
 
     return f"""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=STIX+Two+Text:wght@600&display=swap');
 
     :root {{
         --tf-bg: {pal["bg"]};
@@ -290,8 +271,8 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         --tf-green: {pal["sage"]};
         --tf-rust: {pal["rust"]};
         --tf-shadow-card: {shadow_card};
-        --tf-font-serif: "EB Garamond", "Garamond", "Adobe Garamond Pro", "Times New Roman", serif;
-        --tf-font-sans: "EB Garamond", "Garamond", "Adobe Garamond Pro", "Times New Roman", serif;
+        --tf-font-serif: "STIX Two Text", "Georgia", serif;
+        --tf-font-sans: "Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         --tf-font-mono: "JetBrains Mono", "IBM Plex Mono", "Consolas", monospace;
     }}
 
@@ -317,11 +298,63 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
     [data-testid="stWidgetLabel"],
     [data-testid="stCaptionContainer"],
     div[data-baseweb="select"] span,
-    h1, h2, h3, h4,
-    .tf-title, .tf-subtitle, .tf-card h3, .tf-brand-title,
-    .tf-eyebrow, .tf-badge, .tf-card-tag, .tf-section-bar, .tf-table th {{
-        font-family: var(--tf-font-serif) !important;
+    input, textarea, select, button,
+    .stButton button, .stDownloadButton > button,
+    .tf-subtitle, .tf-card h3,
+    .tf-eyebrow, .tf-badge, .tf-card-tag, .tf-table th {{
+        font-family: var(--tf-font-sans) !important;
         color: var(--tf-text);
+    }}
+
+    /* Headings use STIX Two Text 600 */
+    h1, h2, .tf-title, .tf-ov-hero-title, .tf-section-bar, .tf-hero-title {{
+        font-family: var(--tf-font-serif) !important;
+        font-weight: 600 !important;
+        color: var(--tf-text);
+    }}
+
+    h1, .tf-title {{
+        font-size: clamp(1.75rem, 2.3vw, 2.25rem) !important;
+        line-height: 1.15 !important;
+    }}
+
+    .tf-section-bar {{
+        font-size: clamp(1.18rem, 1.5vw, 1.45rem) !important;
+        line-height: 1.2 !important;
+    }}
+
+    [data-testid="stWidgetLabel"],
+    [data-testid="stWidgetLabel"] label,
+    .tf-table th {{
+        font-size: 0.875rem !important;
+        line-height: 1.4 !important;
+    }}
+
+    /* Preserve math rendering internal typography (KaTeX & custom SVG fractions) */
+    .katex, .katex * {{
+        font-family: KaTeX_Main, "Times New Roman", serif !important;
+    }}
+
+    /* Tabular numerals & aligned numeric columns */
+    table, .tf-table, .tf-table td, .tf-table th,
+    [data-testid="stDataFrame"], [data-testid="stMetricValue"],
+    .tf-bench-v, .tf-hist-val, div[data-baseweb="input"] input {{
+        font-family: var(--tf-font-sans) !important;
+        font-variant-numeric: tabular-nums !important;
+    }}
+
+    [data-testid="stMetricValue"] {{
+        font-weight: 600 !important;
+        font-size: clamp(1.05rem, 1.3vw, 1.25rem) !important;
+        line-height: 1.35 !important;
+    }}
+
+    /* Visible keyboard focus ring for navigation & interactive controls */
+    .stApp button:focus-visible,
+    .stApp a:focus-visible,
+    .stApp [role="tab"]:focus-visible {{
+        outline: 2px solid var(--tf-accent-bright) !important;
+        outline-offset: 2px !important;
     }}
 
     .stApp {{
@@ -470,9 +503,11 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         opacity: 0 !important;
     }}
 
-    /* Brand Header in Sidebar */
+    /* Brand Header in Sidebar (standalone emblem mark only) */
     .tf-brand-box {{
-        padding: 0.25rem 0.25rem 0.95rem;
+        display: flex;
+        align-items: center;
+        padding: 0.25rem 0.25rem 0.85rem;
         margin-bottom: 0.7rem;
         border-bottom: 1px solid var(--tf-border-subtle);
     }}
@@ -530,38 +565,41 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         gap: 0.14rem !important;
     }}
 
-    .stApp .st-key-tf_sidebar_nav .stButton > button,
-    .stApp .st-key-tf_sidebar_nav .stButton > button[data-testid="stBaseButton-secondary"],
-    .stApp .st-key-tf_sidebar_nav .stButton > button[data-testid="stBaseButton-primary"] {{
+    /* Sidebar Nav Items (Source Sans 3 600, 15-16px) */
+    .stApp .st-key-tf_sidebar_nav .stButton button,
+    .stApp .st-key-tf_sidebar_nav .stButton button[data-testid="stBaseButton-secondary"],
+    .stApp .st-key-tf_sidebar_nav .stButton button[data-testid="stBaseButton-primary"] {{
         display: flex !important;
         justify-content: flex-start !important;
         align-items: center !important;
         gap: 0.72rem !important;
         width: 100% !important;
-        min-height: 2.12rem !important;
-        height: 2.12rem !important;
+        min-height: 2.25rem !important;
+        height: 2.25rem !important;
         margin: 0 !important;
-        padding: 0.32rem 0.76rem !important;
+        padding: 0.35rem 0.76rem !important;
         border: none !important;
         border-radius: 0 6px 6px 0 !important;
         background: transparent !important;
-        font-family: var(--tf-font-serif) !important;
-        font-size: 1.03rem !important;
-        font-weight: 400 !important;
+        font-family: var(--tf-font-sans) !important;
+        font-size: 0.98rem !important;
+        font-weight: 600 !important;
+        line-height: 1.35 !important;
         color: var(--tf-text-soft) !important;
         box-shadow: none !important;
         transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
     }}
 
-    .stApp .st-key-tf_sidebar_nav .stButton > button p,
-    .stApp .st-key-tf_sidebar_nav .stButton > button span {{
+    .stApp .st-key-tf_sidebar_nav .stButton button p,
+    .stApp .st-key-tf_sidebar_nav .stButton button span {{
+        font-family: var(--tf-font-sans) !important;
         color: var(--tf-text-soft) !important;
         -webkit-text-fill-color: var(--tf-text-soft) !important;
-        font-size: 1.03rem !important;
-        font-weight: 400 !important;
+        font-size: 0.98rem !important;
+        font-weight: 600 !important;
     }}
 
-    .stApp .st-key-tf_sidebar_nav .stButton > button::before {{
+    .stApp .st-key-tf_sidebar_nav .stButton button::before {{
         content: "" !important;
         display: inline-block !important;
         width: 17px !important;
@@ -579,40 +617,45 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
 
     {nav_icon_css}
 
-    .stApp .st-key-tf_sidebar_nav .stButton > button:hover {{
+    .stApp .st-key-tf_sidebar_nav .stButton button:hover {{
         background: {nav_hover_bg} !important;
         color: var(--tf-text) !important;
     }}
 
-    .stApp .st-key-tf_sidebar_nav .stButton > button:hover p {{
+    .stApp .st-key-tf_sidebar_nav .stButton button:hover p {{
         color: var(--tf-text) !important;
         -webkit-text-fill-color: var(--tf-text) !important;
     }}
 
-    .stApp .st-key-tf_sidebar_nav .stButton > button:hover::before {{
+    .stApp .st-key-tf_sidebar_nav .stButton button:hover::before {{
         background-color: var(--tf-accent-bright) !important;
     }}
 
-    .stApp .st-key-tf_sidebar_nav .stButton > button[kind="primary"],
-    .stApp .st-key-tf_sidebar_nav .stButton > button[data-testid="stBaseButton-primary"],
-    .stApp .st-key-tf_sidebar_nav .stButton > button[kind="primary"]:hover,
-    .stApp .st-key-tf_sidebar_nav .stButton > button[data-testid="stBaseButton-primary"]:hover {{
+    .stApp .st-key-tf_sidebar_nav .stButton button[kind="primary"],
+    .stApp .st-key-tf_sidebar_nav .stButton button[data-testid="stBaseButton-primary"],
+    .stApp .st-key-tf_sidebar_nav .stButton button[kind="primary"]:hover,
+    .stApp .st-key-tf_sidebar_nav .stButton button[data-testid="stBaseButton-primary"]:hover {{
         background: {nav_active_bg} !important;
         box-shadow: inset 3px 0 0 var(--tf-accent-bright) !important;
         color: var(--tf-text) !important;
         font-weight: 600 !important;
     }}
 
-    .stApp .st-key-tf_sidebar_nav .stButton > button[kind="primary"] p,
-    .stApp .st-key-tf_sidebar_nav .stButton > button[data-testid="stBaseButton-primary"] p {{
+    .stApp .st-key-tf_sidebar_nav .stButton button[kind="primary"] p,
+    .stApp .st-key-tf_sidebar_nav .stButton button[data-testid="stBaseButton-primary"] p {{
         color: var(--tf-text) !important;
         -webkit-text-fill-color: var(--tf-text) !important;
         font-weight: 600 !important;
     }}
 
-    .stApp .st-key-tf_sidebar_nav .stButton > button[kind="primary"]::before,
-    .stApp .st-key-tf_sidebar_nav .stButton > button[data-testid="stBaseButton-primary"]::before {{
+    .stApp .st-key-tf_sidebar_nav .stButton button[kind="primary"]::before,
+    .stApp .st-key-tf_sidebar_nav .stButton button[data-testid="stBaseButton-primary"]::before {{
         background-color: var(--tf-accent-bright) !important;
+    }}
+
+    .stApp .st-key-tf_sidebar_nav [data-testid="stTooltipHoverTarget"] {{
+        width: 100% !important;
+        display: block !important;
     }}
 
     /* Replace default Streamlit red horizontal radio circle accents on main content with warm bronze */
@@ -660,10 +703,19 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         display: flex;
         align-items: baseline;
         flex-wrap: wrap;
-        gap: 0.5rem;
+        gap: 0.45rem;
         color: var(--tf-muted);
-        font-family: var(--tf-font-serif) !important;
-        font-size: 0.98rem;
+        font-family: var(--tf-font-sans) !important;
+        font-size: 0.95rem;
+        line-height: 1.2;
+    }}
+
+    .tf-topbar-loc {{
+        color: var(--tf-text);
+        font-family: var(--tf-font-sans) !important;
+        font-weight: 600;
+        font-size: 0.96rem;
+        letter-spacing: 0.01em;
     }}
 
     .tf-topbar-brand {{
@@ -686,7 +738,9 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
 
     .tf-topbar-sub {{
         color: var(--tf-muted);
-        font-style: italic;
+        font-family: var(--tf-font-sans) !important;
+        font-style: normal;
+        font-size: 0.9rem;
     }}
 
     .tf-topbar-status {{
@@ -695,8 +749,8 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         justify-content: flex-end;
         gap: 0.48rem;
         color: var(--tf-text-soft);
-        font-family: var(--tf-font-serif) !important;
-        font-size: 0.94rem;
+        font-family: var(--tf-font-sans) !important;
+        font-size: 0.88rem;
         white-space: nowrap;
     }}
 
@@ -726,8 +780,8 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         align-items: center !important;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton button,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton button {{
         min-height: 1.7rem !important;
         height: 1.7rem !important;
         padding: 0 0.45rem !important;
@@ -739,21 +793,21 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         line-height: 1 !important;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button p,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button span {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton button p,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton button span {{
         color: var(--tf-muted) !important;
         -webkit-text-fill-color: var(--tf-muted) !important;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button[kind="primary"],
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button[data-testid="stBaseButton-primary"] {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton button[kind="primary"],
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton button[data-testid="stBaseButton-primary"] {{
         background: rgba(180, 131, 90, 0.24) !important;
         border: 1px solid var(--tf-border-warm) !important;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button[kind="primary"] p,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button[data-testid="stBaseButton-primary"] p,
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button[data-testid="stBaseButton-primary"] span {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton button[kind="primary"] p,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton button[data-testid="stBaseButton-primary"] p,
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton button[data-testid="stBaseButton-primary"] span {{
         color: var(--tf-accent-bright) !important;
         -webkit-text-fill-color: var(--tf-accent-bright) !important;
     }}
@@ -816,8 +870,8 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         margin-top: 0.35rem;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton > button,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton > button {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton button,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton button {{
         padding: 0.5rem 1.38rem !important;
         min-height: 2.35rem !important;
         border-radius: 999px !important;
@@ -829,14 +883,14 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         white-space: nowrap !important;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton > button p,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton > button span {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton button p,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton button span {{
         color: #EFEAE2 !important;
         -webkit-text-fill-color: #EFEAE2 !important;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton > button:hover,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton > button:hover {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton button:hover,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton button:hover {{
         background: rgba(146, 106, 74, 0.74) !important;
         border-color: rgba(204, 160, 119, 0.72) !important;
     }}
@@ -911,10 +965,10 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         align-items: center !important;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button,
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton button,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton button,
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton button,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton button {{
         width: 30px !important;
         min-width: 30px !important;
         max-width: 30px !important;
@@ -929,18 +983,18 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         line-height: 1 !important;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button p,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button p,
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button p,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button p {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton button p,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton button p,
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton button p,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton button p {{
         color: var(--tf-accent-bright) !important;
         -webkit-text-fill-color: var(--tf-accent-bright) !important;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button:hover,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button:hover,
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button:hover,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button:hover {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton button:hover,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton button:hover,
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton button:hover,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton button:hover {{
         background: {circle_hover_bg} !important;
         border-color: var(--tf-accent-bright) !important;
         transform: none !important;
@@ -978,8 +1032,8 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
     }}
 
     /* Quiet header link buttons ("View All ->", "Clear ->") */
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton > button,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton > button {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton button,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton button {{
         background: transparent !important;
         border: none !important;
         padding: 0.1rem 0.25rem !important;
@@ -990,15 +1044,15 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         white-space: nowrap !important;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton > button p,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton > button p {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton button p,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton button p {{
         color: var(--tf-accent-bright) !important;
         -webkit-text-fill-color: var(--tf-accent-bright) !important;
         white-space: nowrap !important;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton > button:hover,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton > button:hover {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton button:hover,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton button:hover {{
         background: {circle_bg} !important;
     }}
 
@@ -1077,8 +1131,8 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         margin-bottom: 0.55rem;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton > button,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton > button {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton button,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton button {{
         border-radius: 999px !important;
         min-height: 2.22rem !important;
         background: {primary_bg} !important;
@@ -1088,14 +1142,14 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         white-space: nowrap !important;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton > button p,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton > button p {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton button p,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton button p {{
         color: #EFEAE2 !important;
         -webkit-text-fill-color: #EFEAE2 !important;
     }}
 
-    [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton > button:hover,
-    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton > button:hover {{
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton button:hover,
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton button:hover {{
         background: {primary_hover_bg} !important;
     }}
 
@@ -1191,10 +1245,9 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         background: rgba(180, 131, 90, 0.12);
         border: 1px solid var(--tf-border-warm);
         border-radius: 5px;
-        font-size: 0.78rem;
+        font-size: 0.82rem;
         font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        letter-spacing: 0.04em;
     }}
 
     /* Generic Editorial Instrumentation Cards */
@@ -1524,6 +1577,14 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         color: var(--tf-text);
         border-top: 1px solid var(--tf-border-subtle);
         overflow-wrap: anywhere;
+        font-variant-numeric: tabular-nums !important;
+    }}
+
+    .tf-table td.tf-num,
+    .tf-table th.tf-num,
+    .tf-num-right {{
+        text-align: right !important;
+        font-variant-numeric: tabular-nums !important;
     }}
 
     .tf-table tr:nth-child(even) td {{
@@ -1670,8 +1731,8 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
     }}
 
     /* High-Specificity General Buttons (Eliminates Stock Streamlit Coral-Red and Light-Mode Contrast Leaks) */
-    .stApp .stButton > button,
-    .stApp .stButton > button[data-testid="stBaseButton-secondary"],
+    .stApp .stButton button,
+    .stApp .stButton button[data-testid="stBaseButton-secondary"],
     .stApp [data-testid="stDownloadButton"] > button {{
         min-height: 2.38rem;
         color: {btn_text} !important;
@@ -1685,45 +1746,45 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         transition: border-color 160ms ease, background-color 160ms ease, transform 120ms ease;
     }}
 
-    .stApp .stButton > button[data-testid="stBaseButton-secondary"] p,
-    .stApp .stButton > button[data-testid="stBaseButton-secondary"] span,
+    .stApp .stButton button[data-testid="stBaseButton-secondary"] p,
+    .stApp .stButton button[data-testid="stBaseButton-secondary"] span,
     .stApp [data-testid="stDownloadButton"] > button p {{
         color: {btn_text} !important;
         -webkit-text-fill-color: {btn_text} !important;
     }}
 
-    .stApp .stButton > button:hover,
-    .stApp .stButton > button[data-testid="stBaseButton-secondary"]:hover,
+    .stApp .stButton button:hover,
+    .stApp .stButton button[data-testid="stBaseButton-secondary"]:hover,
     .stApp [data-testid="stDownloadButton"] > button:hover {{
         color: {btn_text} !important;
         border-color: var(--tf-accent) !important;
         background: {btn_hover_bg} !important;
     }}
 
-    .stApp .stButton > button[kind="primary"],
-    .stApp .stButton > button[data-testid="stBaseButton-primary"] {{
+    .stApp .stButton button[kind="primary"],
+    .stApp .stButton button[data-testid="stBaseButton-primary"] {{
         color: #EFEAE2 !important;
         background: {primary_bg} !important;
         border: 1px solid {primary_border} !important;
         font-weight: 600 !important;
     }}
 
-    .stApp .stButton > button[kind="primary"] p,
-    .stApp .stButton > button[kind="primary"] span,
-    .stApp .stButton > button[data-testid="stBaseButton-primary"] p,
-    .stApp .stButton > button[data-testid="stBaseButton-primary"] span {{
+    .stApp .stButton button[kind="primary"] p,
+    .stApp .stButton button[kind="primary"] span,
+    .stApp .stButton button[data-testid="stBaseButton-primary"] p,
+    .stApp .stButton button[data-testid="stBaseButton-primary"] span {{
         color: #EFEAE2 !important;
         -webkit-text-fill-color: #EFEAE2 !important;
     }}
 
-    .stApp .stButton > button[kind="primary"]:hover,
-    .stApp .stButton > button[data-testid="stBaseButton-primary"]:hover {{
+    .stApp .stButton button[kind="primary"]:hover,
+    .stApp .stButton button[data-testid="stBaseButton-primary"]:hover {{
         background: {primary_hover_bg} !important;
     }}
 
     /* High-Specificity Scoped Overrides (Win Over General stButton Rules in Both Modes) */
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton button,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton button {{
         min-height: 1.72rem !important;
         height: 1.72rem !important;
         padding: 0 0.45rem !important;
@@ -1733,26 +1794,26 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         color: var(--tf-muted) !important;
     }}
 
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button p,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button p {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton button p {{
         color: var(--tf-muted) !important;
         -webkit-text-fill-color: var(--tf-muted) !important;
     }}
 
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button[data-testid="stBaseButton-primary"],
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button[data-testid="stBaseButton-primary"] {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton button[data-testid="stBaseButton-primary"],
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton button[data-testid="stBaseButton-primary"] {{
         background: rgba(180, 131, 90, 0.24) !important;
         border: 1px solid var(--tf-border-warm) !important;
     }}
 
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton > button[data-testid="stBaseButton-primary"] p,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton > button[data-testid="stBaseButton-primary"] p {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-pill-wrap) .stButton button[data-testid="stBaseButton-primary"] p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-pill-wrap) .stButton button[data-testid="stBaseButton-primary"] p {{
         color: var(--tf-accent-bright) !important;
         -webkit-text-fill-color: var(--tf-accent-bright) !important;
     }}
 
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton > button,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton > button {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton button,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton button {{
         padding: 0.5rem 1.38rem !important;
         min-height: 2.35rem !important;
         border-radius: 999px !important;
@@ -1761,22 +1822,22 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         color: #EFEAE2 !important;
     }}
 
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton > button p,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton > button p {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton button p {{
         color: #EFEAE2 !important;
         -webkit-text-fill-color: #EFEAE2 !important;
     }}
 
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton > button:hover,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton > button:hover {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage) .stButton button:hover,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) .stButton button:hover {{
         background: rgba(146, 106, 74, 0.76) !important;
         border-color: rgba(204, 160, 119, 0.72) !important;
     }}
 
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button,
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton button,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton button,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton button,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton button {{
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -1793,10 +1854,10 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         color: var(--tf-accent-bright) !important;
     }}
 
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button > div,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button > div,
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button > div,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button > div {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton button > div,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton button > div,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton button > div,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton button > div {{
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -1806,10 +1867,10 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         padding: 0 !important;
     }}
 
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button p,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button p,
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button p,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button p {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton button p {{
         color: var(--tf-accent-bright) !important;
         -webkit-text-fill-color: var(--tf-accent-bright) !important;
         margin: 0 !important;
@@ -1818,10 +1879,10 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         font-size: 0.92rem !important;
     }}
 
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button:hover,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button:hover,
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button:hover,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button:hover {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton button:hover,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton button:hover,
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton button:hover,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton button:hover {{
         background: {circle_hover_bg} !important;
         border-color: var(--tf-accent-bright) !important;
     }}
@@ -1842,8 +1903,8 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
 
     .stApp .st-key-ov_view_all_btn button,
     .stApp .st-key-ov_clear_activity button,
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton > button,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton > button {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton button,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton button {{
         background: transparent !important;
         border: none !important;
         padding: 0.05rem 0.1rem !important;
@@ -1862,8 +1923,8 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
     .stApp .st-key-ov_clear_activity button div,
     .stApp .st-key-ov_view_all_btn button p,
     .stApp .st-key-ov_clear_activity button p,
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton > button p,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton > button p {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-head-action) .stButton button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-head-action) .stButton button p {{
         color: var(--tf-accent-bright) !important;
         -webkit-text-fill-color: var(--tf-accent-bright) !important;
         white-space: nowrap !important;
@@ -1872,8 +1933,8 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
     }}
 
     .stApp .st-key-ov_open_bf3d_card button,
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton > button,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton > button {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton button,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton button {{
         border-radius: 999px !important;
         min-height: 2.15rem !important;
         padding: 0.32rem 0.65rem !important;
@@ -1886,8 +1947,8 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
     }}
 
     .stApp .st-key-ov_open_bf3d_card button p,
-    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton > button p,
-    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton > button p {{
+    .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-cta-pill) .stButton button p,
+    .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-cta-pill) .stButton button p {{
         color: #EFEAE2 !important;
         -webkit-text-fill-color: #EFEAE2 !important;
         font-size: 0.87rem !important;
@@ -2255,7 +2316,7 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
             min-width: max-content !important;
         }}
 
-        .stApp .st-key-tf_mobile_nav_bar .stButton > button {{
+        .stApp .st-key-tf_mobile_nav_bar .stButton button {{
             min-height: 2.25rem !important;
             height: 2.25rem !important;
             width: auto !important;
@@ -2269,22 +2330,22 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
             color: var(--tf-text-soft) !important;
         }}
 
-        .stApp .st-key-tf_mobile_nav_bar .stButton > button p,
-        .stApp .st-key-tf_mobile_nav_bar .stButton > button span {{
+        .stApp .st-key-tf_mobile_nav_bar .stButton button p,
+        .stApp .st-key-tf_mobile_nav_bar .stButton button span {{
             white-space: nowrap !important;
             font-size: 0.94rem !important;
         }}
 
-        .stApp .st-key-tf_mobile_nav_bar .stButton > button[kind="primary"],
-        .stApp .st-key-tf_mobile_nav_bar .stButton > button[data-testid="stBaseButton-primary"] {{
+        .stApp .st-key-tf_mobile_nav_bar .stButton button[kind="primary"],
+        .stApp .st-key-tf_mobile_nav_bar .stButton button[data-testid="stBaseButton-primary"] {{
             background: {primary_bg} !important;
             border: 1px solid {primary_border} !important;
             color: #EFEAE2 !important;
             font-weight: 600 !important;
         }}
 
-        .stApp .st-key-tf_mobile_nav_bar .stButton > button[kind="primary"] p,
-        .stApp .st-key-tf_mobile_nav_bar .stButton > button[data-testid="stBaseButton-primary"] p {{
+        .stApp .st-key-tf_mobile_nav_bar .stButton button[kind="primary"] p,
+        .stApp .st-key-tf_mobile_nav_bar .stButton button[data-testid="stBaseButton-primary"] p {{
             color: #EFEAE2 !important;
             -webkit-text-fill-color: #EFEAE2 !important;
         }}
@@ -2312,6 +2373,10 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
             gap: 0.65rem;
             margin-bottom: 1rem;
             padding-bottom: 0.72rem;
+        }}
+
+        .stApp .st-key-tf_topbar_container .tf-topbar-title {{
+            padding-left: 2.65rem;
         }}
 
         .tf-topbar-div,
@@ -2361,7 +2426,7 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
             flex: 0 0 min(264px, 84vw) !important;
         }}
 
-        .stApp .st-key-tf_sidebar_nav .stButton > button {{
+        .stApp .st-key-tf_sidebar_nav .stButton button {{
             min-height: 2.5rem !important;
             height: auto !important;
             padding: 0.42rem 0.78rem !important;
@@ -2539,10 +2604,10 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
             min-width: 0 !important;
         }}
 
-        .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton > button,
-        .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton > button,
-        .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton > button,
-        .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton > button {{
+        .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-feat-card-body) .stButton button,
+        .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-feat-card-body) .stButton button,
+        .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-mod-row-btn) .stButton button,
+        .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-mod-row-btn) .stButton button {{
             width: 34px !important;
             min-width: 34px !important;
             max-width: 34px !important;
@@ -3203,6 +3268,394 @@ def get_workstation_css(theme_mode: str = "dark") -> str:
         letter-spacing: 0.08em;
         color: var(--tf-text);
         margin-bottom: 0.52rem;
+    }}
+
+    /* New Overview Photographic Hero (2001x786 companion asset + 40-45% local scrim) */
+    .stApp .st-key-tf_ov_hero,
+    [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-sentinel),
+    [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-sentinel) {{
+        position: relative;
+        overflow: hidden;
+        border-radius: 10px;
+        border: 1px solid var(--tf-border-subtle);
+        background: var(--tf-panel);
+        min-height: 360px;
+        aspect-ratio: 2001 / 786;
+        padding: 2.25rem 2.75rem;
+        margin-bottom: 1.35rem;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        align-items: flex-start !important;
+        gap: 1.05rem !important;
+        box-shadow: var(--tf-shadow-card);
+        animation: tfPageEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }}
+
+    .stApp .st-key-tf_ov_hero > [data-testid="stLayoutWrapper"]:has(.st-key-tf_ov_hero_actions) {{
+        align-self: flex-start !important;
+        width: 100% !important;
+        max-width: 48% !important;
+        z-index: 2 !important;
+    }}
+
+    .stApp .st-key-tf_ov_hero > [data-testid="stElementContainer"]:has(.tf-ov-hero-sentinel),
+    .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-sentinel) {{
+        display: none !important;
+    }}
+
+    .stApp .st-key-tf_ov_hero > [data-testid="stElementContainer"]:has(.tf-ov-hero-photo),
+    .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-photo) {{
+        position: absolute !important;
+        inset: 0 !important;
+        z-index: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        pointer-events: none !important;
+    }}
+
+    .stApp .st-key-tf_ov_hero > [data-testid="stElementContainer"]:has(.tf-ov-hero-photo) > div,
+    .stApp .st-key-tf_ov_hero > [data-testid="stElementContainer"]:has(.tf-ov-hero-photo) [data-testid="stMarkdownContainer"],
+    .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-photo) > div {{
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+    }}
+
+    .tf-ov-hero-photo {{
+        position: relative;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }}
+
+    .tf-ov-hero-photo img {{
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+        object-position: 70% 35%;
+    }}
+
+    .tf-ov-hero-photo::after {{
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: {
+            "linear-gradient(90deg, rgba(250, 246, 240, 0.96) 0%, rgba(250, 246, 240, 0.90) 36%, rgba(250, 246, 240, 0.42) 56%, rgba(250, 246, 240, 0.0) 76%)"
+            if is_light
+            else "linear-gradient(90deg, rgba(21, 20, 19, 0.95) 0%, rgba(21, 20, 19, 0.86) 36%, rgba(21, 20, 19, 0.34) 56%, rgba(21, 20, 19, 0.0) 76%)"
+        };
+    }}
+
+    .stApp .st-key-tf_ov_hero > [data-testid="stElementContainer"]:has(.tf-ov-hero-copy),
+    .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-copy) {{
+        position: relative !important;
+        z-index: 2 !important;
+        max-width: 44% !important;
+    }}
+
+    .tf-ov-hero-copy {{
+        position: relative;
+        z-index: 2;
+        max-width: 100%;
+    }}
+
+    .tf-ov-hero-title {{
+        margin: 0 0 0.55rem !important;
+        font-family: var(--tf-font-serif) !important;
+        font-weight: 600 !important;
+        font-size: clamp(2.5rem, 4.1vw, 4rem) !important;
+        line-height: 1.04 !important;
+        letter-spacing: -0.02em;
+        color: var(--tf-text) !important;
+    }}
+
+    .tf-ov-hero-lead {{
+        margin: 0 !important;
+        font-family: var(--tf-font-sans) !important;
+        font-weight: 400;
+        font-size: 1rem !important;
+        line-height: 1.5 !important;
+        color: var(--tf-text-soft) !important;
+    }}
+
+    .stApp .st-key-tf_ov_hero_actions {{
+        position: relative;
+        z-index: 2;
+        max-width: 100%;
+        width: 100% !important;
+        align-self: flex-start !important;
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        gap: 0.75rem 1.05rem !important;
+    }}
+
+    .stApp .st-key-tf_ov_hero_actions > [data-testid="stElementContainer"],
+    .stApp .st-key-tf_ov_hero_actions > .element-container,
+    .stApp .st-key-tf_ov_hero_actions [data-testid="stButton"] {{
+        width: auto !important;
+        flex: 0 0 auto !important;
+    }}
+
+    .stApp .st-key-tf_ov_hero_actions .stButton button {{
+        white-space: nowrap !important;
+    }}
+
+    .stApp .st-key-ov_open_sim3d_btn .stButton button,
+    .stApp .st-key-ov_open_sim3d_btn .stButton button[data-testid="stBaseButton-secondary"],
+    .stApp .st-key-ov_open_sim3d_btn button {{
+        background: transparent !important;
+        border: none !important;
+        padding: 0.35rem 0.2rem !important;
+        min-height: 2.2rem !important;
+        color: var(--tf-accent-bright) !important;
+        font-family: var(--tf-font-sans) !important;
+        font-weight: 600 !important;
+        font-size: 0.98rem !important;
+        box-shadow: none !important;
+        border-bottom: 1px solid transparent !important;
+        border-radius: 2px !important;
+    }}
+
+    .stApp .st-key-ov_open_sim3d_btn .stButton button p,
+    .stApp .st-key-ov_open_sim3d_btn .stButton button[data-testid="stBaseButton-secondary"] p,
+    .stApp .st-key-ov_open_sim3d_btn button p {{
+        color: var(--tf-accent-bright) !important;
+        -webkit-text-fill-color: var(--tf-accent-bright) !important;
+        font-family: var(--tf-font-sans) !important;
+        font-weight: 600 !important;
+    }}
+
+    .stApp .st-key-ov_open_sim3d_btn .stButton button:hover,
+    .stApp .st-key-ov_open_sim3d_btn .stButton button[data-testid="stBaseButton-secondary"]:hover,
+    .stApp .st-key-ov_open_sim3d_btn button:hover {{
+        background: transparent !important;
+        border-color: transparent !important;
+        border-bottom-color: var(--tf-accent-bright) !important;
+    }}
+
+    /* Overview 4-Destination Links Grid */
+    .stApp [class*="st-key-tf_ov_link_row_"] {{
+        display: flex !important;
+        flex-direction: row !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 0.85rem !important;
+        min-height: 5.2rem;
+        padding: 0.9rem 1.05rem !important;
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-radius: 8px;
+        margin-bottom: 0.65rem;
+        transition: border-color 160ms ease, background-color 160ms ease;
+    }}
+
+    .stApp [class*="st-key-tf_ov_link_row_"]:hover {{
+        border-color: var(--tf-border-warm);
+    }}
+
+    .stApp [class*="st-key-tf_ov_link_row_"] > [data-testid="stElementContainer"]:has(.tf-ov-link-copy),
+    .stApp [class*="st-key-tf_ov_link_row_"] > .element-container:has(.tf-ov-link-copy) {{
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        width: auto !important;
+    }}
+
+    .stApp [class*="st-key-tf_ov_link_row_"] > [data-testid="stElementContainer"]:has(button),
+    .stApp [class*="st-key-tf_ov_link_row_"] > .element-container:has(button) {{
+        flex: 0 0 auto !important;
+        width: auto !important;
+    }}
+
+    .stApp [class*="st-key-tf_ov_link_row_"] .stButton button,
+    .stApp [class*="st-key-tf_ov_link_row_"] .stButton button[data-testid="stBaseButton-secondary"] {{
+        min-width: 2.35rem !important;
+        min-height: 2.35rem !important;
+        padding: 0.25rem 0.65rem !important;
+        border-radius: 6px !important;
+        font-family: var(--tf-font-sans) !important;
+        font-weight: 600 !important;
+        color: {btn_text} !important;
+        background: {btn_bg} !important;
+        border: 1px solid {btn_border} !important;
+    }}
+
+    .stApp [class*="st-key-tf_ov_link_row_"] .stButton button[data-testid="stBaseButton-secondary"] p,
+    .stApp [class*="st-key-tf_ov_link_row_"] .stButton button p {{
+        color: {btn_text} !important;
+        -webkit-text-fill-color: {btn_text} !important;
+    }}
+
+    .stApp [class*="st-key-tf_ov_link_row_"] .stButton button:hover,
+    .stApp [class*="st-key-tf_ov_link_row_"] .stButton button[data-testid="stBaseButton-secondary"]:hover {{
+        background: {btn_hover_bg} !important;
+        border-color: var(--tf-accent) !important;
+    }}
+
+    .tf-ov-link-card {{
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.85rem 1.05rem;
+        background: var(--tf-panel);
+        border: 1px solid var(--tf-border-subtle);
+        border-radius: 8px;
+        margin-bottom: 0.35rem;
+    }}
+
+    .tf-ov-link-title {{
+        font-family: var(--tf-font-sans) !important;
+        font-size: 1.04rem;
+        font-weight: 600;
+        color: var(--tf-text);
+        line-height: 1.3;
+    }}
+
+    .tf-ov-link-desc {{
+        font-family: var(--tf-font-sans) !important;
+        font-size: 0.94rem;
+        color: var(--tf-muted);
+        line-height: 1.42;
+        margin-top: 0.16rem;
+    }}
+
+    /* Workspace Inline Sub-Module Selector (Desktop Links vs Mobile Module Dropdown) */
+    .stApp .st-key-tf_subnav_calc_desktop,
+    .stApp .st-key-tf_subnav_sim3d_desktop {{
+        border-bottom: 1px solid var(--tf-border-subtle);
+        margin-bottom: 1.05rem;
+        padding-bottom: 0.25rem;
+    }}
+
+    .stApp .st-key-tf_subnav_calc_desktop .stButton button,
+    .stApp .st-key-tf_subnav_calc_desktop .stButton button[data-testid="stBaseButton-secondary"],
+    .stApp .st-key-tf_subnav_sim3d_desktop .stButton button,
+    .stApp .st-key-tf_subnav_sim3d_desktop .stButton button[data-testid="stBaseButton-secondary"] {{
+        background: transparent !important;
+        border: none !important;
+        border-bottom: 2px solid transparent !important;
+        border-radius: 0 !important;
+        padding: 0.42rem 0.5rem !important;
+        min-height: 2.1rem !important;
+        font-family: var(--tf-font-sans) !important;
+        font-size: 0.96rem !important;
+        font-weight: 600 !important;
+        color: var(--tf-muted) !important;
+        white-space: nowrap !important;
+        box-shadow: none !important;
+    }}
+
+    .stApp .st-key-tf_subnav_calc_desktop .stButton button[data-testid="stBaseButton-secondary"] p,
+    .stApp .st-key-tf_subnav_sim3d_desktop .stButton button[data-testid="stBaseButton-secondary"] p {{
+        color: var(--tf-muted) !important;
+        -webkit-text-fill-color: var(--tf-muted) !important;
+    }}
+
+    .stApp .st-key-tf_subnav_calc_desktop .stButton button:hover,
+    .stApp .st-key-tf_subnav_calc_desktop .stButton button[data-testid="stBaseButton-secondary"]:hover,
+    .stApp .st-key-tf_subnav_sim3d_desktop .stButton button:hover,
+    .stApp .st-key-tf_subnav_sim3d_desktop .stButton button[data-testid="stBaseButton-secondary"]:hover {{
+        background: transparent !important;
+        border-color: transparent !important;
+        color: var(--tf-text) !important;
+    }}
+
+    .stApp .st-key-tf_subnav_calc_desktop .stButton button:hover p,
+    .stApp .st-key-tf_subnav_sim3d_desktop .stButton button:hover p {{
+        color: var(--tf-text) !important;
+        -webkit-text-fill-color: var(--tf-text) !important;
+    }}
+
+    .stApp .st-key-tf_subnav_calc_desktop .stButton button[kind="primary"],
+    .stApp .st-key-tf_subnav_calc_desktop .stButton button[data-testid="stBaseButton-primary"],
+    .stApp .st-key-tf_subnav_sim3d_desktop .stButton button[kind="primary"],
+    .stApp .st-key-tf_subnav_sim3d_desktop .stButton button[data-testid="stBaseButton-primary"] {{
+        background: transparent !important;
+        border: none !important;
+        border-bottom: 2px solid var(--tf-accent-bright) !important;
+        color: var(--tf-text) !important;
+    }}
+
+    .stApp .st-key-tf_subnav_calc_desktop .stButton button[kind="primary"] p,
+    .stApp .st-key-tf_subnav_calc_desktop .stButton button[data-testid="stBaseButton-primary"] p,
+    .stApp .st-key-tf_subnav_sim3d_desktop .stButton button[kind="primary"] p,
+    .stApp .st-key-tf_subnav_sim3d_desktop .stButton button[data-testid="stBaseButton-primary"] p {{
+        color: var(--tf-text) !important;
+        -webkit-text-fill-color: var(--tf-text) !important;
+        font-weight: 600 !important;
+    }}
+
+    @media (min-width: 769px) {{
+        .stApp .st-key-tf_subnav_calc_mobile,
+        .stApp .st-key-tf_subnav_sim3d_mobile {{
+            display: none !important;
+        }}
+    }}
+
+    @media (max-width: 768px) {{
+        .stApp .st-key-tf_subnav_calc_desktop,
+        .stApp .st-key-tf_subnav_sim3d_desktop {{
+            display: none !important;
+        }}
+
+        .stApp .st-key-tf_ov_hero,
+        [data-testid="stVerticalBlock"]:has(> .element-container .tf-ov-hero-sentinel),
+        [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-ov-hero-sentinel) {{
+            aspect-ratio: auto !important;
+            min-height: 0 !important;
+            padding: 1.25rem 1.15rem 1.15rem !important;
+        }}
+
+        .stApp .st-key-tf_ov_hero > [data-testid="stElementContainer"]:has(.tf-ov-hero-copy),
+        .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-copy) {{
+            max-width: 100% !important;
+            width: 100% !important;
+        }}
+
+        .tf-ov-hero-copy {{
+            max-width: 100% !important;
+        }}
+
+        .stApp .st-key-tf_ov_hero > [data-testid="stLayoutWrapper"]:has(.st-key-tf_ov_hero_actions),
+        .stApp .st-key-tf_ov_hero_actions {{
+            max-width: 100% !important;
+            width: 100% !important;
+        }}
+
+        .stApp .st-key-tf_ov_hero > [data-testid="stElementContainer"]:has(.tf-ov-hero-photo),
+        .stApp .st-key-tf_ov_hero > .element-container:has(.tf-ov-hero-photo) {{
+            position: relative !important;
+            inset: auto !important;
+            z-index: 1 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            margin: 0.35rem 0 0 !important;
+            aspect-ratio: 16 / 9 !important;
+        }}
+
+        .tf-ov-hero-photo {{
+            position: relative !important;
+            width: 100% !important;
+            height: 100% !important;
+            border-radius: 6px !important;
+            overflow: hidden !important;
+        }}
+
+        .tf-ov-hero-photo img {{
+            object-position: 62% 20% !important;
+        }}
+
+        .tf-ov-hero-photo::after {{
+            display: none !important;
+        }}
     }}
 
     @media (prefers-reduced-motion: reduce) {{

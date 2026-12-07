@@ -224,7 +224,8 @@ def test_streamlit_apptest_zone04_laboratory_and_zone05_archive(tmp_path, monkey
     _, claimed = _claim_test_specimen(res_store, svc, "p5@thermoforge.dev", roll_value=99_990_000)
     item_id = claimed["item_id"]
 
-    at.button(key="nav_bf_3d").click().run()
+    at.button(key="nav_simulation_3d").click().run()
+    at.button(key="subnav_sim3d_blast-furnace-3d").click().run()
     at.button(key="bf3d_mode_simulator").click().run()
     at.button(key="bf_sim_jump_zone_04_research_lab").click().run()
     assert len(at.exception) == 0

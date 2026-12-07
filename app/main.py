@@ -68,11 +68,82 @@ from thermoforge.export.simulation_export import simulation_to_csv
 _PAGE_ICON_PATH = Path(_PROJECT_ROOT) / "assets" / "visuals" / "thermoforge_logo.png"
 
 st.set_page_config(
-    page_title="ThermoForge V1 | Engineering Workstation",
+    page_title="ThermoForge",
     page_icon=str(_PAGE_ICON_PATH) if _PAGE_ICON_PATH.is_file() else ":material/local_fire_department:",
     layout="wide",
     initial_sidebar_state="auto",
 )
+
+CALCULATION_MODULES: tuple[str, ...] = (
+    "Unit Converter",
+    "Ideal Gas Law",
+    "Sensible Heat",
+    "Simulation Lab",
+    "Engineering Visualizer",
+)
+
+SIMULATION_3D_MODULES: tuple[str, ...] = (
+    "Blast Furnace Studio",
+    "Blast Furnace 3D",
+)
+
+_PARENT_SLUGS: dict[str, str] = {
+    "Overview": "overview",
+    "Calculation": "calculation",
+    "3D Simulation": "3d-simulation",
+    "Scientific Reference": "scientific-reference",
+    "Founder": "founder",
+}
+
+_MODULE_SLUGS: dict[str, str] = {
+    "Unit Converter": "unit-converter",
+    "Ideal Gas Law": "ideal-gas-law",
+    "Sensible Heat": "sensible-heat",
+    "Simulation Lab": "simulation-lab",
+    "Engineering Visualizer": "engineering-visualizer",
+    "Blast Furnace Studio": "blast-furnace-studio",
+    "Blast Furnace 3D": "blast-furnace-3d",
+}
+
+_ROUTE_ALIAS_MAP: dict[str, tuple[str, str | None]] = {
+    "overview": ("Overview", None),
+    "nav_overview": ("Overview", None),
+    "calculation": ("Calculation", "Unit Converter"),
+    "nav_calculation": ("Calculation", "Unit Converter"),
+    "unit converter": ("Calculation", "Unit Converter"),
+    "unit-converter": ("Calculation", "Unit Converter"),
+    "nav_unit_converter": ("Calculation", "Unit Converter"),
+    "ideal gas law": ("Calculation", "Ideal Gas Law"),
+    "ideal-gas-law": ("Calculation", "Ideal Gas Law"),
+    "nav_ideal_gas": ("Calculation", "Ideal Gas Law"),
+    "sensible heat": ("Calculation", "Sensible Heat"),
+    "sensible-heat": ("Calculation", "Sensible Heat"),
+    "nav_sensible_heat": ("Calculation", "Sensible Heat"),
+    "simulation lab": ("Calculation", "Simulation Lab"),
+    "simulation-lab": ("Calculation", "Simulation Lab"),
+    "nav_simulation_lab": ("Calculation", "Simulation Lab"),
+    "visualizer": ("Calculation", "Engineering Visualizer"),
+    "engineering visualizer": ("Calculation", "Engineering Visualizer"),
+    "engineering-visualizer": ("Calculation", "Engineering Visualizer"),
+    "nav_visualizer": ("Calculation", "Engineering Visualizer"),
+    "3d simulation": ("3D Simulation", "Blast Furnace Studio"),
+    "3d-simulation": ("3D Simulation", "Blast Furnace Studio"),
+    "nav_simulation_3d": ("3D Simulation", "Blast Furnace Studio"),
+    "blast furnace studio": ("3D Simulation", "Blast Furnace Studio"),
+    "blast-furnace-studio": ("3D Simulation", "Blast Furnace Studio"),
+    "nav_bf_studio": ("3D Simulation", "Blast Furnace Studio"),
+    "blast furnace 3d": ("3D Simulation", "Blast Furnace 3D"),
+    "blast-furnace-3d": ("3D Simulation", "Blast Furnace 3D"),
+    "nav_bf_3d": ("3D Simulation", "Blast Furnace 3D"),
+    "documentation": ("Scientific Reference", None),
+    "scientific reference": ("Scientific Reference", None),
+    "scientific references": ("Scientific Reference", None),
+    "scientific-reference": ("Scientific Reference", None),
+    "scientific-references": ("Scientific Reference", None),
+    "nav_documentation": ("Scientific Reference", None),
+    "founder": ("Founder", None),
+    "nav_founder": ("Founder", None),
+}
 
 if "auth_user" not in st.session_state:
     st.session_state["auth_user"] = None
@@ -86,6 +157,10 @@ if "overview_show_all_modules" not in st.session_state:
     st.session_state["overview_show_all_modules"] = False
 if "main_navigation" not in st.session_state:
     st.session_state["main_navigation"] = "Overview"
+if "calc_sub_module" not in st.session_state:
+    st.session_state["calc_sub_module"] = "Unit Converter"
+if "sim3d_sub_module" not in st.session_state:
+    st.session_state["sim3d_sub_module"] = "Blast Furnace Studio"
 if "igl_last_target" not in st.session_state:
     st.session_state["igl_last_target"] = None
 if "sh_calculated" not in st.session_state:
@@ -144,9 +219,99 @@ def render_html(html_str: str) -> None:
     st.markdown(cleaned, unsafe_allow_html=True)
 
 
-def navigate_to(target_page: str) -> None:
-    """Safe Streamlit callback for page navigation."""
-    st.session_state["main_navigation"] = target_page
+def _write_route_query_params(parent_page: str, sub_module: str | None) -> None:
+    """Sync canonical page/module query parameters without clobbering unrelated params."""
+    p_slug = _PARENT_SLUGS.get(parent_page, "overview")
+    m_slug = _MODULE_SLUGS.get(sub_module or "", "") if parent_page in ("Calculation", "3D Simulation") else ""
+    try:
+        st.query_params["page"] = p_slug
+        if m_slug:
+            st.query_params["module"] = m_slug
+        elif "module" in st.query_params:
+            del st.query_params["module"]
+        if "nav" in st.query_params:
+            del st.query_params["nav"]
+    except Exception:
+        pass
+    st.session_state["_tf_last_qp_tuple"] = (p_slug, m_slug)
+
+
+def resolve_incoming_query_params() -> None:
+    """Synchronize URL query params (including legacy slugs & Back/Forward) into session state."""
+    try:
+        qp_page = str(st.query_params.get("page", "") or "").strip()
+        qp_mod = str(st.query_params.get("module", "") or "").strip()
+        qp_nav = str(st.query_params.get("nav", "") or "").strip()
+    except Exception:
+        return
+
+    raw_tuple = (qp_page, qp_mod or qp_nav)
+    if raw_tuple == ("", ""):
+        if "_tf_last_qp_tuple" not in st.session_state:
+            st.session_state["_tf_last_qp_tuple"] = ("", "")
+        return
+
+    if st.session_state.get("_tf_last_qp_tuple") == raw_tuple:
+        return
+
+    # Child module parameter beats parent default when both are supplied cleanly
+    lookup_key = (qp_mod or qp_page or qp_nav).strip().lower().replace("_", " ")
+    lookup_slug = (qp_mod or qp_page or qp_nav).strip().lower()
+    resolved = _ROUTE_ALIAS_MAP.get(lookup_slug) or _ROUTE_ALIAS_MAP.get(lookup_key)
+    if resolved is None and qp_page:
+        p_key = qp_page.strip().lower()
+        resolved = _ROUTE_ALIAS_MAP.get(p_key) or _ROUTE_ALIAS_MAP.get(p_key.replace("_", " "))
+
+    if resolved is not None:
+        parent_page, child_mod = resolved
+        st.session_state["main_navigation"] = parent_page
+        if parent_page == "Calculation":
+            st.session_state["calc_sub_module"] = child_mod or "Unit Converter"
+        elif parent_page == "3D Simulation":
+            st.session_state["sim3d_sub_module"] = child_mod or "Blast Furnace Studio"
+        _write_route_query_params(
+            parent_page,
+            st.session_state.get("calc_sub_module")
+            if parent_page == "Calculation"
+            else (st.session_state.get("sim3d_sub_module") if parent_page == "3D Simulation" else None),
+        )
+    else:
+        st.session_state["_tf_last_qp_tuple"] = raw_tuple
+
+
+def navigate_to(target_page: str, target_module: str | None = None) -> None:
+    """Safe Streamlit callback navigating to canonical 5-workspace or legacy destinations."""
+    clean_target = str(target_page or "Overview").strip()
+    if clean_target in _PARENT_SLUGS:
+        parent_page = clean_target
+        if parent_page == "Calculation":
+            child = target_module if target_module in CALCULATION_MODULES else "Unit Converter"
+            st.session_state["calc_sub_module"] = child
+        elif parent_page == "3D Simulation":
+            child = target_module if target_module in SIMULATION_3D_MODULES else "Blast Furnace Studio"
+            st.session_state["sim3d_sub_module"] = child
+        else:
+            child = None
+    else:
+        mapped = _ROUTE_ALIAS_MAP.get(clean_target.lower()) or ("Overview", None)
+        parent_page, mapped_child = mapped
+        child = target_module or mapped_child
+        if parent_page == "Calculation":
+            child = child if child in CALCULATION_MODULES else "Unit Converter"
+            st.session_state["calc_sub_module"] = child
+        elif parent_page == "3D Simulation":
+            child = child if child in SIMULATION_3D_MODULES else "Blast Furnace Studio"
+            st.session_state["sim3d_sub_module"] = child
+        else:
+            child = None
+
+    st.session_state["main_navigation"] = parent_page
+    _write_route_query_params(parent_page, child)
+
+
+def _cb_mobile_subnav(parent_workspace: str, select_key: str) -> None:
+    selected = str(st.session_state.get(select_key, "") or "")
+    navigate_to(parent_workspace, selected)
 
 
 def set_theme_mode(mode: str) -> None:
@@ -163,7 +328,7 @@ def _get_safe_secrets():
 
 
 def _handle_authenticated_user(user: AuthUser) -> None:
-    """Store authenticated profile in session state and reset session workspace logs."""
+    """Store authenticated profile in session state and preserve deep-linked route params."""
     st.session_state["auth_user"] = {
         "user_id": user.user_id,
         "email": user.email,
@@ -173,8 +338,19 @@ def _handle_authenticated_user(user: AuthUser) -> None:
     }
     st.session_state["calc_history"] = []
     st.session_state["activity_log"] = []
-    st.session_state["main_navigation"] = "Overview"
     st.session_state["_last_tracked_page"] = None
+    try:
+        qp_page = str(st.query_params.get("page", "") or "").strip()
+        qp_mod = str(st.query_params.get("module", "") or "").strip()
+        qp_nav = str(st.query_params.get("nav", "") or "").strip()
+    except Exception:
+        qp_page = qp_mod = qp_nav = ""
+
+    if qp_page or qp_mod or qp_nav:
+        st.session_state.pop("_tf_last_qp_tuple", None)
+        resolve_incoming_query_params()
+    else:
+        st.session_state["main_navigation"] = "Overview"
 
 
 def sign_out_user() -> None:
@@ -184,6 +360,7 @@ def sign_out_user() -> None:
     st.session_state["activity_log"] = []
     st.session_state["_last_tracked_page"] = None
     st.session_state["main_navigation"] = "Overview"
+    _write_route_query_params("Overview", None)
 
 
 def render_footer(user_nickname: str | None = None) -> None:
@@ -195,7 +372,7 @@ def render_footer(user_nickname: str | None = None) -> None:
     render_html(
         f"""
         <div class="tf-footer">
-            <span><span class="tf-footer-strong">ThermoForge</span> V1.0 &nbsp;|&nbsp; Built for Engineers, Designed for Discovery.</span>
+            <span>Built for Engineers, Designed for Discovery.</span>
             <span><span class="tf-footer-strong">Fatur Humaidy Aprianto</span> &nbsp;|&nbsp; Founder, CEO, CFO &amp; CMO{member_note}</span>
         </div>
         """
@@ -289,19 +466,29 @@ def get_simulation_catalog() -> SimulationRegistry:
 # DESIGN SYSTEM & TOP WORKSTATION HEADER BAR
 # ============================================================
 active_theme = st.session_state.get("tf_theme_mode", "dark")
+resolve_incoming_query_params()
+_current_parent = st.session_state.get("main_navigation", "Overview")
+_current_sub = (
+    st.session_state.get("calc_sub_module", "Unit Converter")
+    if _current_parent == "Calculation"
+    else (
+        st.session_state.get("sim3d_sub_module", "Blast Furnace Studio")
+        if _current_parent == "3D Simulation"
+        else ""
+    )
+)
 render_html(get_workstation_css(active_theme))
 
 with st.container(key="tf_topbar_container"):
     st.markdown('<div class="tf-topbar-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
     tb_left, tb_status, tb_toggle = st.columns([6.6, 1.35, 1.15])
     with tb_left:
+        sub_html = f'<span class="tf-topbar-sub">· {escape(_current_sub)}</span>' if _current_sub else ""
         render_html(
-            """
+            f"""
             <div class="tf-topbar-title">
-                <span class="tf-topbar-brand">ThermoForge</span>
-                <span class="tf-topbar-ver">V1.0</span>
-                <span class="tf-topbar-div">|</span>
-                <span class="tf-topbar-sub">Integrated Engineering Calculation and Simulation Platform</span>
+                <span class="tf-topbar-loc">{escape(_current_parent)}</span>
+                {sub_html}
             </div>
             """
         )
@@ -379,15 +566,9 @@ with st.sidebar:
     render_html(
         f"""
         <div class="tf-brand-box">
-            <div class="tf-brand-row">
-                <span class="tf-brand-mark" aria-hidden="true">
-                    {_sidebar_mark_inner}
-                </span>
-                <div>
-                    <div class="tf-brand-title">ThermoForge</div>
-                    <div class="tf-brand-sub">V1.0</div>
-                </div>
-            </div>
+            <span class="tf-brand-mark" aria-label="ThermoForge logo">
+                {_sidebar_mark_inner}
+            </span>
         </div>
         """
     )
@@ -415,8 +596,9 @@ with st.sidebar:
     with st.container(key="tf_sidebar_nav"):
         for route_name, widget_key in NAV_ROUTE_KEYS:
             st.button(
-                NAV_PAGE_LABELS.get(route_name, route_name),
+                route_name,
                 key=widget_key,
+                help=route_name,
                 type="primary" if page == route_name else "secondary",
                 on_click=navigate_to,
                 args=(route_name,),
@@ -425,7 +607,7 @@ with st.sidebar:
 
     if st.session_state.get("_last_tracked_page") != page:
         st.session_state["_last_tracked_page"] = page
-        record_activity(f"Opened {NAV_PAGE_LABELS.get(page, page)}")
+        record_activity(f"Opened {page}")
 
     st.markdown("<div style='height:0.6rem;'></div>", unsafe_allow_html=True)
 
@@ -455,22 +637,6 @@ with st.sidebar:
             if st.button("Clear Ledger", width="stretch", key="clear_tape"):
                 st.session_state["calc_history"] = []
                 st.rerun()
-
-    render_html(
-        """
-        <div class="tf-sidebar-crest">
-            <svg viewBox="0 0 120 68" width="116" height="64" fill="none" aria-hidden="true">
-                <ellipse cx="60" cy="34" rx="44" ry="16" stroke="rgba(180,131,90,0.28)" stroke-width="0.9" transform="rotate(-18 60 34)" />
-                <ellipse cx="60" cy="34" rx="44" ry="16" stroke="rgba(180,131,90,0.28)" stroke-width="0.9" transform="rotate(18 60 34)" />
-                <ellipse cx="60" cy="34" rx="18" ry="29" stroke="rgba(180,131,90,0.22)" stroke-width="0.85" />
-                <circle cx="60" cy="34" r="3.4" fill="rgba(201,154,112,0.58)" />
-                <circle cx="24" cy="24" r="1.6" fill="rgba(201,154,112,0.48)" />
-                <circle cx="96" cy="44" r="1.6" fill="rgba(201,154,112,0.48)" />
-            </svg>
-            <div class="tf-sidebar-crest-tag">Engineering<br />Beyond Calculation.</div>
-        </div>
-        """
-    )
 
 
 # ============================================================
@@ -510,397 +676,153 @@ def page_header(eyebrow: str, title: str, description: str, badge: str = "") -> 
     )
 
 
+def _render_workspace_subnav(
+    parent_workspace: str,
+    options: tuple[str, ...],
+    active_module: str,
+    prefix: str,
+) -> None:
+    """Render inline horizontal desktop module tabs and a mobile Module selectbox."""
+    with st.container(key=f"tf_subnav_{prefix}_desktop"):
+        cols = st.columns(len(options), gap="small")
+        for col, mod_name in zip(cols, options):
+            with col:
+                st.button(
+                    mod_name,
+                    key=f"subnav_{prefix}_{_MODULE_SLUGS[mod_name]}",
+                    type="primary" if active_module == mod_name else "secondary",
+                    on_click=navigate_to,
+                    args=(parent_workspace, mod_name),
+                    width="stretch",
+                )
+    with st.container(key=f"tf_subnav_{prefix}_mobile"):
+        sel_key = f"tf_mod_select_{prefix}"
+        st.session_state[sel_key] = active_module
+        st.selectbox(
+            "Module",
+            options=list(options),
+            key=sel_key,
+            on_change=_cb_mobile_subnav,
+            args=(parent_workspace, sel_key),
+        )
+
+
+active_view = page
+if page == "Calculation":
+    _calc_mod = st.session_state.get("calc_sub_module", "Unit Converter")
+    if _calc_mod not in CALCULATION_MODULES:
+        _calc_mod = "Unit Converter"
+    render_html('<h1 class="tf-title" style="margin: 0 0 0.35rem 0;">Calculation</h1>')
+    _render_workspace_subnav("Calculation", CALCULATION_MODULES, _calc_mod, "calc")
+    active_view = _calc_mod
+elif page == "3D Simulation":
+    _sim3d_mod = st.session_state.get("sim3d_sub_module", "Blast Furnace Studio")
+    if _sim3d_mod not in SIMULATION_3D_MODULES:
+        _sim3d_mod = "Blast Furnace Studio"
+    render_html('<h1 class="tf-title" style="margin: 0 0 0.35rem 0;">3D Simulation</h1>')
+    _render_workspace_subnav("3D Simulation", SIMULATION_3D_MODULES, _sim3d_mod, "sim3d")
+    active_view = _sim3d_mod
+
+
 # ============================================================
 # PAGE 1: OVERVIEW
 # ============================================================
 
-if page == "Overview":
+if active_view == "Overview":
 
-    janaf_count = len(get_default_database().list_tables())
-    sim_registry = get_simulation_catalog()
-    sim_count = len(sim_registry.list_all())
-    dim_count = len({u.dimension for u in UNITS.values()})
+    furnace_hero_uri = _load_visual_asset_uri("thermoforge-overview-furnace.webp") or _load_visual_asset_uri("blast_furnace_hero.jpg")
 
-    hero_uri = _load_visual_asset_uri("blast_furnace_hero.jpg")
-    thumb_uri = _load_visual_asset_uri("blast_furnace_thumb.jpg") or hero_uri
-
-    hero_bg_css = ""
-    if hero_uri:
-        hero_bg_css = f"""
-        <style>
-        [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage),
-        [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) {{
-            background-image:
-                linear-gradient(90deg, #161413 0%, #161413 33%, rgba(22, 20, 19, 0.80) 49%, rgba(22, 20, 19, 0.14) 76%, rgba(22, 20, 19, 0.34) 100%),
-                linear-gradient(180deg, rgba(22, 20, 19, 0.42) 0%, transparent 18%, transparent 74%, rgba(22, 20, 19, 0.86) 100%),
-                url("{hero_uri}") !important;
-            background-position: right center, center, right 36% !important;
-            background-size: cover !important;
-            background-repeat: no-repeat !important;
-        }}
-        @media (max-width: 768px) {{
-            [data-testid="stVerticalBlock"]:has(> .element-container .tf-hero-stage),
-            [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-hero-stage) {{
-                background-image:
-                    linear-gradient(180deg, rgba(22, 20, 19, 0.88) 0%, rgba(22, 20, 19, 0.78) 55%, rgba(22, 20, 19, 0.90) 100%),
-                    url("{hero_uri}") !important;
-                background-position: center center !important;
-            }}
-        }}
-        </style>
-        """
-
-    with st.container():
-        if hero_bg_css:
-            st.markdown(hero_bg_css, unsafe_allow_html=True)
+    with st.container(key="tf_ov_hero"):
+        st.markdown('<div class="tf-ov-hero-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
         render_html(
             """
-            <div class="tf-hero-stage">
-                <h1 class="tf-hero-title">ThermoForge</h1>
-                <div class="tf-hero-tagline">Engineering Beyond Calculation.</div>
-                <p class="tf-hero-lead">
-                    From fundamental equations to engineering simulation,
-                    ThermoForge brings together calculation, visualization,
-                    and scientific insight in one platform.
-                </p>
+            <div class="tf-ov-hero-copy">
+                <h1 class="tf-ov-hero-title">ThermoForge</h1>
+                <p class="tf-ov-hero-lead">Run engineering calculations and explore blast furnace simulations.</p>
             </div>
             """
         )
-        show_dir = bool(st.session_state.get("overview_show_all_modules", False))
-        st.button(
-            "Hide Modules  ↑" if show_dir else "Explore Modules  →",
-            key="hero_explore_modules_btn",
-            on_click=toggle_overview_directory,
-        )
+        with st.container(key="tf_ov_hero_actions"):
+            st.button(
+                "Open Calculation",
+                key="ov_open_calc_btn",
+                type="primary",
+                on_click=navigate_to,
+                args=("Calculation", "Unit Converter"),
+            )
+            st.button(
+                "Open 3D Simulation →",
+                key="ov_open_sim3d_btn",
+                on_click=navigate_to,
+                args=("3D Simulation", "Blast Furnace Studio"),
+            )
+        if furnace_hero_uri:
+            render_html(
+                f"""
+                <div class="tf-ov-hero-photo">
+                    <img src="{furnace_hero_uri}" alt="" width="2001" height="786" />
+                </div>
+                """
+            )
 
-    # Row 1: Five Restrained Quick-Access Feature Cards
-    feature_specs = [
+    ov_links = [
         (
-            "Engineering Calculators",
-            "Reliable and accurate calculations",
+            "Calculation",
+            "Convert units, solve gas and heat problems, and visualize results.",
+            "Calculation",
             "Unit Converter",
-            "feat_calc",
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="2.5" width="15" height="19" rx="2"/><rect x="7.5" y="5.5" width="9" height="4" rx="0.8"/><path d="M8 13h2m2 0h2m-6 3.5h2m2 0h2m4-3.5v3.5"/></svg>',
+            "ov_link_calc",
         ),
         (
-            "Simulation Platform",
-            "Explore thermal phenomena",
-            "Simulation Lab",
-            "feat_sim",
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M6.5 11.5h2.5l2-3.8 2.8 5.2 1.8-2.4H18"/><path d="M8 20h8"/></svg>',
-        ),
-        (
-            "3D Visualization",
-            "Interactive engineering models",
+            "3D Simulation",
+            "Open the blast furnace studio and explore the 3D model.",
+            "3D Simulation",
             "Blast Furnace Studio",
-            "feat_3d",
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7z"/><path d="M12 11.8 20 7"/><path d="M12 11.8v9.7"/><path d="M12 11.8 4 7"/></svg>',
+            "ov_link_sim3d",
         ),
         (
-            "Scientific References",
-            "Trusted academic sources",
-            "Documentation",
-            "feat_docs",
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h3v16H6a2 2 0 0 0-2 2z"/><path d="M9 3h5a2 2 0 0 1 2 2v14h-7z"/><path d="M16 7l3.5 11.5-2.5.8L14 9"/></svg>',
+            "Scientific Reference",
+            "Browse the sources behind the engineering modules.",
+            "Scientific Reference",
+            None,
+            "ov_link_ref",
         ),
         (
             "Founder",
-            "Meet the mind behind ThermoForge",
+            "Meet the creator of the platform.",
             "Founder",
-            "feat_founder",
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.8" r="3.8"/><path d="M5 19.5c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5"/></svg>',
+            None,
+            "ov_link_founder",
         ),
     ]
 
-    with st.container(key="ov_feat_grid"):
-        fcols = st.columns(5, gap="small")
-        for col, (title_txt, desc_txt, target_pg, key_id, svg_icon) in zip(fcols, feature_specs):
+    for row_pair in (ov_links[:2], ov_links[2:]):
+        lcol, rcol = st.columns(2, gap="medium")
+        for col, (l_title, l_desc, target_parent, target_child, btn_key) in zip((lcol, rcol), row_pair):
             with col:
-                render_html(
-                    f"""
-                    <div class="tf-feat-card-body">
-                        <div class="tf-feat-icon">{svg_icon}</div>
-                        <div class="tf-feat-title">{title_txt}</div>
-                        <div class="tf-feat-desc">{desc_txt}</div>
-                    </div>
-                    """
-                )
-                st.button(
-                    "→",
-                    key=f"ov_{key_id}",
-                    on_click=navigate_to,
-                    args=(target_pg,),
-                )
-
-    st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
-
-    # Row 2: Available Modules | Simulation Status | Recent Activity
-    lp1, lp2, lp3 = st.columns([1.12, 1.28, 1.02], gap="medium")
-
-    with lp1:
-        st.markdown('<div class="tf-panel-head-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
-        render_html(
-            """
-            <div class="tf-lower-head-left">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#C99A70" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></svg>
-                <span>Available Modules</span>
-            </div>
-            """
-        )
-        st.markdown('<div class="tf-head-action">', unsafe_allow_html=True)
-        st.button(
-            "Close Modules ↑" if show_dir else "View All →",
-            key="ov_view_all_btn",
-            on_click=toggle_overview_directory,
-            width="content",
-        )
-        st.markdown("</div>", unsafe_allow_html=True)
-
-        render_html('<div class="tf-lower-divider"></div>')
-
-        quick_modules = [
-            (
-                "Unit Converter",
-                "Convert engineering units cleanly",
-                "Unit Converter",
-                "mod_uc",
-                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/></svg>',
-            ),
-            (
-                "Ideal Gas Law",
-                "Solve PV = nRT with precision",
-                "Ideal Gas Law",
-                "mod_igl",
-                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13" r="7.5"/><path d="M12 13l3-3"/><path d="M9.5 3h5"/></svg>',
-            ),
-            (
-                "Sensible Heat",
-                "Calculate heat transfer accurately",
-                "Sensible Heat",
-                "mod_sh",
-                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 14.5V4a2 2 0 0 0-4 0v10.5a4 4 0 1 0 4 0z"/></svg>',
-            ),
-        ]
-
-        with st.container(key="ov_avail_panel"):
-            for m_title, m_sub, m_target, m_key, m_svg in quick_modules:
-                rc_info, rc_btn = st.columns([5.0, 1.0], gap="small")
-                with rc_info:
+                with st.container(key=f"tf_ov_link_row_{btn_key}"):
                     render_html(
                         f"""
-                        <div class="tf-mod-row-item">
-                            <span class="tf-mod-row-badge">{m_svg}</span>
-                            <div>
-                                <div class="tf-mod-row-title">{m_title}</div>
-                                <div class="tf-mod-row-sub">{m_sub}</div>
-                            </div>
+                        <div class="tf-ov-link-copy">
+                            <div class="tf-ov-link-title">{escape(l_title)}</div>
+                            <div class="tf-ov-link-desc">{escape(l_desc)}</div>
                         </div>
                         """
                     )
-                with rc_btn:
-                    st.markdown('<div class="tf-mod-row-btn">', unsafe_allow_html=True)
                     st.button(
                         "→",
-                        key=f"ov_{m_key}",
+                        key=btn_key,
+                        help=f"Open {l_title}",
                         on_click=navigate_to,
-                        args=(m_target,),
+                        args=(target_parent, target_child),
                     )
-                    st.markdown("</div>", unsafe_allow_html=True)
-
-    with lp2:
-        st.markdown('<div class="tf-panel-head-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
-        with st.container(key="ov_sim_head"):
-            s_left, s_right = st.columns([2.6, 1.4])
-            with s_left:
-                render_html(
-                    """
-                    <div class="tf-lower-head-left">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#C99A70" stroke-width="1.7"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg>
-                        <span>Simulation Status</span>
-                    </div>
-                    """
-                )
-            with s_right:
-                render_html('<div class="tf-ready-pill"><span class="tf-dot"></span><span>Ready</span></div>')
-
-        render_html('<div class="tf-lower-divider"></div>')
-
-        with st.container(key="ov_sim_body"):
-            sc_img, sc_copy = st.columns([0.76, 1.44], gap="small")
-            with sc_img:
-                if thumb_uri:
-                    render_html(
-                        f'<img class="tf-sim-thumb" src="{thumb_uri}" alt="Blast Furnace Dusk Model Thumbnail" />'
-                    )
-            with sc_copy:
-                render_html(
-                    """
-                    <div>
-                        <div class="tf-sim-title">Blast Furnace 3D</div>
-                        <div class="tf-sim-desc">
-                            Explore the structure and operation of a blast furnace.
-                        </div>
-                    </div>
-                    """
-                )
-                st.markdown('<div class="tf-cta-pill">', unsafe_allow_html=True)
-                st.button(
-                    "Open Visualization  →",
-                    key="ov_open_bf3d_card",
-                    width="stretch",
-                    on_click=navigate_to,
-                    args=("Blast Furnace 3D",),
-                )
-                st.markdown("</div>", unsafe_allow_html=True)
-
-    with lp3:
-        st.markdown('<div class="tf-panel-head-sentinel" style="display:none;"></div>', unsafe_allow_html=True)
-        render_html(
-            """
-            <div class="tf-lower-head-left">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#C99A70" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>
-                <span>Recent Activity</span>
-            </div>
-            """
-        )
-        st.markdown('<div class="tf-head-action">', unsafe_allow_html=True)
-        if st.button("Clear →", key="ov_clear_activity", width="content"):
-            st.session_state["activity_log"] = []
-            st.session_state["calc_history"] = []
-            st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
-
-        render_html('<div class="tf-lower-divider"></div>')
-
-        activities = st.session_state.get("activity_log", [])
-        if not activities:
-            render_html(
-                """
-                <div class="tf-timeline">
-                    <div class="tf-timeline-item">
-                        <span class="tf-timeline-label" style="font-style:italic; color: var(--tf-muted);">Session cleared · Ready for next calculation</span>
-                        <span class="tf-timeline-time">Now</span>
-                    </div>
-                </div>
-                """
-            )
-        else:
-            timeline_items = ""
-            for entry in activities[:4]:
-                rel = _format_relative_time(entry["ts"])
-                timeline_items += f"""
-                <div class="tf-timeline-item">
-                    <span class="tf-timeline-label">{entry["label"]}</span>
-                    <span class="tf-timeline-time">{rel}</span>
-                </div>
-                """
-            render_html(f'<div class="tf-timeline">{timeline_items}</div>')
-
-    # Full Module & SI Reference Directory (toggled by Explore Modules / View All)
-    if show_dir:
-        st.markdown("<div style='height:1.15rem;'></div>", unsafe_allow_html=True)
-        render_html(
-            f"""
-            <div class="tf-section-bar">
-                <span>Complete Engineering Directory</span>
-                <span class="sub">{len(UNITS)} SI Symbols ({dim_count} Dim.) · {sim_count} Simulation Models · {janaf_count} NIST-JANAF SRD 13 Tables · {len(REAL_GASES)} Real Gases</span>
-            </div>
-            """
-        )
-
-        dcol1, dcol2, dcol3, dcol4 = st.columns(4, gap="medium")
-        with dcol1:
-            render_html(
-                """
-                <div class="tf-card">
-                    <div>
-                        <div class="tf-card-head"><span class="tf-card-tag">Module 04 · Transient</span></div>
-                        <h3>Simulation Lab</h3>
-                        <p>Programmed heating-holding-cooling cycles and lumped-capacitance convective transients with CSV export.</p>
-                    </div>
-                    <div class="tf-card-meta"><div>Export<strong>CSV</strong></div><div>Engine<strong>ODE</strong></div></div>
-                </div>
-                """
-            )
-            st.button("Open Simulation Lab", key="dir_open_sim_lab", width="stretch", on_click=navigate_to, args=("Simulation Lab",))
-        with dcol2:
-            render_html(
-                """
-                <div class="tf-card">
-                    <div>
-                        <div class="tf-card-head"><span class="tf-card-tag">Module 05 · P-V Work</span></div>
-                        <h3>Engineering Visualizer</h3>
-                        <p>Boundary work integral, Carnot and Otto closed cycles, and van der Waals EOS real-gas deviation.</p>
-                    </div>
-                    <div class="tf-card-meta"><div>Cycles<strong>Carnot · Otto</strong></div><div>EOS<strong>Ideal + vdW</strong></div></div>
-                </div>
-                """
-            )
-            st.button("Open Engineering Visualizer", key="dir_open_pv", width="stretch", on_click=navigate_to, args=("Visualizer",))
-        with dcol3:
-            render_html(
-                """
-                <div class="tf-card">
-                    <div>
-                        <div class="tf-card-head"><span class="tf-card-tag">Module 06 · Flagship</span></div>
-                        <h3>Blast Furnace Studio</h3>
-                        <p>12-zone 3D cutaway paired with NIST-JANAF SRD 13 equilibrium workbenches and Baur-Glaessner curves.</p>
-                    </div>
-                    <div class="tf-card-meta"><div>Thermodata<strong>NIST SRD 13</strong></div><div>Engine<strong>Three.js</strong></div></div>
-                </div>
-                """
-            )
-            st.button("Open Blast Furnace Studio", key="dir_open_bfs", width="stretch", on_click=navigate_to, args=("Blast Furnace Studio",))
-        with dcol4:
-            render_html(
-                """
-                <div class="tf-card">
-                    <div>
-                        <div class="tf-card-head"><span class="tf-card-tag">Module 07 · Staged 3D</span></div>
-                        <h3>Blast Furnace 3D</h3>
-                        <p>Industrial furnace anatomy with bustling pipe details, component explorer, and 8-stage operational flow.</p>
-                    </div>
-                    <div class="tf-card-meta"><div>Operation<strong>8 Stages</strong></div><div>Cutaway<strong>Interactive</strong></div></div>
-                </div>
-                """
-            )
-            st.button("Open Blast Furnace 3D", key="dir_open_bf3d", width="stretch", on_click=navigate_to, args=("Blast Furnace 3D",))
-
-        st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
-        dim_rows = ""
-        for dim in sorted({u.dimension for u in UNITS.values()}):
-            symbols = ", ".join(s for s, u in UNITS.items() if u.dimension == dim)
-            dim_code = DIMENSIONAL_SYMBOLS.get(dim, "-")
-            dim_rows += f"""
-            <tr>
-                <td style="font-weight: 600;">{dim.title()}</td>
-                <td class="tf-mono">[{dim_code}]</td>
-                <td>{symbols}</td>
-            </tr>
-            """
-        render_html(
-            f"""
-            <table class="tf-table">
-                <thead>
-                    <tr>
-                        <th>Physical Quantity</th>
-                        <th>Dimensional Symbol</th>
-                        <th>Available SI &amp; Engineering Units</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {dim_rows}
-                </tbody>
-            </table>
-            """
-        )
 
 
 # ============================================================
 # PAGE 2: UNIT CONVERTER
 # ============================================================
 
-elif page == "Unit Converter":
+elif active_view == "Unit Converter":
 
     dimensions = sorted({unit.dimension for unit in UNITS.values()})
     selected_dimension = st.session_state.get("unit_dimension", dimensions[0])
@@ -1127,8 +1049,8 @@ elif page == "Unit Converter":
                 rows_html += f"""
                 <tr class="{row_class}">
                     <td>{u_sym}</td>
-                    <td class="tf-mono">{conv_val:.8g}</td>
-                    <td class="tf-mono">{conv_val:.3e}</td>
+                    <td class="tf-num">{conv_val:.8g}</td>
+                    <td class="tf-num">{conv_val:.3e}</td>
                     <td>{marker}</td>
                 </tr>
                 """
@@ -1141,8 +1063,8 @@ elif page == "Unit Converter":
                 <thead>
                     <tr>
                         <th>Unit</th>
-                        <th>Decimal Value</th>
-                        <th>Scientific</th>
+                        <th class="tf-num">Decimal Value</th>
+                        <th class="tf-num">Scientific</th>
                         <th>Role</th>
                     </tr>
                 </thead>
@@ -1161,7 +1083,7 @@ elif page == "Unit Converter":
 # PAGE 3: IDEAL GAS LAW
 # ============================================================
 
-elif page == "Ideal Gas Law":
+elif active_view == "Ideal Gas Law":
 
     page_header(
         "Module 02 · Equation of State",
@@ -1542,7 +1464,7 @@ elif page == "Ideal Gas Law":
 # PAGE 4: SENSIBLE HEAT
 # ============================================================
 
-elif page == "Sensible Heat":
+elif active_view == "Sensible Heat":
 
     page_header(
         "Module 03 · Thermal Energy",
@@ -1721,7 +1643,7 @@ elif page == "Sensible Heat":
             )
 
             st.caption(
-                "Model TF-M02 assumes constant cₚ and single-phase behavior. For temperature-dependent reaction enthalpy, use Blast Furnace Studio."
+                "Model TF-M02 assumes constant cₚ and single-phase behavior. For temperature-dependent reaction enthalpy, use 3D Simulation → Blast Furnace Studio."
             )
         except (SensibleHeatError, TypeError, ValueError) as exc:
             st.error(f"Calculation error: {exc}")
@@ -1731,7 +1653,7 @@ elif page == "Sensible Heat":
 # PAGE 5: SIMULATION LAB
 # ============================================================
 
-elif page == "Simulation Lab":
+elif active_view == "Simulation Lab":
 
     page_header(
         "Module 04 · Thermal Simulation Framework",
@@ -2203,17 +2125,17 @@ elif page == "Simulation Lab":
             st.error(f"Invalid heat-transfer parameters: {exc}")
 
 
-elif page == "Visualizer":
+elif active_view == "Engineering Visualizer":
 
     render_pv_visualizer_page(page_header, log_calculation, theme_mode=active_theme)
 
 
-elif page == "Blast Furnace Studio":
+elif active_view == "Blast Furnace Studio":
 
     render_blast_furnace_studio_page(page_header, log_calculation, theme_mode=active_theme)
 
 
-elif page == "Blast Furnace 3D":
+elif active_view == "Blast Furnace 3D":
 
     page_header(
         "Module 07 · Interactive Research Facility & Conceptual 3D Anatomy",
@@ -2258,22 +2180,22 @@ elif page == "Blast Furnace 3D":
         )
 
 
-elif page == "Founder":
+elif active_view == "Founder":
 
     render_founder_page(page_header)
 
 
 # ============================================================
-# PAGE 9: DOCUMENTATION
+# PAGE 9: SCIENTIFIC REFERENCE
 # ============================================================
 
-elif page == "Documentation":
+elif active_view == "Scientific Reference":
 
     page_header(
         "System Reference & Traceability",
-        "Architecture, Models & Standards",
+        "Scientific Reference",
         "Governing equations, explicit assumptions, unit standards, NIST-JANAF provenance, and known model boundaries.",
-        badge="THERMOFORGE V1 DOCS",
+        badge="THERMOFORGE REFERENCE",
     )
 
     d1, d2 = st.columns(2, gap="medium")

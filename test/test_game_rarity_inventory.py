@@ -343,7 +343,8 @@ def test_streamlit_apptest_claim_reveal_and_collection_vault(tmp_path, monkeypat
     svc = SmeltingSessionService(res_store)
     completed_exp_id = _complete_experiment(res_store, svc, "p4@thermoforge.dev")
 
-    at.button(key="nav_bf_3d").click().run()
+    at.button(key="nav_simulation_3d").click().run()
+    at.button(key="subnav_sim3d_blast-furnace-3d").click().run()
     at.button(key="bf3d_mode_simulator").click().run()
     at.button(key="bf_sim_jump_zone_03_blast_furnace").click().run()
     assert len(at.exception) == 0
