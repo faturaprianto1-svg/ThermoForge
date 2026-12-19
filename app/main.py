@@ -16,6 +16,11 @@ if _PROJECT_ROOT not in sys.path:
 def _refresh_stale_app_submodules() -> None:
     """Reload local app/auth submodules when their source files changed on disk (fixes Streamlit Cloud hot-reload cache)."""
     tracked = sys.modules.setdefault("_tf_reloader_mtimes", {})
+    # A running Cloud process can retain the old bridge and its imported Auth
+    # classes even on the first run that tracks these modules.
+    bridge = sys.modules.get("app.ui.cloud_session")
+    reload_auth = bridge is not None and not hasattr(bridge, "remember_signup")
+    auth_modules = ("thermoforge.auth.cloud", "app.ui.cloud_session", "app.ui.auth_page")
     watch_names = (
         "thermoforge.auth.session",
         "thermoforge.auth.cloud",
@@ -38,15 +43,23 @@ def _refresh_stale_app_submodules() -> None:
         if not mod_file:
             continue
         try:
-            mtime_ns = Path(mod_file).stat().st_mtime_ns
+            source = Path(mod_file)
+            version = source.stat().st_mtime_ns
+            if mod_name == "app.ui.cloud_session":
+                version = (version, source.with_name("session.mjs").stat().st_mtime_ns)
         except OSError:
             continue
         prev = tracked.get(mod_name)
-        if (prev is not None and mtime_ns != prev) or (
-            mod_name == "app.studios.lab" and not hasattr(mod, "CLOUD_ENABLED")
+        changed = prev is not None and version != prev
+        if mod_name == "thermoforge.auth.cloud" and changed:
+            reload_auth = True
+        if (
+            changed
+            or (reload_auth and mod_name in auth_modules)
+            or (mod_name == "app.studios.lab" and not hasattr(mod, "CLOUD_ENABLED"))
         ):
             importlib.reload(mod)
-        tracked[mod_name] = mtime_ns
+        tracked[mod_name] = version
 
 
 _refresh_stale_app_submodules()
