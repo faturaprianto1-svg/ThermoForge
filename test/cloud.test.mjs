@@ -70,9 +70,10 @@ const intent = "thermoforge:signup:" + cloud.url;
 const fragment = "#type=signup&access_token=linkAccess&refresh_token=linkRefresh";
 const verified = { id: "user", email: "test@example.org", email_confirmed_at: "2026-01-01" };
 
-function callback(t, hash = fragment) {
+function callback(t, hash = fragment, mode = "restore") {
   storage(t);
-  window.parent = {};
+  window.parent = new EventTarget();
+  window.parent.PopStateEvent = Event;
   for (const frame of [window, window.parent]) {
     frame.location = new URL("https://example.org/?page=calculation" + hash);
     frame.history = {
@@ -87,7 +88,7 @@ function callback(t, hash = fragment) {
     globalThis.fetch = fetch;
     const dispose = bridge({
       parentElement: { querySelector: () => ({}) },
-      data: { ...cloud, mode: "restore" },
+      data: { ...cloud, mode, current: mode === "active" ? session.access_token : "" },
       setTriggerValue: (...args) => events.push(args),
     });
     await flush();
@@ -130,6 +131,20 @@ for (const [reason, hash, outcome] of [
     assert.equal(localStorage.getItem(key), null);
   });
 }
+
+test("a fragment mirrored by the host on navigation never repeats sign-in", async (t) => {
+  const run = callback(t, fragment, "active");
+  const fetch = t.mock.fn();
+  localStorage.setItem(key, JSON.stringify(session));
+  let hostLocation;
+  window.parent.addEventListener("popstate", () => {
+    hostLocation = window.parent.location.href;
+  });
+  assert.deepEqual(await run(fetch), []);
+  assert.equal(hostLocation, "https://example.org/?page=calculation");
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.deepEqual(JSON.parse(localStorage.getItem(key)), session);
+});
 
 test("a link cannot replace another member's active session", async (t) => {
   const run = callback(t);

@@ -8,7 +8,7 @@ from thermoforge.auth import AuthError, InvalidCredentialsError
 from thermoforge.auth.cloud import CloudAuth
 
 _bridge = st.components.v2.component(
-    "thermoforge_session_v3",
+    "thermoforge_session_v4",
     html='<div id="tf-session" role="status"></div>',
     js=Path(__file__).with_name("session.mjs").read_text(encoding="utf-8"),
 )
@@ -72,12 +72,12 @@ def sync_session(service: CloudAuth, on_authenticated):
     message = state.pop("_tf_confirmation_message", None)
     if message:
         st.info(message)
-    if mode in ("login", "clear"):
+    if mode not in ("restore", "active"):
         return
     confirmation = getattr(event, "confirmation", None)
     token = getattr(event, "access", None)
     verified = False
-    if isinstance(confirmation, dict):
+    if mode == "restore" and isinstance(confirmation, dict):
         token = confirmation.get("access", "")
         outcome = confirmation.get("outcome")
         verified = outcome == "signup"
@@ -88,10 +88,8 @@ def sync_session(service: CloudAuth, on_authenticated):
         }
         if outcome in notices:
             state["_tf_confirmation_message"] = notices[outcome]
-    elif mode == "idle":
-        return
     if token is not None:
-        if current and current == token and not confirmation:
+        if current and current == token:
             return
         try:
             user = service.restore(token) if token else None

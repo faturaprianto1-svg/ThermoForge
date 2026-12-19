@@ -15,6 +15,11 @@ export function takeConfirmation(frame) {
         continue;
       win.history.replaceState(win.history.state, "", win.location.pathname + win.location.search);
       callback ||= params;
+      // replaceState alone leaves the Cloud router's in-memory location stale.
+      // Notify the host so changing the Streamlit page won't restore the hash.
+      if (win !== frame && win.PopStateEvent) {
+        win.dispatchEvent(new win.PopStateEvent("popstate", { state: win.history.state }));
+      }
     } catch {
       /* An unrelated cross-origin embedding page is inaccessible. */
     }
@@ -204,7 +209,9 @@ export default function sessionBridge({ parentElement, data, setTriggerValue }) 
   }
   window.addEventListener("storage", changed);
   const callback = takeConfirmation(window);
-  if (callback && data.mode !== "clear" && data.mode !== "login") finishSignup(callback);
+  // Email links start a new page load. On later renders only scrub any
+  // mirrored fragment, never exchange its one-time credentials a second time.
+  if (callback && data.mode === "restore") finishSignup(callback);
   else run();
   return () => {
     active = false;
