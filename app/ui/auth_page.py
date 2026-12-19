@@ -221,6 +221,10 @@ def render_auth_gate(
                         on_authenticated(user)
                         st.rerun()
                     except VerificationRequired as exc:
+                        if isinstance(auth_service, CloudAuth) and auth_service.pending_signup:
+                            from app.ui.cloud_session import remember_signup
+
+                            remember_signup(auth_service)
                         st.info(str(exc))
                     except (AuthValidationError, AuthError) as exc:
                         st.error(str(exc))

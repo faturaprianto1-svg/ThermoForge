@@ -2,9 +2,13 @@
 
 ## Hosted app
 
-The official Streamlit app uses Supabase Auth for email/password accounts. After a successful login, the app stores the Auth session in this browser's site storage. A reload verifies the access token against Supabase Auth. The client rotates expiring tokens. **Sign Out** clears local credentials and requests revocation for the current session. Other devices remain signed in. Anyone with access to the browser profile can inspect local storage. Avoid shared browser profiles.
+The official Streamlit app uses Supabase Auth for email/password accounts. Open the confirmation link within an hour in the same browser profile to sign in and land on **Overview**. In a different browser or without a matching registration, check the displayed email and choose **Continue to Overview**. If a different account is signed in, the link leaves it in place. Sign out and use the newly confirmed account's email and password.
 
-The application loads a profile only for a verified user. A nickname already taken at first sign-in is replaced by a unique member name. Postgres row-level security restricts profiles and projects to the authenticated user ID. Passwords and refresh tokens never go in project records or URLs. Supabase Auth manages password hashes. Lab sends the saved project, including readings, notes and snapshots, to Postgres. Import source workbooks stay in the browser.
+Supabase returns a session in the confirmation URL fragment. Avoid sharing this URL. ThermoForge removes the fragment from both the Streamlit frame and the browser address bar, verifies the confirmed identity with Supabase, and rotates the refresh token. The server checks the access token again before opening Overview. A browser marker contains only the pending account ID and expiry, and cannot authorize access.
+
+After a successful login, the app stores the Auth session in this browser's site storage. A reload verifies the access token against Supabase Auth. The client rotates expiring tokens. **Sign Out** clears local credentials and requests revocation for the current session. Other devices remain signed in. Anyone with access to the browser profile can inspect local storage. Avoid shared browser profiles.
+
+The application loads a profile only for a verified user. A nickname already taken at first sign-in is replaced by a unique member name. Postgres row-level security restricts profiles and projects to the authenticated user ID. ThermoForge keeps passwords and session tokens out of project records. Supabase Auth manages password hashes. Lab sends the saved project, including readings, notes and snapshots, to Postgres. Import source workbooks stay in the browser.
 
 ## Existing users
 

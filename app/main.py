@@ -18,6 +18,8 @@ def _refresh_stale_app_submodules() -> None:
     tracked = sys.modules.setdefault("_tf_reloader_mtimes", {})
     watch_names = (
         "thermoforge.auth.session",
+        "thermoforge.auth.cloud",
+        "app.ui.cloud_session",
         "thermoforge.auth",
         "app.ui.theme",
         "app.ui.auth_page",
@@ -449,8 +451,8 @@ def _emit_pending_cookie_script() -> None:
     components.html(f"<script>(function(){{{' '.join(js_ops)}}})();</script>", height=0, width=0)
 
 
-def _handle_authenticated_user(user: AuthUser) -> None:
-    """Store authenticated profile in session state and preserve deep-linked route params."""
+def _handle_authenticated_user(user: AuthUser, *, verified_signup: bool = False) -> None:
+    """Open Overview after signup and preserve deep links for subsequent sign-ins."""
     st.session_state["_tf_signed_out_explicitly"] = False
     st.session_state["auth_user"] = {
         "user_id": user.user_id,
@@ -471,6 +473,9 @@ def _handle_authenticated_user(user: AuthUser) -> None:
             st.session_state["_tf_pending_auth_cookie"] = ("set", token)
         except Exception:
             pass
+    if verified_signup:
+        navigate_to("Overview")
+        return
     try:
         qp_page = str(st.query_params.get("page", "") or "").strip()
         qp_mod = str(st.query_params.get("module", "") or "").strip()

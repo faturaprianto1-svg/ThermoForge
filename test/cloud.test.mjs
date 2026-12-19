@@ -66,6 +66,95 @@ test("the browser restores only the access token, rotates on expiry and clears o
   assert.equal(localStorage.getItem(key), null);
 });
 
+const intent = "thermoforge:signup:" + cloud.url;
+const fragment = "#type=signup&access_token=linkAccess&refresh_token=linkRefresh";
+const verified = { id: "user", email: "test@example.org", email_confirmed_at: "2026-01-01" };
+
+function callback(t, hash = fragment) {
+  storage(t);
+  window.parent = {};
+  for (const frame of [window, window.parent]) {
+    frame.location = new URL("https://example.org/?page=calculation" + hash);
+    frame.history = {
+      replaceState(_state, _title, path) {
+        frame.location = new URL(path, frame.location);
+      },
+    };
+  }
+  localStorage.setItem(intent, JSON.stringify({ id: "user", until: Date.now() + 60000 }));
+  const events = [];
+  return async (fetch) => {
+    globalThis.fetch = fetch;
+    const dispose = bridge({
+      parentElement: { querySelector: () => ({}) },
+      data: { ...cloud, mode: "restore" },
+      setTriggerValue: (...args) => events.push(args),
+    });
+    await flush();
+    dispose();
+    for (const frame of [window, window.parent]) {
+      assert.equal(frame.location.href, "https://example.org/?page=calculation");
+    }
+    return events;
+  };
+}
+
+test("confirmation removes both fragments, verifies the email and rotates the session", async (t) => {
+  const run = callback(t);
+  const requests = [];
+  const events = await run(async (url, req) => {
+    requests.push([url, req]);
+    if (url.endsWith("/user")) return Response.json(verified);
+    return Response.json({ ...session, user: verified });
+  });
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0][0], cloud.url + "/auth/v1/user");
+  assert.equal(requests[0][1].headers.Authorization, "Bearer linkAccess");
+  assert.equal(requests[1][0], cloud.url + "/auth/v1/token?grant_type=refresh_token");
+  assert.deepEqual(JSON.parse(requests[1][1].body), { refresh_token: "linkRefresh" });
+  assert.deepEqual(events, [["confirmation", { outcome: "signup", access: "access" }]]);
+  assert.deepEqual(JSON.parse(localStorage.getItem(key)), session);
+  assert.equal(localStorage.getItem(intent), null);
+});
+
+for (const [reason, hash, outcome] of [
+  ["expired link", "#error=access_denied&error_code=otp_expired", "expired"],
+  ["wrong flow", fragment.replace("signup", "recovery"), "failed"],
+  ["partial callback", "#type=signup&access_token=incomplete", "failed"],
+]) {
+  test(reason + " cannot initiate a session", async (t) => {
+    const run = callback(t, hash);
+    const fetch = t.mock.fn();
+    assert.deepEqual(await run(fetch), [["confirmation", { outcome, access: "" }]]);
+    assert.equal(fetch.mock.callCount(), 0);
+    assert.equal(localStorage.getItem(key), null);
+  });
+}
+
+test("a link cannot replace another member's active session", async (t) => {
+  const run = callback(t);
+  localStorage.setItem(key, JSON.stringify(session));
+  const fetch = t.mock.fn(async () => Response.json({ ...verified, id: "other" }));
+  assert.deepEqual(await run(fetch), [["confirmation", { outcome: "conflict", access: "access" }]]);
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.deepEqual(JSON.parse(localStorage.getItem(key)), session);
+});
+
+for (const [reason, identity, count] of [
+  ["unconfirmed email", { ...verified, email_confirmed_at: null }, 1],
+  ["refresh token for another account", verified, 2],
+]) {
+  test(reason + " fails without saving credentials", async (t) => {
+    const run = callback(t);
+    const fetch = t.mock.fn(async (url) =>
+      Response.json(url.endsWith("/user") ? identity : { ...session, user: { id: "other" } }),
+    );
+    assert.deepEqual(await run(fetch), [["confirmation", { outcome: "failed", access: "" }]]);
+    assert.equal(fetch.mock.callCount(), count);
+    assert.equal(localStorage.getItem(key), null);
+  });
+}
+
 function client(t, fetch) {
   storage(t);
   localStorage.setItem(key, JSON.stringify(session));

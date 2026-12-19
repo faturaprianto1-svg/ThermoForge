@@ -56,6 +56,7 @@ class CloudAuth:
     def __init__(self, config: dict[str, str]):
         self.config = config
         self.session: dict | None = None
+        self.pending_signup: str | None = None
 
     def _request(self, path, *, token="", body=None, params=None):
         headers = {"apikey": self.config["key"]}
@@ -85,7 +86,7 @@ class CloudAuth:
             )
         if code == "email_not_confirmed":
             raise VerificationRequired(
-                "Confirm your email, then return here to sign in."
+                "Open the verification link in your email to continue."
             )
         if code == "email_address_not_authorized":
             raise AuthError(
@@ -185,9 +186,14 @@ class CloudAuth:
             body={"email": email, "password": password, "data": {"nickname": nickname}},
         )
         if not result.get("access_token"):
+            # Supabase returns a user, without a session, until the email is confirmed.
+            # Only remember the public ID, never the password or a login credential.
+            self.pending_signup = result.get("id") or (result.get("user") or {}).get(
+                "id"
+            )
             raise VerificationRequired(
-                "Check your inbox to confirm your email, then return to Sign In. "
-                "If you already have a cloud account, use Sign In."
+                "Check your inbox. Open the confirmation link in this browser to go "
+                "straight to Overview. If you already have an account, use Sign In."
             )
         return self._accept_login(result)
 
