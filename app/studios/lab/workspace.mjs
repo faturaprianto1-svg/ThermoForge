@@ -1,0 +1,1098 @@
+export default function mount({ parentElement, data }) {
+  const root = parentElement.querySelector("#lab-tf"),
+    Q = (s) => root.querySelector(s),
+    A = (s) => Array.from(root.querySelectorAll(s)),
+    page = Q("#lab-page"),
+    dlg = Q("#lab-dialog");
+  // A Streamlit rerun (for example a theme switch) can reuse the same shadow
+  // root. Retire old handlers before binding the new render, keeping local edits.
+  const previous = root.labWorkspace;
+  const resume = previous?.account === data.account ? previous.state() : null;
+  previous?.dispose();
+  const img = data.images;
+  const key = "thermoforge:lab:v1:" + data.account;
+  let db = { projects: [], dark: data.dark },
+    canSave = true,
+    selected = "sieve";
+  function storedProject(p) {
+    return (
+      p &&
+      Object.hasOwn(mods, p.k) &&
+      /^[0-9a-f]{32}$/.test(p.id) &&
+      Array.isArray(p.rows) &&
+      p.rows.length <= 1000 &&
+      p.rows.every((r) => Array.isArray(r) && r.length === mods[p.k].cols.length) &&
+      Array.isArray(p.params) &&
+      p.params.length === mods[p.k].params.length &&
+      Number.isInteger(p.step) &&
+      steps[p.step] &&
+      Number.isInteger(p.metric) &&
+      p.metric >= 0 &&
+      p.metric < 3 &&
+      ["name", "code", "date", "course", "note", "why", "source"].every(
+        (k) => typeof p[k] === "string",
+      ) &&
+      paramsOk(p) &&
+      (p.step < 3 || check(p).ok) &&
+      (!p.snapshot ||
+        (!p.snapshot.snapshot &&
+          p.snapshot.k === p.k &&
+          storedProject(p.snapshot) &&
+          check(p.snapshot).ok))
+    );
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || "[]");
+    db.projects = saved.filter(storedProject);
+  } catch {
+    canSave = false;
+  }
+  const icons = {
+    home: "M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z",
+    folder: "M3 19V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 10h18",
+    grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+    help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 2.83q-1 .3-1 2.17 M12 17v.15",
+    sun: "M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5",
+    moon: "M20.8 13.2A9 9 0 0 1 10.8 3a9 9 0 1 0 10 10.2Z",
+    next: "M4 12h16m-7-7 7 7-7 7",
+    back: "M20 12H4m7 7-7-7 7-7",
+    corner: "M5 19 19 5M6 5h13v13",
+    right: "M9 5l7 7-7 7",
+    plus: "M12 5v14M5 12h14",
+    close: "M6 6l12 12M6 18 18 6",
+    flask: "M9 3h6M10 3v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8",
+    ok: "m5 12 4 4L19 6",
+    check: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0m-14 0 3 3 6-6",
+    upload: "M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5",
+    download: "M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4",
+    save: "M4 3h13l4 4v14H3V3zM8 3v6h8V3M7 21v-7h10v7",
+    copy: "M9 8h11v13H9zM5 16H3V3h12v2",
+    bin: "M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7M14 10v7",
+    warn: "M10 4Q12 1 14 4L22 19Q23 21 20 21H4Q1 21 2 19zM12 10v4m0 3v.2",
+    monitor: "M3 4h18v13H3zM12 17v3M8 20h8",
+    search: "M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0m-2 5 6 6",
+    more: "M5 12h.5m6.5 0h.5m6.5 0h.5",
+    book: "M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",
+    chart: "M3 3v18h18M7 15l4-5 4 2 6-8",
+    file: "M5 3h10l4 4v14H5zM14 3v6h5M9 13h6M9 17h5",
+    edit: "M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4",
+    play: "M8 5l11 7-11 7z",
+    scale: "M4 5h16M12 3v18M7 21h10M6 5 2 14q4 4 8 0L6 5m12 0-4 9q4 4 8 0z",
+  };
+  const ic = (n, w = 17) =>
+    `<svg class="icon" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n === "more" ? 3.4 : 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[n]}"/></svg>`;
+  const logo = `<span class="mark"><svg width="32" height="34" viewBox="0 0 33 35" aria-hidden="true"><path fill="#ef5d19" d="M0 3h33l-4.1 6H18v19l-6 5V9H4zM20.5 12h7l-4 6h-3z"/><path fill="currentColor" d="M4.8 12h5v10zM20.5 20h3l-3 5z"/></svg><span>ThermoForge <i>Lab</i></span></span>`;
+  const esc = (x) =>
+    String(x ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  const btn = (a, label, i = "", cl = "btn", after = "") =>
+    `<button type="button" data-act="${a}" class="${cl}">${i ? ic(i) : ""}${label}${after ? ic(after) : ""}</button>`;
+  const sq = (a, title, i, cl = "") =>
+    `<button type="button" data-act="${a}" class="square ${cl}" title="${title}" aria-label="${title}">${ic(i, 18)}</button>`;
+  const art = (k) => `<img class="art" alt="" src="data:image/webp;base64,${img[k]}">`;
+  let view = "home",
+    P = null,
+    noticeTimer,
+    importData = null,
+    sourceSheet = null;
+  if (resume) {
+    view = resume.view;
+    P = resume.project;
+    selected = resume.selected;
+    db.projects = resume.projects;
+    canSave = resume.canSave;
+    if (dlg.open) dlg.close();
+  }
+
+  const store = () => {
+    try {
+      localStorage.setItem(key, JSON.stringify(db.projects));
+      canSave = true;
+    } catch {
+      canSave = false;
+      toast("Penyimpanan gagal. Ekspor hasil sebelum keluar dari Lab.");
+    }
+  };
+  function toast(s) {
+    let el = Q("#lab-toast");
+    el.textContent = s;
+    el.hidden = false;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => (el.hidden = true), 3200);
+  }
+  function save() {
+    if (!P || !paramsOk(P)) return;
+    P.draft = false;
+    db.projects = [clone(P), ...db.projects.filter((t) => t.id !== P.id)];
+    store();
+  }
+  function popup(title, s) {
+    dlg.innerHTML = `<div class="between modalHead"><h2 id="lab-modal-title">${title}</h2>${sq("dismiss", "Tutup", "close", "plain")}</div>${s}`;
+    if (!dlg.open) dlg.showModal();
+  }
+  function navigate(v, backTop = true) {
+    if (dlg.open) dlg.close();
+    Q("#lab-toast").hidden = true;
+    view = v;
+    render();
+    if (backTop) {
+      root.scrollIntoView({ block: "start" });
+    }
+  }
+  function start(k, quick = false) {
+    P = make(k);
+    if (quick) P.step = 3;
+    navigate("work");
+  }
+  function openP(pid) {
+    P = clone(db.projects.find((p) => p.id === pid));
+    navigate("work");
+  }
+  const header = () =>
+    `<header class="top"><div class="wrap"><button data-act="home" aria-label="Beranda ThermoForge Lab">${logo}</button><nav aria-label="Navigasi utama">${[
+      ["home", "Beranda", "home"],
+      ["projects", "Proyek saya", "folder"],
+      ["library", "Modul lab", "grid"],
+    ]
+      .map(([v, l, i]) =>
+        btn(
+          v,
+          l,
+          i,
+          "nav " + (v === view || (v === "projects" && view === "work") ? "active" : ""),
+        ),
+      )
+      .join(
+        "",
+      )}</nav><div class="cluster push">${sq("help", "Panduan", "help", "plain muted")}</div></div></header>`;
+  const foot = () =>
+    `<div class="foot">${ic("monitor", 15)} ${canSave ? "Data tersimpan lokal di browser ini. Ekspor hasil sebelum berpindah perangkat." : "Penyimpanan browser tidak tersedia. Ekspor hasil sebelum keluar dari Lab."}</div>`;
+  const tag = (p) =>
+    `<span class="tag ${p.step === 5 ? "success" : p.step === 2 ? "warning" : ""}">${p.step === 5 ? "Laporan" : steps[p.step]}</span>`;
+  function projectList(arr) {
+    return arr.length
+      ? `<div class="project-list">${arr.map((p) => `<div class="project-row"><button class="project" data-act="open:${p.id}"><span class="name"><span class="tile">${art(p.k)}</span><span><b>${esc(p.name)}</b><small>${esc(p.code)} · ${esc(p.source)}</small></span></span><span class="type muted">${mods[p.k].name}</span>${tag(p)}<span class="date muted">${new Date(p.date + "T12:00:00").toLocaleDateString("id-ID", { year: "numeric", month: "short", day: "numeric" })}</span>${ic("right", 16)}</button>${sq("more:" + p.id, "Opsi proyek", "more", "plain muted")}</div>`).join("")}</div>`
+      : `<div class="panel end">Belum ada proyek yang sesuai.</div>`;
+  }
+  function modules() {
+    return (
+      '<div class="grid">' +
+      Object.entries(mods)
+        .map(
+          ([k, m]) =>
+            `<button data-act="start:${k}" class="proj">${art(k)}<span><b>${m.name}</b><small>${m.desc}</small></span>${ic("right")}</button>`,
+        )
+        .join("") +
+      "</div>"
+    );
+  }
+  function home() {
+    const m = mods[selected],
+      sample = make(selected),
+      result = calc(sample);
+    return `<div class="bench">
+ <div class="instruments" role="group" aria-label="Pilih modul">${Object.entries(mods)
+   .map(
+     ([k, v]) =>
+       `<button data-act="select:${k}" aria-pressed="${selected === k}">${art(k)}<span><b>${v.name}</b><small>${v.cat}</small></span>${ic("right", 15)}</button>`,
+   )
+   .join("")}</div>
+ <section class="specimen" aria-live="polite">
+ <div class="instrument"><img class="${selected === "sieve" ? "sieves" : ""}" alt="" src="data:image/webp;base64,${img[selected === "sieve" ? "hero" : selected]}"></div>
+ <div class="sample-copy">
+ <div class="mono">Data contoh · ${sample.code}</div><h2>${m.title}</h2><p>${sample.name}</p>
+ <button class="sample-preview" title="Lihat hasil" data-act="quick" aria-label="Buka hasil contoh ${m.name}">${m.metrics.map(([l, u], i) => `<span><small>${l}</small><b>${val(selected, result.vals[i], i)} <small>${u}</small></b></span>`).join("")}${ic("corner", 16)}</button>
+ <div class="row">${btn("start:" + selected, "Mulai contoh", "", "btn accent", "next")}${btn("own:" + selected, "Data sendiri", "upload", "btn")}</div>
+ </div></section>
+ </div>
+ <div class="between section-head"><h2>Proyek terbaru</h2>${btn("projects", "Lihat semua", "", "link", "next")}</div>
+ ${db.projects.length ? projectList(db.projects.slice(0, 3)) : "<p>Belum ada proyek. Pilih modul lalu mulai dengan data contoh atau hasil pengukuranmu.</p>"}${foot()}`;
+  }
+  function library() {
+    return `<div class="welcome"><h1>Modul lab</h1><p>Pilih jenis praktikum untuk menyiapkan data, rumus, dan grafik yang sesuai.</p></div>${modules()}<div class="section-head"><h2>Templat data</h2></div><div class="panel stack">${Object.keys(
+      mods,
+    )
+      .map(
+        (k) =>
+          `<div class="between"><div><b>${mods[k].name}</b><p class="small">${mods[k].cols.join(" · ")}</p></div>${btn("template:" + k, "CSV", "download", "tool")}</div>`,
+      )
+      .join("")}</div>`;
+  }
+  function projects() {
+    return `<div class="between welcome"><div><h1>Proyek saya</h1><p>${db.projects.length} proyek di perangkat ini</p></div>${btn("new", "Proyek baru", "plus", "btn accent lg")}</div><div class="stack"><div class="row"><label class="search">${ic("search")}<input id="tf-search" placeholder="Cari nama proyek atau kode sampel" aria-label="Cari proyek"></label><div><select id="tf-filter" aria-label="Pilih modul"><option value="">Semua modul</option>${Object.entries(
+      mods,
+    )
+      .map(([k, m]) => `<option value="${k}">${m.name}</option>`)
+      .join(
+        "",
+      )}</select></div></div><div id="tf-list">${projectList(db.projects)}</div></div>${foot()}`;
+  }
+
+  const field = (l, k, v, type = "text") =>
+    `<label class="field">${l}<input data-k="${k}" value="${esc(v)}" maxlength="95" type="${type}" ${k.startsWith("param") ? 'inputmode="decimal"' : ""}></label>`;
+  const note = (l, k, pl) =>
+    `<label class="field">${l}<textarea data-k="${k}" maxlength="2400" placeholder="${pl}">${esc(P[k])}</textarea></label>`;
+  const intro = (title, s) => `<div><h2>${title}</h2><p>${s}</p></div>`;
+  const panel = (s, cls = "") => `<section class="panel stack ${cls}">${s}</section>`;
+  const line = '<div class="rule"></div>';
+  function setup() {
+    const m = mods[P.k];
+    return `<div class="split">${panel(
+      intro("Identitas praktikum", "Lengkapi informasi yang akan muncul di laporan.") +
+        field("Nama proyek", "name", P.name) +
+        `<div class="grid">${field("Kode sampel", "code", P.code)}${field("Tanggal pengujian", "date", P.date, "date")}</div>` +
+        field("Mata kuliah", "course", P.course) +
+        (m.params.length
+          ? line +
+            `<h3>Parameter pengujian</h3><div class="grid">${m.params.map(([n], i) => field(n, "param" + i, P.params[i])).join("")}</div>`
+          : "") +
+        '<div class="small bad" role="alert" id="tf-field-err" hidden></div>',
+    )}
+ ${panel(`<div class="between"><div class="mono">Modul aktif</div>${btn("new", "Ganti modul", "", "link")}</div><div class="row">${art(P.k)}<h2>${m.name}</h2></div><p>${m.desc}</p>${line}<b>Sumber data</b><div class="seg">${btn("example", "Data contoh", "", "" + (P.source.startsWith("Data contoh") ? "on" : ""))}${btn("empty", "Data sendiri", "", P.source.startsWith("Data contoh") ? "" : "on")}</div><p class="small">${P.source.startsWith("Data contoh") ? "Data simulasi sudah disiapkan. Kamu bisa mengubahnya di langkah berikutnya." : "Masukkan data di tabel, tempel dari spreadsheet, atau unggah Excel atau CSV pada langkah berikutnya."}</p>`)}
+ </div>`;
+  }
+  function dataPage() {
+    const m = mods[P.k],
+      s = P.k === "sieve",
+      g = P.k === "grade";
+    return `<div class="split">${panel(`<div class="between"><h2>Data pengujian</h2><div class="cluster">${btn("upload", "Unggah data", "upload", "tool")}${btn("paste", "Tempel", "copy", "tool")}${btn("template:" + P.k, "Templat", "download", "tool")}</div></div>
+ <div class="table-box"><table class="data"><thead><tr><th>No.</th>${m.cols.map((l) => "<th>" + l + "</th>").join("")}${!g ? "<th></th>" : ""}</tr></thead><tbody>${P.rows.map((row, i) => `<tr><td class="muted">${i + 1}</td>${row.map((v, j) => `<td>${j === 0 && (g || (s && i === P.rows.length - 1)) ? esc(v) : `<input inputmode="decimal" aria-label="${m.cols[j]} baris ${i + 1}" data-cell="${i},${j}" maxlength="18" value="${esc(v)}">`}</td>`).join("")}${g ? "" : `<td>${(s && i === P.rows.length - 1) || P.rows.length <= 2 ? "" : sq("remove:" + i, "Hapus baris " + (i + 1), "bin", "plain muted")}</td>`}</tr>`).join("")}</tbody></table></div>
+ <div class="between">${!g ? btn("add", "Tambah baris", "plus", "link") : ""}${btn("clear", "Kosongkan tabel", "", "link muted")}</div>`)}
+ <div class="stack">${panel(`<div class="between"><h3>Ringkasan data</h3><span class="tag" id="tf-source">${esc(P.source)}</span></div><div id="tf-data-info" class="stack" aria-live="polite">${dataInfo()}</div>`)}
+ ${panel(`<h3 class="row">${ic("book")} Petunjuk</h3><p>${m.tip}</p>${P.source.startsWith("Data contoh") && s ? `<div class="callout">Coba ubah massa 50 g menjadi 40 g di baris kedua, lalu periksa neraca massa.</div>` : ""}${btn("restore", "Muat ulang data contoh", "", "btn")}`)}</div></div>`;
+  }
+  function pair(a, b) {
+    return `<div class="between"><span class="muted">${a}</span><b>${b}</b></div>`;
+  }
+  function dataInfo() {
+    const c = check(P);
+    return (
+      (P.k === "sieve"
+        ? pair("Massa awal", fmt(num(P.params[0])) + " g") +
+          pair("Terkumpul", fmt(c.total, 4) + " g") +
+          pair("Selisih", (c.diff > 0 ? "+" : "") + fmt(c.diff, 4) + " g")
+        : pair("Jumlah baris", P.rows.length)) +
+      `<div class="callout ${!c.ok || c.warn ? "warn" : "ok"}">${!c.ok ? c.list.find((x) => !x.ok).txt : c.warn ? "Ada selisih massa. Periksa di tahap validasi." : "Data siap divalidasi."}</div>`
+    );
+  }
+  function validation() {
+    let c = check(P);
+    return `<div class="split">${panel(intro("Pemeriksaan data", esc(P.name) + " · " + esc(P.code)) + line + c.list.map((v) => `<div class="tick ${v.ok ? (v.warn ? "maybe" : "") : "no"}">${ic(v.ok && !v.warn ? "check" : "warn", 20)}<div><b>${v.title}</b><p>${v.txt}</p></div></div>`).join("") + line + btn("step:1", "Perbaiki data", "edit", "btn"))}
+ ${panel(`<h3>Hasil validasi</h3><div class="callout ${c.ok && !c.warn ? "ok" : "warn"}"><b>${!c.ok ? "Perlu perbaikan" : c.warn ? "Perlu konfirmasi" : "Semua pemeriksaan lolos"}</b><br>${!c.ok ? "Kembali ke tabel data untuk memperbaiki kesalahan." : c.warn ? "Perbaiki data atau masukkan catatan sebelum melanjutkan. Selisih tidak dikoreksi otomatis." : "Kamu bisa menjalankan analisis sekarang."}</div>${P.k === "sieve" ? '<p class="small">Persen lolos dihitung dari massa terkumpul, termasuk pan. Batas toleransi mengikuti modul laboratorium kamu.</p>' : ""}${c.warn && c.ok ? note("Catatan selisih (wajib)", "why", "Contoh: Sudah ditimbang ulang, selisih masih ada.") : '<p class="small">Pemeriksaan ini mencakup konsistensi angka. Tetap cek kalibrasi alat dan prosedur percobaan.</p>'}<div class="bad small" id="tf-err" role="alert"></div>`)}</div>`;
+  }
+  function metric(k, v, i) {
+    return `<span class="number">${val(k, v, i)} <small>${mods[k].metrics[i][1]}</small></span>`;
+  }
+  function table(head, rows) {
+    return `<div class="table-box"><table><thead><tr>${head.map((x) => "<th>" + x + "</th>").join("")}</tr></thead><tbody>${rows.map((row) => "<tr>" + row.map((x) => "<td>" + (typeof x === "number" ? fmt(x, 4) : x) + "</td>").join("") + "</tr>").join("")}</tbody></table></div>`;
+  }
+  function refs() {
+    return db.projects.filter((p) => {
+      if (p.k !== P.k || p.id === P.id) return false;
+      const status = check(p);
+      return status.ok && (!status.warn || p.why.trim());
+    });
+  }
+  function refP() {
+    return P.snapshot || { ...make(P.k, true), date: P.date };
+  }
+  function graph(p, other = null, print = false) {
+    const m = mods[p.k],
+      d = calc(p),
+      e = other ? calc(other) : null,
+      s = p.k === "sieve",
+      g = p.k === "grade",
+      log = s && p.log;
+    const W = print ? 640 : root.clientWidth < 580 ? 340 : 600,
+      H = W === 340 ? 255 : 296,
+      L = 53,
+      R = W - 25,
+      T = 29,
+      B = H - 50;
+    const orange = "#eb5a14",
+      blue = db.dark && !print ? "#75b6ff" : "#3176b9",
+      fg = db.dark && !print ? "#cdd5de" : "#515e6f",
+      grid = db.dark && !print ? "#393e47" : "#e1e6eb";
+    let all = d.pts.concat(e?.pts || []),
+      xs = all.map((x) => x[0]),
+      min = g ? -0.5 : log ? Math.min(...xs) : 0,
+      max = g ? 2.5 : Math.max(...xs),
+      ymax = s ? 100 : Math.max(...all.map((x) => x[1])) * 1.1 || 1;
+    if (min === max) {
+      min /= 2;
+      max *= 2;
+    }
+    const X = (x) =>
+        L + (R - L) * (log ? Math.log(x / min) / Math.log(max / min) : (x - min) / (max - min)),
+      Y = (y) => B - (y / ymax) * (B - T);
+    const txt = (x, y, t, anchor = "middle", color = fg) =>
+      `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="system-ui,sans-serif" font-size="12" fill="${color}">${t}</text>`;
+    const path = (p, c, w = 1, dash = "") =>
+      `<path d="${p}" stroke="${c}" stroke-width="${w}" fill="none" stroke-dasharray="${dash}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    let svg = `<svg class="chart" role="img" aria-label="${m.axis[1]} menurut ${m.axis[0]}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${txt(3, 13, m.axis[1], "start")}${txt((L + R) / 2, H - 5, m.axis[0] + (log ? " · log" : ""))}`;
+    const label = (n) =>
+      n > 99999 || (n > 0 && n < 0.001) ? n.toExponential(1) : fmt(n, n > 100 ? 0 : n >= 1 ? 1 : 4);
+    for (let j = 0; j <= 5; j++) {
+      let y = (ymax * j) / 5;
+      svg += path(`M${L} ${Y(y)}H${R}`, grid) + txt(L - 7, Y(y) + 4, label(y), "end");
+    }
+    let ticks = g
+      ? [0, 1, 2]
+      : log
+        ? [...new Set(xs)].sort((a, b) => a - b)
+        : Array.from({ length: 6 }, (_, i) => (max * i) / 5);
+    let last = -100;
+    ticks.forEach((x, i) => {
+      if (X(x) - last < 46 || (!g && i < ticks.length - 1 && R - X(x) < 42)) return;
+      last = X(x);
+      svg += txt(X(x), B + 20, g ? ["Umpan", "Konsentrat", "Tailing"][i] : label(x));
+    });
+    function draw(ar, c, second) {
+      if (g) {
+        const w = (R - L) / (e ? 10 : 6);
+        ar.forEach(
+          ([x, y]) =>
+            (svg += `<rect x="${X(x) + (e ? (second ? 2 : -w - 2) : -w / 2)}" y="${Y(y)}" width="${w}" height="${Math.max(0, B - Y(y))}" rx="3" fill="${c}"><title>${fmt(y, 4)} kg</title></rect>`),
+        );
+        return;
+      }
+      if (s && !log) {
+        let a = [];
+        ar.forEach(([x, y], i) => {
+          if (i) {
+            let [x0, y0] = ar[i - 1];
+            for (let k = 1; k < 12; k++)
+              a.push([x0 * (x / x0) ** (k / 12), y0 + ((y - y0) * k) / 12]);
+          }
+          a.push([x, y]);
+        });
+        ar = a;
+      }
+      let curve = ar.map(([x, y], i) => (i ? "L" : "M") + X(x) + " " + Y(y)).join(" ");
+      if (!second && !e)
+        svg += `<defs><linearGradient id="lab-grad" x1="0" x2="0" y1="0" y2="1"><stop stop-color="${c}" stop-opacity=".18"/><stop offset="1" stop-color="${c}" stop-opacity=".015"/></linearGradient></defs><path d="${curve}L${X(ar.at(-1)[0])} ${B}H${X(ar[0][0])}Z" fill="url(#lab-grad)"/>`;
+      svg += path(curve, c, 2.5, second ? "6 4" : "");
+      if (ar.length < 600)
+        (second ? e : d).pts.forEach(
+          ([x, y]) =>
+            (svg += `<circle cx="${X(x)}" cy="${Y(y)}" r="3.7" fill="${c}" stroke="white" stroke-width="1.1"><title>${fmt(x, 4)} · ${fmt(y, 4)}</title></circle>`),
+        );
+    }
+    if (e) draw(e.pts, blue, true);
+    draw(d.pts, orange, false);
+    if (s && !e && d.vals[p.metric] !== null) {
+      const x = X(d.vals[p.metric]),
+        y = Y([10, 50, 80][p.metric]);
+      svg +=
+        path(`M${L} ${y}H${x}V${B}`, fg, 1.2, "4 4") +
+        `<circle cx="${x}" cy="${y}" r="5.6" fill="${orange}" stroke="white" stroke-width="2"/>` +
+        txt(
+          x < L + 38 ? x + 12 : x - 10,
+          y - 13,
+          m.metrics[p.metric][0],
+          x < L + 38 ? "start" : "end",
+          fg,
+        );
+    }
+    return svg + "</svg>";
+  }
+
+  function warning(p) {
+    let c = check(p);
+    return c.warn
+      ? `<div class="callout warn"><b>Selisih massa ${esc(p.code)} · ${fmt(c.diff, 5)} g</b><br>${esc(p.why)}</div>`
+      : "";
+  }
+  function legend(p, q = null) {
+    return `<div class="row"><span class="legend"><i></i>${esc(p.code)} · ${esc(p.name)}</span>${q ? `<span class="legend ref"><i></i>${esc(q.code)} · ${esc(q.name)}</span>` : ""}</div>`;
+  }
+  function figure(p, q = null) {
+    return panel(`<div class="between"><h3>${q ? "Perbandingan sampel" : { sieve: "Distribusi ukuran partikel", grade: "Distribusi logam", corrosion: "Laju korosi rata-rata", tensile: "Kurva tegangan–regangan" }[p.k]}</h3><div class="cluster">${p.k === "sieve" ? `<div class="seg">${btn("log", "Log", "", p.log ? "on" : "")}${btn("linear", "Linear", "", !p.log ? "on" : "")}</div>` : ""}${btn("png", "PNG", "download", "tool")}</div></div><figure id="tf-graph">${graph(p, q)}</figure>${legend(p, q)}
+`);
+  }
+  function results() {
+    const m = mods[P.k],
+      d = calc(P),
+      v = P.metric;
+    return `<div class="stack">${warning(P)}<div class="triple">${m.metrics.map(([l, u], i) => `<button class="metric ${i === v ? "sel" : ""}" data-act="metric:${i}" aria-pressed="${v === i}"><span class="between" style="width:100%"><span class="mono">${l}</span>${ic("corner", 14)}</span>${metric(P.k, d.vals[i], i)}<small>${i === v ? "Rincian ditampilkan" : "Lihat perhitungan"}</small></button>`).join("")}</div>
+ <div class="split">${figure(P)}${panel(`<h3 class="row">${ic("book")} Perhitungan ${m.metrics[v][0]}</h3><p class="small">${d.method}</p><div class="equation">${d.traces[v]}<br><b class="highlight">${m.metrics[v][0]} = ${val(P.k, d.vals[v], v)} ${m.metrics[v][1]}</b></div><p>${d.insight(v)}</p>`)}</div>
+ <details class="panel"><summary><b>Tabel hasil · ${d.rows.length} baris</b></summary><div style="margin-top:14px">${table(d.head, d.rows)}</div></details></div>`;
+  }
+  function compare() {
+    const m = mods[P.k],
+      q = refP(),
+      d = calc(P),
+      e = calc(q);
+    return `<div class="stack"><div class="split"><div class="stack">${figure(P, q)}${panel(
+      `<h3>Perubahan dari ${esc(P.code)} ke ${esc(q.code)}</h3>${table(
+        ["Parameter", "Awal", "Pembanding", "Perubahan"],
+        m.metrics.map(([l, u], i) => {
+          const v = d.vals[i],
+            w = e.vals[i],
+            diff = v && w !== null ? (100 * (w - v)) / v : null;
+          return [
+            l + " (" + u + ")",
+            val(P.k, v, i),
+            val(P.k, w, i),
+            diff === null ? "—" : (diff > 0 ? "+" : "") + fmt(diff) + "%",
+          ];
+        }),
+      )}<p class="small">Persentase relatif terhadap nilai awal. Tanda — berarti perubahan tidak dapat dihitung.</p>`,
+    )}</div>
+ ${panel(
+   `<h3>Pilih pembanding</h3><label class="field">Proyek dengan modul sama<select id="tf-ref"><option value="example">Contoh · ${esc(m.other)}</option>${P.snapshot ? '<option value="snapshot" selected>Salinan · ' + esc(q.name) + "</option>" : ""}${refs()
+     .map((p) => `<option value="${p.id}">${esc(p.name)} · ${esc(p.code)}</option>`)
+     .join(
+       "",
+     )}</select></label><p class="small">${esc(q.source)} · ${esc(q.date)} · ${q.rows.length} baris</p>${warning(P)}${warning(q)}${line}<h3>Bahan pembahasan</h3><p>${m.ask}</p>${note("Catatan interpretasi", "note", "Tuliskan temuan dan faktor yang perlu diperiksa…")}<label class="check"><input type="checkbox" data-k="comparison" ${P.comparison ? "checked" : ""}>Sertakan perbandingan di laporan</label>`,
+ )}
+ </div></div>`;
+  }
+  function reportSheet(printing = false) {
+    const m = mods[P.k],
+      d = calc(P),
+      q = P.comparison ? refP() : null;
+    return `<article class="sheet stack"><div class="between">${logo}<span class="mono">Laporan praktikum</span></div><div><h1>${esc(P.name)}</h1><p>${esc(P.course)} · ${esc(P.date)} · ${esc(P.code)}</p></div><div class="small">${m.title} · ${esc(P.source)}${m.params.map(([name], i) => " · " + name + " " + fmt(num(P.params[i]), 6)).join("")}</div>
+ ${warning(P)}<div class="triple">${m.metrics.map(([l], i) => `<div><div class="mono">${l}</div>${metric(P.k, d.vals[i], i)}</div>`).join("")}</div>
+ ${P.chart ? `<figure><h3>Grafik pengujian</h3>${graph(P, q, printing)}${legend(P, q)}</figure>` : ""}
+ ${P.method ? `<div><h3>Metode perhitungan</h3><p>${d.method}</p></div>` : ""}
+ ${P.table ? `<div class="stack"><h3>Hasil pengujian · ${esc(P.code)}</h3>${table(d.head, d.rows)}</div>` : ""}
+ ${
+   q
+     ? `<div class="stack"><h3>Pembanding · ${esc(q.name)}</h3><p>${esc(q.code)} · ${esc(q.source)} · ${esc(q.date)}</p>${warning(q)}${table(
+         m.metrics.map(([l, u]) => l + " (" + u + ")"),
+         [calc(q).vals.map((v, i) => val(P.k, v, i))],
+       )}</div>`
+     : ""
+ }
+ ${P.note.trim() ? `<div><h3>Catatan interpretasi</h3><p>${esc(P.note)}</p></div>` : ""}
+ <div class="small">ThermoForge Lab · Analisis pendidikan · Periksa hasil sebelum digunakan.</div></article>`;
+  }
+  function report() {
+    return `<div class="split"><div class="stack" id="tf-paper">${reportSheet()}</div><div class="stack print-hide">${panel(
+      `<h2>Isi laporan</h2>${[
+        ["chart", "Grafik"],
+        ["method", "Metode perhitungan"],
+        ["table", "Tabel hasil"],
+        ["comparison", "Perbandingan sampel"],
+      ]
+        .map(
+          ([k, l]) =>
+            `<label class="check"><input type="checkbox" data-k="${k}" ${P[k] ? "checked" : ""}>${l}</label>`,
+        )
+        .join(
+          "",
+        )}${line}${btn("pdf", "Cetak / Simpan PDF", "file", "btn accent")}<p class="small">Pilih “Simpan sebagai PDF” di dialog cetak browser. Nonaktifkan header dan footer agar hasil lebih rapi.</p>`,
+    )}${panel(`<h3>Unduh hasil terpisah</h3>${btn("csv", "Tabel hasil CSV", "download")}${btn("png", "Grafik PNG", "chart")}<p class="small">CSV memuat seluruh baris sampel utama. PNG mengikuti pilihan perbandingan.</p>`)}</div></div>`;
+  }
+  function work() {
+    const i = P.step;
+    return `<div class="between toolbar"><div>${btn("projects", "Proyek saya", "back", "link muted")}<h1>${esc(P.name) || "Proyek baru"}</h1></div><div class="cluster"><span class="tag">${mods[P.k].name} · ${esc(P.code)}</span>${btn("save", "Simpan", "save", "tool")}</div></div>
+ <nav class="steps" aria-label="Tahap praktikum">${steps.map((s, k) => `<button class="step ${k < i ? "past" : k === i ? "here" : ""}" data-act="step:${k}" ${k === i ? 'aria-current="step"' : ""} aria-label="Tahap ${k + 1} ${s}"><em>${k < i ? ic("ok", 14) : k + 1}</em>${s}</button>`).join("")}</nav>
+ ${[setup, dataPage, validation, results, compare, report][i]()}
+ <div class="between bottom print-hide">${btn(i ? "step:" + (i - 1) : "home", i ? "Kembali" : "Beranda", "back", "btn plain muted")}<div class="cluster">${i === 3 ? btn("step:5", "Ke laporan", "", "btn aux2") : ""}${btn(i === 5 ? "finish" : "step:" + (i + 1), ["Input data", "Validasi data", "Jalankan analisis", "Bandingkan sampel", "Siapkan laporan", "Selesai"][i], "", "btn accent", i === 5 ? "ok" : "next")}</div></div>${foot()}`;
+  }
+  function render() {
+    root.classList.toggle("dark", db.dark);
+    page.innerHTML =
+      header() + `<main class="wrap">${{ home, projects, library, work }[view]()}</main>`;
+  }
+  function go(step) {
+    let c = check(P);
+    if (!paramsOk(P)) {
+      if (P.step !== 0) {
+        P.step = 0;
+        render();
+      }
+      let err = Q("#tf-field-err");
+      err.hidden = false;
+      err.textContent =
+        "Isi nama proyek, kode sampel, tanggal dan parameter uji antara 10⁻⁹ dan 10¹⁰.";
+      return;
+    }
+    if (step >= 3 && (!c.ok || (c.warn && !P.why.trim()))) {
+      P.step = 2;
+      render();
+      Q("#tf-err").textContent = c.ok
+        ? "Tambahkan catatan selisih untuk melanjutkan."
+        : "Perbaiki data sebelum menganalisis.";
+      return;
+    }
+    P.step = step;
+    save();
+    navigate("work");
+  }
+  function mapDialog(hasHeader) {
+    const m = mods[P.k],
+      a = importData.data,
+      h = a[0];
+    if (h.length < m.cols.length || h.length > 50 || a.length < 2)
+      throw Error("Kolom belum cukup atau jumlah baris kurang dari dua.");
+    const opts = hasHeader ? h : h.map((_, i) => "Kolom " + (i + 1));
+    const pattern = {
+      sieve: [/bukaan|aperture|ukuran|size/i, /massa|mass|berat/i],
+      grade: [/produk|aliran/i, /massa|berat/i, /kadar|grade/i],
+      corrosion: [/waktu|durasi|time/i, /massa|berat|loss/i],
+      tensile: [/panjang|elong|displ/i, /beban|force|load/i],
+    }[P.k];
+    popup(
+      "Pemetaan kolom",
+      `<div class="stack"><p>${esc(importData.name)} · ${a.length - (hasHeader ? 1 : 0)} baris</p><label class="check"><input type="checkbox" id="tf-hdr" ${hasHeader ? "checked" : ""}>Baris pertama berisi judul kolom</label>
+ ${m.cols
+   .map((l, j) => {
+     let match = opts.findIndex((x) => pattern[j].test(x));
+     return `<div class="row"><label class="field" style="flex:1;min-width:0">${l}<select data-map="${j}">${opts.map((o, i) => `<option value="${i}" ${i === (match < 0 ? j : match) ? "selected" : ""}>${esc(o)} · ${esc(a[hasHeader ? 1 : 0][i])}</option>`).join("")}</select></label>${m.units[j].length ? `<label class="field">Satuan asal<select id="tf-unit-${j}">${m.units[j].map((u) => "<option>" + u + "</option>").join("")}</select></label>` : ""}</div>`;
+   })
+   .join(
+     "",
+   )}<p class="small">Impor mengganti tabel kerja. ${P.k === "grade" ? "Urutkan Umpan lalu Konsentrat." : P.k === "sieve" ? "Gunakan Pan atau 0 di baris terakhir." : ""}</p><div class="bad small" id="tf-map-err" role="alert"></div>${btn("mapped", "Impor ke tabel", "", "btn accent", "next")}</div>`,
+    );
+  }
+  async function openBook(file) {
+    sourceSheet = await readBook(file);
+    popup(
+      "Pilih lembar Excel",
+      '<div class="stack"><label class="field">Lembar kerja<select id="tf-sheet">' +
+        sourceSheet.sheets
+          .map((s, i) => '<option value="' + i + '">' + esc(s.label) + "</option>")
+          .join("") +
+        '</select></label><label class="field">Mulai dari baris terisi ke-<input type="number" min="1" step="1" value="1" id="tf-start"></label><p class="small">Gunakan tabel sederhana hingga 1.000 pengukuran. Baris kosong dilewati. Rumus dibaca sebagai nilai terakhir yang tersimpan.</p><div role="alert" class="small bad" id="tf-import-err"></div>' +
+        btn("readBook", "Petakan kolom", "", "btn accent", "next") +
+        "</div>",
+    );
+  }
+  async function chooseSheet() {
+    try {
+      const i = +Q("#tf-sheet").value,
+        k = +Q("#tf-start").value;
+      if (!Number.isInteger(k) || k < 1) throw Error("Masukkan nomor baris positif.");
+      const data = (await sourceSheet.load(i)).slice(k - 1);
+      if (data.length < 2 || data.length > 1001)
+        throw Error("Pilih tabel dengan 2–1.000 baris pengukuran.");
+      importData = { data, name: "Excel · " + sourceSheet.sheets[i].label };
+      mapDialog(data[0].every((x) => !isFinite(num(x))));
+    } catch (e) {
+      Q("#tf-import-err").textContent = e.message;
+    }
+  }
+  function parse(s, name) {
+    try {
+      if (s.length > 600000) throw Error("Batas ukuran teks 600 KB.");
+      importData = { data: splitCSV(s), name };
+      mapDialog(importData.data[0].filter((x) => isFinite(num(x))).length === 0);
+    } catch (e) {
+      const el = Q("#tf-import-err");
+      if (el) el.textContent = e.message;
+      else toast(e.message);
+    }
+  }
+  function mapped() {
+    const m = mods[P.k],
+      idx = A("[data-map]").map((x) => +x.value),
+      err = Q("#tf-map-err");
+    if (new Set(idx).size !== idx.length) {
+      err.textContent = "Pilih kolom yang berbeda untuk setiap variabel.";
+      return;
+    }
+    const rows = importData.data.slice(Q("#tf-hdr").checked ? 1 : 0).map((a) =>
+      idx.map((col, j) => {
+        let x = a[col] ?? "",
+          u = Q("#tf-unit-" + j)?.value,
+          base = m.units[j][0];
+        if (!u || !isFinite(num(x))) return x;
+        let mul =
+          u === base
+            ? 1
+            : {
+                µm: 0.001,
+                mm: 1000,
+                g: base === "mg" ? 1000 : 0.001,
+                kg: 1000,
+                mg: 0.001,
+                menit: 1 / 60,
+                N: 0.001,
+              }[u];
+        return +(num(x) * mul).toPrecision(13);
+      }),
+    );
+    if (
+      rows.length < 2 ||
+      rows.length > 1000 ||
+      (P.k === "grade" &&
+        (rows.length !== 2 || !/^umpan$/i.test(rows[0][0]) || !/^konsentrat$/i.test(rows[1][0])))
+    ) {
+      err.textContent =
+        P.k === "grade"
+          ? "Perlu dua baris berurutan berlabel Umpan dan Konsentrat."
+          : "Gunakan 2–1.000 baris.";
+      return;
+    }
+    if (P.k === "sieve") {
+      if (!/^pan$/i.test(rows.at(-1)[0]) && num(rows.at(-1)[0]) !== 0) {
+        err.textContent = "Kolom bukaan harus diakhiri Pan atau 0.";
+        return;
+      }
+      rows.at(-1)[0] = "Pan";
+    }
+    P.rows = rows;
+    P.source = importData.name;
+    sourceSheet = null;
+    importData = null;
+    P.why = "";
+    P.note = "";
+    save();
+    dlg.close();
+    render();
+    toast("Data diimpor. Periksa satuan dan nilai.");
+  }
+  function download(blob, filename) {
+    const url = URL.createObjectURL(blob),
+      link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    root.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  function csv(data, filename) {
+    const body = data
+      .map((row) =>
+        row
+          .map((v) =>
+            typeof v === "number"
+              ? String(+v.toPrecision(12)).replace(".", ",")
+              : '"' + String(v).replaceAll('"', '""') + '"',
+          )
+          .join(";"),
+      )
+      .join(nl);
+    download(
+      new Blob([String.fromCharCode(65279), body], { type: "text/csv;charset=utf-8" }),
+      filename + ".csv",
+    );
+  }
+  function png() {
+    const q = P.step === 4 || (P.step === 5 && P.comparison) ? refP() : null;
+    const ar = graph(P, q, true).replace("<svg ", '<svg width="1920" height="888" ');
+    const url = URL.createObjectURL(new Blob([ar], { type: "image/svg+xml" })),
+      im = new Image(),
+      canvas = document.createElement("canvas");
+    canvas.width = 1920;
+    canvas.height = 1220;
+    const ctx = canvas.getContext("2d");
+    im.onload = () => {
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, 1920, 1220);
+      ctx.fillStyle = "#222733";
+      ctx.font = "bold 48px system-ui";
+      ctx.fillText(mods[P.k].title, 80, 82);
+      ctx.drawImage(im, 55, 122, 1810, 836);
+      ctx.font = "37px system-ui";
+      [P, q].forEach((v, i) => {
+        if (!v) return;
+        ctx.fillStyle = i ? "#3176b9" : "#eb5a14";
+        ctx.fillRect(87, 1022 + i * 68, 54, 9);
+        ctx.fillStyle = "#222733";
+        ctx.fillText(v.code + " · " + v.name, 164, 1039 + i * 68, 1660);
+      });
+      URL.revokeObjectURL(url);
+      canvas.toBlob((blob) => {
+        if (blob) download(blob, P.k + "-grafik.png");
+        else toast("Gagal menyiapkan grafik.");
+      });
+    };
+    im.onerror = () => toast("Browser tidak dapat mengekspor grafik.");
+    im.src = url;
+  }
+
+  function clearRows() {
+    return P.k === "grade"
+      ? [
+          ["Umpan", "", ""],
+          ["Konsentrat", "", ""],
+        ]
+      : P.k === "sieve"
+        ? [
+            ["", ""],
+            ["", ""],
+            ["", ""],
+            ["Pan", ""],
+          ]
+        : [
+            ["", ""],
+            ["", ""],
+            ["", ""],
+          ];
+  }
+  function confirmBox(title, txt, a, ct = "Lanjutkan") {
+    popup(
+      title,
+      `<div class="stack"><p>${txt}</p><div class="row push">${btn("dismiss", "Batal")}${btn(a, ct, "", "btn accent")}</div></div>`,
+    );
+  }
+  function actions(act) {
+    const [a, b] = act.split(":");
+    if (
+      ["home", "projects", "library", "start", "open", "quick"].includes(a) &&
+      view === "work" &&
+      P
+    ) {
+      if (paramsOk(P) && (!P.draft || P.source !== "Data contoh" || P.name !== mods[P.k].base))
+        save();
+      else if (!paramsOk(P) && !dlg.open) {
+        confirmBox(
+          "Tinggalkan proyek?",
+          "Isian yang belum valid akan hilang.",
+          "leave:" + a + "~" + (b || ""),
+          "Tinggalkan",
+        );
+        return;
+      }
+    }
+    switch (a) {
+      case "leave":
+        P = null;
+        actions(b.replace("~", ":"));
+        break;
+      case "dismiss":
+        dlg.close();
+        break;
+      case "home":
+      case "projects":
+      case "library":
+        navigate(a);
+        break;
+      case "new":
+        popup(
+          "Pilih modul praktikum",
+          `<div class="stack">${Object.keys(mods)
+            .map(
+              (k) =>
+                `<button class="proj" data-act="start:${k}">${art(k)}<span><b>${mods[k].name}</b><small>${mods[k].desc}</small></span>${ic("right")}</button>`,
+            )
+            .join("")}</div>`,
+        );
+        break;
+      case "start":
+        start(b);
+        break;
+      case "select":
+        selected = b;
+        render();
+        Q('[data-act="select:' + b + '"]').focus({ preventScroll: true });
+        break;
+      case "own":
+        start(b);
+        actions("replace:empty");
+        break;
+      case "quick":
+        start(selected, true);
+        break;
+      case "open":
+        openP(b);
+        break;
+      case "save":
+        if (!paramsOk(P)) {
+          go(0);
+          break;
+        }
+        save();
+        toast(canSave ? "Proyek disimpan di browser ini." : "Proyek disimpan untuk sesi ini.");
+        break;
+      case "more": {
+        const p = db.projects.find((x) => x.id === b);
+        popup(
+          esc(p.name),
+          `<div class="stack">${btn("open:" + b, "Buka proyek", "folder")}${btn("dup:" + b, "Duplikat proyek", "copy")}${btn("delete:" + b, "Hapus dari perangkat", "bin", "btn bad")}</div>`,
+        );
+        break;
+      }
+      case "dup": {
+        const p = clone(db.projects.find((x) => x.id === b));
+        p.id = id();
+        p.name = p.name + " (salinan)";
+        p.step = 0;
+        db.projects.unshift(p);
+        store();
+        openP(p.id);
+        break;
+      }
+      case "delete":
+        confirmBox(
+          "Hapus proyek?",
+          "Proyek ini akan dihapus dari daftar di perangkat ini.",
+          "erase:" + b,
+          "Hapus",
+        );
+        break;
+      case "erase":
+        db.projects = db.projects.filter((x) => x.id !== b);
+        store();
+        dlg.close();
+        render();
+        toast("Proyek dihapus.");
+        break;
+      case "help":
+        popup(
+          "Panduan praktikum",
+          `<div class="stack">${steps.map((x, i) => `<div class="tick"><span class="mono">0${i + 1}</span><div><b>${x}</b><p>${["Pilih modul dan isi data sampel. Gunakan data contoh jika baru mencoba.", "Edit tabel, unggah Excel atau CSV, atau tempel data langsung.", "Periksa kesalahan. Catat selisih massa sebelum melanjutkan.", "Pilih kartu parameter untuk melihat rumus dan hasilnya.", "Bandingkan dengan contoh atau proyek lain dari modul yang sama.", "Pilih isi laporan. Cetak sebagai PDF atau unduh CSV dan PNG."][i]}</p></div></div>`).join("")}${btn("dismiss", "Mengerti", "", "btn accent")}</div>`,
+        );
+        break;
+      case "step":
+        go(+b);
+        break;
+      case "example":
+      case "empty":
+      case "restore":
+      case "clear": {
+        const ex = a === "example" || a === "restore";
+        if (
+          (a === "example" && P.source === "Data contoh") ||
+          (a === "empty" && !P.source.startsWith("Data contoh"))
+        )
+          break;
+        if (a === "empty" && P.source === "Data contoh") {
+          actions("replace:empty");
+          break;
+        }
+        confirmBox(
+          ex ? "Gunakan data contoh?" : "Kosongkan tabel?",
+          ex
+            ? "Tabel dan parameter akan diganti dengan data simulasi modul ini."
+            : "Semua pengukuran pada tabel kerja ini akan dikosongkan.",
+          ex ? "replace:example" : "replace:empty",
+          ex ? "Muat contoh" : "Kosongkan",
+        );
+        break;
+      }
+      case "replace": {
+        if (dlg.open) dlg.close();
+        P.why = "";
+        P.note = "";
+        let orig = make(P.k);
+        if (b === "example") {
+          P.source = "Data contoh";
+          P.rows = orig.rows;
+          P.params = orig.params;
+          if (P.name === mods[P.k].name + " · " + P.code) P.name = orig.name;
+        } else {
+          P.source = "Manual";
+          P.rows = clearRows();
+          if (P.name === orig.name) P.name = mods[P.k].name + " · " + P.code;
+        }
+        render();
+        break;
+      }
+      case "add":
+        if (P.rows.length >= 1000) {
+          toast("Batas tabel 1.000 baris.");
+          break;
+        }
+        P.rows.splice(P.rows.length - (P.k === "sieve" ? 1 : 0), 0, ["", ""]);
+        edited();
+        render();
+        Q('[data-cell="' + (P.rows.length - (P.k === "sieve" ? 2 : 1)) + ',0"]').focus();
+        break;
+      case "remove":
+        P.rows.splice(+b, 1);
+        edited();
+        render();
+        break;
+      case "upload":
+      case "paste":
+        popup(
+          a === "paste" ? "Tempel data dari spreadsheet" : "Unggah data",
+          `<div class="stack"><p>${mods[P.k].cols.join(" · ")}</p>${a === "paste" ? `<label class="field">Salin tabel beserta judul kolom jika ada<textarea id="tf-paste" rows="7" placeholder="Tempel data di sini…"></textarea></label>` : '<label class="field">Berkas Excel (.xlsx), CSV atau TSV<input id="tf-file" type="file" accept=".xlsx,.csv,.tsv,.txt"></label>'}<p class="small">Untuk berkas teks, gunakan tab, titik koma atau koma sebagai pemisah kolom. Untuk desimal koma, gunakan tab atau titik koma. Tulis angka tanpa pemisah ribuan.</p><div class="small bad" id="tf-import-err" role="alert"></div>${a === "paste" ? btn("read", "Petakan kolom", "", "btn accent", "next") : btn("template:" + P.k, "Unduh templat CSV", "download")}</div>`,
+        );
+        break;
+      case "read":
+        parse(Q("#tf-paste").value, "Tempel tabel");
+        break;
+      case "readBook":
+        chooseSheet();
+        break;
+      case "mapped":
+        mapped();
+        break;
+      case "template":
+        csv([mods[b].cols, ...mods[b].rows], b + "-contoh");
+        break;
+      case "metric":
+        P.metric = +b;
+        render();
+        break;
+      case "log":
+      case "linear":
+        P.log = a === "log";
+        render();
+        break;
+      case "png":
+        png();
+        break;
+      case "csv": {
+        let d = calc(P);
+        csv([d.head, ...d.rows], P.k + "-hasil");
+        break;
+      }
+      case "pdf":
+        save();
+        printReport();
+        break;
+      case "finish":
+        save();
+        popup(
+          "Praktikum selesai",
+          `<div class="end"><div class="checkmark">${ic("ok", 32)}</div><h2>${esc(P.name)}</h2><p>${canSave ? "Proyek disimpan di browser ini." : "Proyek tersimpan untuk sesi ini."} Buka kembali melalui Proyek saya.</p><div class="row">${btn("dismiss", "Lihat laporan")}${btn("home", "Ke beranda", "", "btn accent", "next")}</div></div>`,
+        );
+        break;
+    }
+  }
+  function edited() {
+    if (!P.source.endsWith(" · diedit")) P.source += " · diedit";
+    P.why = "";
+  }
+  function filterProjects() {
+    const q = Q("#tf-search").value.toLowerCase(),
+      k = Q("#tf-filter").value;
+    Q("#tf-list").innerHTML = projectList(
+      db.projects.filter(
+        (x) => (!k || x.k === k) && (x.name + " " + x.code).toLowerCase().includes(q),
+      ),
+    );
+  }
+  const controller = new AbortController();
+  function listen(type, handler) {
+    root.addEventListener(type, handler, { signal: controller.signal });
+  }
+  listen("click", (e) => {
+    let el = e.target.closest("[data-act]");
+    if (el && !el.disabled && root.contains(el)) {
+      actions(el.dataset.act);
+      if (
+        view === "work" &&
+        P &&
+        paramsOk(P) &&
+        ["add", "remove", "replace", "metric", "log", "linear"].includes(
+          el.dataset.act.split(":")[0],
+        )
+      )
+        save();
+    }
+  });
+  listen("input", (e) => {
+    let f = e.target,
+      k = f.dataset.k;
+    if (f.id === "tf-search") {
+      filterProjects();
+      return;
+    }
+    if (!P) return;
+    if (f.dataset.cell) {
+      let [i, j] = f.dataset.cell.split(",");
+      P.rows[i][j] = f.value;
+      edited();
+      Q("#tf-source").textContent = P.source;
+      Q("#tf-data-info").innerHTML = dataInfo();
+      let n = num(f.value);
+      f.setAttribute("aria-invalid", !isFinite(n) || n < 0 || n > 1e10);
+    }
+    if (k) {
+      if (k.startsWith("param")) {
+        P.params[+k.slice(5)] = f.value;
+        P.why = "";
+      } else P[k] = f.type === "checkbox" ? f.checked : f.value;
+      if (k === "name") Q(".toolbar h1").textContent = P.name || "Proyek baru";
+      if (k === "code") Q(".toolbar .tag").textContent = mods[P.k].name + " · " + P.code;
+      if (k === "why") Q("#tf-err").textContent = "";
+      if (P.step === 5) Q("#tf-paper").innerHTML = reportSheet();
+    }
+  });
+  listen("change", async (e) => {
+    const f = e.target;
+    if (f.id === "tf-filter") filterProjects();
+    if (f.id === "tf-hdr") mapDialog(f.checked);
+    if (f.id === "tf-file" && f.files[0]) {
+      let file = f.files[0];
+      if (file.name.toLowerCase().endsWith(".xlsx")) {
+        try {
+          if (file.size > 2500000) throw Error("Batas Excel 2,5 MB.");
+          await openBook(file);
+        } catch (e) {
+          Q("#tf-import-err").textContent = "Periksa XLSX atau gunakan CSV. " + e.message;
+        }
+        return;
+      }
+      if (file.size > 600000) {
+        Q("#tf-import-err").textContent = "Pilih berkas lebih kecil dari 600 KB.";
+        return;
+      }
+      try {
+        parse(await file.text(), "CSV · " + file.name.slice(0, 50));
+      } catch {
+        Q("#tf-import-err").textContent = "Berkas tidak dapat dibaca.";
+      }
+    }
+    if (f.id === "tf-ref") {
+      if (f.value === "snapshot") return;
+      if (f.value === "example") delete P.snapshot;
+      else {
+        const p = clone(db.projects.find((x) => x.id === f.value));
+        delete p.snapshot;
+        P.snapshot = p;
+      }
+      render();
+    }
+    if (view === "work" && P && paramsOk(P) && (f.dataset.k || f.dataset.cell || f.id === "tf-ref"))
+      save();
+  });
+
+  // Print only the report, outside Streamlit's scrolling app shell.
+  function printReport() {
+    const frame = document.createElement("iframe");
+    frame.title = "Cetak laporan";
+    frame.style.cssText = "position:absolute;left:-10000px;top:0;width:800px;height:1px;border:0";
+    root.append(frame);
+    const doc = frame.contentDocument;
+    doc.title = P.name;
+    const style = doc.createElement("style");
+    style.textContent = Array.from(
+      parentElement.querySelectorAll("style"),
+      (s) => s.textContent,
+    ).join(nl);
+    doc.head.append(style);
+    const sheet = doc.createElement("div");
+    sheet.id = "lab-tf";
+    sheet.innerHTML = reportSheet(true);
+    doc.body.append(sheet);
+    frame.contentWindow.addEventListener("afterprint", () => setTimeout(() => frame.remove(), 0), {
+      once: true,
+    });
+    frame.contentWindow.print();
+  }
+  let small = root.clientWidth < 580;
+  const observer = new ResizeObserver(() => {
+    const narrow = root.clientWidth < 580;
+    if (small !== narrow) {
+      small = narrow;
+      if (view === "work" && [3, 4, 5].includes(P.step)) render();
+    }
+  });
+  observer.observe(root);
+  render();
+  function dispose() {
+    observer.disconnect();
+    controller.abort();
+    clearTimeout(noticeTimer);
+  }
+  root.labWorkspace = {
+    account: data.account,
+    dispose,
+    state: () => ({ view, project: P, selected, projects: db.projects, canSave }),
+  };
+  return dispose;
+}

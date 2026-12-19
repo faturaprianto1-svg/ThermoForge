@@ -1,0 +1,438 @@
+// Calculations use the original readings, never rounded display values.
+const dateStr = () => {
+  const x = new Date();
+  return [
+    x.getFullYear(),
+    String(x.getMonth() + 1).padStart(2, "0"),
+    String(x.getDate()).padStart(2, "0"),
+  ].join("-");
+};
+const fmt = (v, d = 2) =>
+  !Number.isFinite(v)
+    ? "—"
+    : v !== 0 && Math.abs(v) < 10 ** -d
+      ? v.toExponential(2).replace(".", ",")
+      : v.toLocaleString("id-ID", { maximumFractionDigits: d });
+function num(x) {
+  const raw = String(x ?? "")
+    .trim()
+    .replace(",", ".");
+  return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw) ? Number(raw) : NaN;
+}
+const clone = (value) => structuredClone(value);
+const mods = {
+  sieve: {
+    name: "Pengayakan",
+    title: "Analisis pengayakan",
+    cat: "Pengolahan mineral",
+    desc: "Distribusi ukuran partikel, fraksi tertahan dan D10, D50, D80.",
+    course: "Pengolahan Mineral",
+    cols: ["Bukaan (µm)", "Massa tertahan (g)"],
+    units: [
+      ["µm", "mm"],
+      ["g", "kg", "mg"],
+    ],
+    params: [["Massa awal (g)", 500]],
+    base: "Bijih tembaga · 5 menit",
+    other: "Bijih tembaga · 10 menit",
+    rows: [
+      [2000, 25],
+      [1000, 50],
+      [500, 100],
+      [250, 150],
+      [125, 115],
+      [63, 40],
+      ["Pan", 20],
+    ],
+    ref: [
+      [2000, 10],
+      [1000, 30],
+      [500, 86],
+      [250, 132],
+      [125, 137],
+      [63, 69],
+      ["Pan", 36],
+    ],
+    metrics: [
+      ["D10", "µm"],
+      ["D50", "µm"],
+      ["D80", "µm"],
+    ],
+    axis: ["Bukaan ayakan (µm)", "Lolos kumulatif (%)"],
+    tip: "Susun bukaan dari terbesar ke terkecil. Gunakan Pan di baris terakhir untuk material yang lolos ayakan terbawah.",
+    ask: "Bagaimana waktu penggerusan memengaruhi ukuran partikel?",
+  },
+  grade: {
+    name: "Neraca logam",
+    title: "Neraca logam",
+    cat: "Pengolahan mineral",
+    desc: "Hitung recovery, yield dan kadar logam pada tailing.",
+    course: "Pengolahan Mineral",
+    cols: ["Produk", "Massa (kg)", "Kadar (%)"],
+    units: [[], ["kg", "g"], ["%"]],
+    params: [],
+    base: "Flotasi tembaga · A",
+    other: "Flotasi tembaga · B",
+    rows: [
+      ["Umpan", 100, 2.5],
+      ["Konsentrat", 12, 17],
+    ],
+    ref: [
+      ["Umpan", 100, 2.5],
+      ["Konsentrat", 10, 19],
+    ],
+    metrics: [
+      ["Recovery", "%"],
+      ["Yield", "%"],
+      ["Kadar tailing", "%"],
+    ],
+    axis: ["Aliran", "Massa logam (kg)"],
+    tip: "Masukkan massa kering dan kadar unsur yang sama untuk dua aliran. Tailing dihitung dari selisih neraca.",
+    ask: "Apa pengaruh perubahan kadar konsentrat terhadap recovery ketika massa umpan tetap?",
+  },
+  corrosion: {
+    name: "Laju korosi",
+    title: "Laju korosi",
+    cat: "Korosi",
+    desc: "Estimasi laju korosi seragam dengan metode kehilangan massa.",
+    course: "Korosi dan Proteksi",
+    cols: ["Waktu (jam)", "Kehilangan massa (mg)"],
+    units: [
+      ["jam", "menit"],
+      ["mg", "g"],
+    ],
+    params: [
+      ["Luas terpapar (cm²)", 20],
+      ["Densitas (g/cm³)", 7.85],
+    ],
+    base: "Baja karbon · NaCl 3,5%",
+    other: "Baja karbon · inhibitor",
+    rows: [
+      [24, 12],
+      [48, 28],
+      [72, 48],
+      [96, 68],
+      [120, 93],
+    ],
+    ref: [
+      [24, 7],
+      [48, 13],
+      [72, 19],
+      [96, 26],
+      [120, 34],
+    ],
+    metrics: [
+      ["Laju akhir", "mm/tahun"],
+      ["Massa hilang", "mg"],
+      ["Durasi", "jam"],
+    ],
+    axis: ["Waktu (jam)", "Laju korosi (mm/tahun)"],
+    tip: "Gunakan kehilangan massa kumulatif setelah pembersihan. Masukkan waktu paparan positif dari yang paling singkat.",
+    ask: "Apakah perubahan laju rata-rata dapat dijelaskan oleh kondisi permukaan spesimen?",
+  },
+  tensile: {
+    name: "Uji tarik",
+    title: "Uji tarik",
+    cat: "Mekanika material",
+    desc: "Kurva tegangan–regangan teknik dan kekuatan tarik maksimum.",
+    course: "Metalurgi Mekanik",
+    cols: ["Pertambahan panjang (mm)", "Beban (kN)"],
+    units: [
+      ["mm", "µm"],
+      ["kN", "N"],
+    ],
+    params: [
+      ["Panjang ukur awal (mm)", 50],
+      ["Luas awal (mm²)", 40],
+    ],
+    base: "Baja AISI 1045 · A",
+    other: "Baja AISI 1045 · B",
+    rows: [
+      [0, 0],
+      [0.04, 6.4],
+      [0.08, 12.8],
+      [0.12, 15.2],
+      [0.55, 15.5],
+      [1.5, 17.4],
+      [3, 19.5],
+      [5, 21.4],
+      [7, 22.8],
+      [8, 22.6],
+      [9, 21.9],
+      [10, 20.5],
+      [11, 18.2],
+    ],
+    ref: [
+      [0, 0],
+      [0.04, 6],
+      [0.08, 12],
+      [0.12, 13],
+      [0.55, 13.3],
+      [1.5, 15],
+      [3, 17],
+      [5, 19.4],
+      [7, 21.1],
+      [8, 21.6],
+      [9, 21],
+      [10, 19.5],
+      [11, 17.5],
+    ],
+    metrics: [
+      ["UTS", "MPa"],
+      ["Beban puncak", "kN"],
+      ["Regangan saat UTS", "%"],
+    ],
+    axis: ["Regangan teknik (%)", "Tegangan teknik (MPa)"],
+    tip: "Gunakan pertambahan panjang pada panjang ukur awal. Urutkan data sesuai pembebanan sampai beban turun setelah puncak.",
+    ask: "Di titik mana beban maksimum tercapai dan bagaimana kurva berubah setelahnya?",
+  },
+};
+
+const steps = ["Proyek", "Data", "Validasi", "Analisis", "Bandingkan", "Laporan"];
+const id = () =>
+  Array.from(crypto.getRandomValues(new Uint32Array(4)), (x) =>
+    x.toString(16).padStart(8, "0"),
+  ).join("");
+function make(k, ref = false) {
+  const m = mods[k];
+  return {
+    id: id(),
+    k,
+    name: ref ? m.other : m.base,
+    code: ref ? "B-02" : "A-01",
+    date: dateStr(),
+    course: m.course,
+    params: m.params.map((p) => p[1]),
+    rows: clone(ref ? m.ref : m.rows),
+    step: 0,
+    metric: k === "sieve" ? 2 : 0,
+    source: "Data contoh",
+    note: "",
+    why: "",
+    log: true,
+    chart: true,
+    table: true,
+    comparison: false,
+    method: true,
+    draft: true,
+  };
+}
+function paramsOk(p) {
+  return (
+    p.name.trim() &&
+    p.date &&
+    p.code.trim() &&
+    p.params.every((x) => num(x) >= 1e-9 && num(x) <= 1e10)
+  );
+}
+function check(p) {
+  const m = mods[p.k],
+    s = p.k === "sieve",
+    g = p.k === "grade",
+    t = p.k === "tensile";
+  const r = p.rows.map((a) => a.map(num)),
+    n = r.length,
+    c = [],
+    good = (x) => isFinite(x) && x >= 0 && x <= 1e10;
+  const test = (ok, title, desc, err) => c.push({ ok, title, txt: ok ? desc : err });
+  test(
+    n >= 2 && n <= 1000 && (!g || n === 2),
+    "Struktur tabel",
+    n + " baris pengukuran.",
+    "Gunakan 2–1.000 baris data.",
+  );
+  const invalid = [];
+  r.forEach((a, i) => {
+    if (
+      a.length !== m.cols.length ||
+      a.some((x, j) => !(j === 0 && (g || (s && i === n - 1))) && !good(x))
+    )
+      invalid.push(i + 1);
+  });
+  test(
+    !invalid.length,
+    "Nilai numerik",
+    "Tidak ada angka negatif atau sel kosong.",
+    "Periksa baris " + invalid.slice(0, 10).join(", ") + ". Gunakan angka 0–10¹⁰.",
+  );
+  let total = r.reduce((sum, x) => sum + x[1], 0),
+    diff = 0;
+  if (s) {
+    test(
+      r.slice(0, -1).every((x, i) => x[0] > 0 && (!i || x[0] < r[i - 1][0])) &&
+        String(p.rows[n - 1]?.[0]).toLowerCase() === "pan",
+      "Urutan ayakan",
+      "Bukaan menurun dan diakhiri pan.",
+      "Urutkan bukaan positif dari besar ke kecil, tanpa duplikat. Akhiri dengan Pan.",
+    );
+    test(
+      total > 0,
+      "Massa terkumpul",
+      fmt(total, 4) + " g tertimbang.",
+      "Total massa tertahan harus positif.",
+    );
+    diff = total - num(p.params[0]);
+    if (isFinite(diff))
+      c.push({
+        ok: true,
+        warn: Math.abs(diff) > 1e-7,
+        title: "Neraca massa",
+        txt:
+          Math.abs(diff) > 1e-7
+            ? `Selisih ${diff > 0 ? "+" : "−"}${fmt(Math.abs(diff), 6)} g (${fmt((100 * Math.abs(diff)) / num(p.params[0]), 4)}%). Periksa penimbangan dan pencatatan.`
+            : "Massa awal dan massa terkumpul sama.",
+      });
+  } else if (g) {
+    const [[, a, b] = [], [, x, y] = []] = r;
+    test(
+      a > x && x > 0 && b > 0 && b <= 100 && y <= 100,
+      "Umpan dan konsentrat",
+      "Massa dan kadar berada dalam rentang.",
+      "Massa konsentrat harus positif dan lebih kecil dari massa umpan. Kadar 0–100% dengan kadar umpan positif.",
+    );
+    test(
+      a * b >= x * y && a * b - x * y <= (a - x) * 100,
+      "Konservasi logam",
+      "Kadar tailing berada dalam 0–100%.",
+      "Neraca menghasilkan kadar tailing di luar 0–100%.",
+    );
+  } else {
+    test(
+      r.every(([x], i) => (i ? x > r[i - 1][0] : t ? x >= 0 : x > 0)),
+      t ? "Pertambahan panjang" : "Waktu paparan",
+      "Data terurut naik tanpa duplikasi.",
+      t ? "Urutkan pertambahan panjang dari kecil ke besar." : "Waktu harus positif dan meningkat.",
+    );
+    if (t)
+      test(
+        r.some((x) => x[1] > 0),
+        "Beban uji",
+        "Ada beban positif.",
+        "Sertakan setidaknya satu beban positif.",
+      );
+    else
+      test(
+        r.every((v, i) => !i || v[1] >= r[i - 1][1]),
+        "Kehilangan kumulatif",
+        "Massa yang hilang tidak menurun.",
+        "Periksa penurunan kehilangan massa kumulatif.",
+      );
+  }
+  return { list: c, ok: c.every((x) => x.ok), warn: c.some((x) => x.warn), total, diff, r };
+}
+function calc(p) {
+  const c = check(p);
+  if (!c.ok || !paramsOk(p)) throw new RangeError("Data belum valid");
+  const r = c.r,
+    [a, b] = p.params.map(num),
+    end = r.at(-1);
+  let pts = [],
+    vals = [],
+    traces = [],
+    head = [],
+    rows = [],
+    method = "",
+    insight = "";
+  if (p.k === "sieve") {
+    let cum = 0;
+    head = ["Bukaan (µm)", "Massa (g)", "Tertahan (%)", "Lolos (%)"];
+    rows = r.map(([x, y], i) => {
+      cum += y;
+      let pass = Math.max(0, ((c.total - cum) * 100) / c.total);
+      if (i < r.length - 1) pts.push([x, pass]);
+      return [
+        i === r.length - 1 ? "Pan" : x,
+        y,
+        (100 * y) / c.total,
+        i === r.length - 1 ? "—" : pass,
+      ];
+    });
+    pts.reverse();
+    [10, 50, 80].forEach((k) => {
+      let exact = pts.filter((v) => Math.abs(v[1] - k) < 1e-8),
+        j = pts.findIndex((v) => v[1] > k),
+        value = null,
+        trace = "";
+      if (exact.length === 1) {
+        value = exact[0][0];
+        trace = `Lolos ${k}% tepat pada bukaan ${fmt(value)} µm.`;
+      } else if (exact.length > 1)
+        trace = `Lolos ${k}% pada beberapa bukaan, dari ${fmt(exact[0][0])} hingga ${fmt(exact.at(-1)[0])} µm. Tidak ada satu nilai unik.`;
+      else if (j > 0) {
+        let [x0, y0] = pts[j - 1],
+          [x1, y1] = pts[j];
+        value = x0 * (x1 / x0) ** ((k - y0) / (y1 - y0));
+        trace = `${fmt(x0)} µm → ${fmt(y0, 4)}%<br>${fmt(x1)} µm → ${fmt(y1, 4)}%<br><br>D${k} = ${fmt(x0)} × (${fmt(x1)} / ${fmt(x0)})<sup>(${k} − ${fmt(y0, 4)}) / (${fmt(y1, 4)} − ${fmt(y0, 4)})</sup>`;
+      } else
+        trace = `Lolos ${k}% berada di luar rentang terukur. Tambahkan ayakan yang sesuai untuk mendapatkan D${k}.`;
+      vals.push(value);
+      traces.push(trace);
+    });
+    method =
+      "Interpolasi semi-log pada bukaan ayakan. Persen lolos = 100 × (1 − massa tertahan kumulatif / " +
+      fmt(c.total, 5) +
+      " g). Pan tidak diplot.";
+    insight = (v) =>
+      vals[v] === null
+        ? "Data belum menghasilkan persentil tunggal."
+        : `Sekitar ${[10, 50, 80][v]}% massa terkumpul lolos pada bukaan ${fmt(vals[v])} µm.`;
+  } else if (p.k === "grade") {
+    const [[, F, f], [, C, k]] = r,
+      T = F - C,
+      t = (F * f - C * k) / T;
+    vals = [(100 * C * k) / (F * f), (100 * C) / F, t];
+    head = ["Produk", "Massa (kg)", "Kadar (%)", "Logam (kg)"];
+    rows = [
+      ["Umpan", F, f, (F * f) / 100],
+      ["Konsentrat", C, k, (C * k) / 100],
+      ["Tailing", T, t, (T * t) / 100],
+    ];
+    pts = rows.map((r, i) => [i, r[3]]);
+    traces = [
+      `100 × (${fmt(C)} × ${fmt(k)}) / (${fmt(F)} × ${fmt(f)})`,
+      `100 × ${fmt(C)} / ${fmt(F)}`,
+      `(${fmt(F)} × ${fmt(f)} − ${fmt(C)} × ${fmt(k)}) / ${fmt(T)}`,
+    ];
+    method =
+      "Neraca dua produk dengan basis massa kering, tanpa kehilangan logam. Recovery = 100 × Cc / Ff dan yield = 100 × C / F.";
+    insight = (v) =>
+      [
+        "Persentase logam umpan yang masuk ke konsentrat.",
+        "Persentase massa umpan yang menjadi konsentrat.",
+        "Kadar logam tersisa dalam tailing menurut neraca.",
+      ][v];
+  } else if (p.k === "corrosion") {
+    head = ["Waktu (jam)", "Massa hilang (mg)", "Laju (mm/tahun)"];
+    rows = r.map(([h, w]) => [h, w, (87.6 * w) / (a * b * h)]);
+    pts = rows.map((r) => [r[0], r[2]]);
+    vals = [pts.at(-1)[1], end[1], end[0]];
+    traces = [
+      `87,6 × ${fmt(end[1])} / (${fmt(b)} × ${fmt(a)} × ${fmt(end[0])})`,
+      "Kehilangan massa pada titik waktu terakhir.",
+      "Waktu paparan terakhir.",
+    ];
+    method =
+      "Korosi seragam rata-rata = 87,6 × kehilangan massa (mg) / [densitas (g/cm³) × luas (cm²) × waktu (jam)].";
+    insight = () =>
+      `Laju rata-rata selama ${fmt(end[0])} jam adalah ${fmt(vals[0], 4)} mm/tahun. Nilai ini tidak menunjukkan kedalaman sumuran maksimum.`;
+  } else {
+    head = ["ΔL (mm)", "Beban (kN)", "Regangan (%)", "Tegangan (MPa)"];
+    rows = r.map(([x, y]) => [x, y, (x * 100) / a, (y * 1000) / b]);
+    pts = rows.map((r) => [r[2], r[3]]);
+    const peak = rows.reduce((x, y) => (x[3] >= y[3] ? x : y));
+    vals = [peak[3], peak[1], peak[2]];
+    traces = [
+      `${fmt(peak[1])} × 1.000 / ${fmt(b)}`,
+      "Beban tertinggi dari semua titik terukur.",
+      `100 × ${fmt(peak[0], 5)} / ${fmt(a)}`,
+    ];
+    method =
+      "Tegangan teknik = beban (N) / luas awal (mm²). Regangan teknik = 100 × ΔL / panjang ukur awal. UTS diambil dari puncak kurva terukur.";
+    insight = () =>
+      `Tegangan maksimum terukur pada regangan ${fmt(peak[2])}%. Regangan di puncak berbeda dari regangan putus.`;
+  }
+  return { pts, vals, traces, rows, head, method, insight, c };
+}
+const val = (k, x, i) => fmt(x, k === "corrosion" && i === 0 ? 4 : 2);
+
+export { make, mods, num, paramsOk, check, calc };

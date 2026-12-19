@@ -24,6 +24,24 @@ ThermoForge separates deterministic scientific computation (`thermoforge/`) from
    - **3D Studio & Explorer:** Interactive Three.js cutaway model (`12` selectable furnace zones/components, cross-section toggles, particle streams) plus the standalone `8`-stage conceptual Blast Furnace 3D explorer (`app/visualizations/blast_furnace_3d.py`).
    - **NIST-JANAF Reaction Workbench:** Evaluates standard reaction enthalpy, entropy, Gibbs energy, `log10(K)`, non-standard `dG = dG0 + RT ln(Q)`, and Fe-C-O Baur-Glaessner equilibrium curves inside verified single-phase temperature bounds (`16` NIST-JANAF SRD 13 species tables; missing species such as `CaSiO3(cr)` remain explicitly blocked rather than fabricated).
    - **Mass Balance, First-Law Heat Balance & 3-Mode Sankey Suite:** Solves closed elemental conservation (`Fe`, `Si`, `Ca`, `Al`, `C`, `O`, `N`, `H2O`) per `1,000 kg (1 tHM)` hot metal and `298.15 K` reference heat input/output accounting, coupled to three interactive Plotly Sankey modes (Creative & Playful, Professional Ledger, and Flexible Custom Builder with CSV export).
+7. **ThermoForge Lab** supports experimental data analysis for sieving, two-product metal balances, corrosion by mass loss and tensile testing.
+
+### Using ThermoForge Lab
+
+Sign in and choose **Open Lab** on Overview or **Calculation → ThermoForge Lab**. The deep link is `?page=calculation&module=thermoforge-lab`. The thermal cycle simulator remains under **Simulation Lab**.
+
+1. Choose a module. **Mulai contoh** loads a worked example. **Data sendiri** starts a blank measurement table. Confirm the sample code, date and specimen parameters.
+2. Type readings, paste a table or import CSV/TSV (600 KB) or a simple XLSX workbook (2.5 MB). Select the sheet and map columns and source units. Use up to 1,000 readings and 50 source columns. Spreadsheet formulas use cached values. For decimal commas, separate columns with tabs or semicolons.
+3. Review validation, then select a metric to inspect its calculation. Choose a saved sample from the same module or a labeled example for comparison. Saved comparisons retain a snapshot.
+4. Choose the report sections. Export the primary results as CSV, the chart as PNG or print the report to PDF.
+
+Measurements stay in the browser. Saved projects use local storage partitioned by signed-in account and browser origin. They do not sync across devices. Clearing site data removes them. Anyone with access to that browser profile can inspect local data. Export results before switching devices.
+
+**Measurement assumptions**
+
+Sieving uses recovered mass including the pan, with semi-log interpolation and no extrapolation. A mass discrepancy requires a written note. The balance assumes two dry products and conservation of metal. Corrosion estimates average uniform loss. Tensile results use original area and gauge length and report the measured peak. Verify procedures and results against your laboratory protocol.
+
+The component is in `app/studios/lab/`. Its interface follows [DESIGN.md](DESIGN.md). Run `node --test test/lab.test.mjs` with Node 20+ to exercise its calculations independently. No frontend build or Node installation is needed to run the app.
 
 ## Quick Start
 

@@ -3795,15 +3795,20 @@ def get_workstation_css(theme_mode: str = "dark", logo_uri: str | None = None) -
         font-weight: 600 !important;
     }}
 
+    /* Use the module picker when six calculation tabs no longer fit. */
+    @media (max-width: 1279px) {{
+        .stApp .st-key-tf_subnav_calc_desktop {{ display: none !important; }}
+    }}
+    @media (min-width: 1280px) {{
+        .stApp .st-key-tf_subnav_calc_mobile {{ display: none !important; }}
+    }}
     @media (min-width: 769px) {{
-        .stApp .st-key-tf_subnav_calc_mobile,
         .stApp .st-key-tf_subnav_sim3d_mobile {{
             display: none !important;
         }}
     }}
 
     @media (max-width: 768px) {{
-        .stApp .st-key-tf_subnav_calc_desktop,
         .stApp .st-key-tf_subnav_sim3d_desktop {{
             display: none !important;
         }}

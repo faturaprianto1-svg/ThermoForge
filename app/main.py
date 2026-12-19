@@ -124,6 +124,7 @@ CALCULATION_MODULES: tuple[str, ...] = (
     "Sensible Heat",
     "Simulation Lab",
     "Engineering Visualizer",
+    "ThermoForge Lab",
 )
 
 SIMULATION_3D_MODULES: tuple[str, ...] = (
@@ -145,6 +146,7 @@ _MODULE_SLUGS: dict[str, str] = {
     "Sensible Heat": "sensible-heat",
     "Simulation Lab": "simulation-lab",
     "Engineering Visualizer": "engineering-visualizer",
+    "ThermoForge Lab": "thermoforge-lab",
     "Blast Furnace Studio": "blast-furnace-studio",
     "Blast Furnace 3D": "blast-furnace-3d",
 }
@@ -170,6 +172,8 @@ _ROUTE_ALIAS_MAP: dict[str, tuple[str, str | None]] = {
     "engineering visualizer": ("Calculation", "Engineering Visualizer"),
     "engineering-visualizer": ("Calculation", "Engineering Visualizer"),
     "nav_visualizer": ("Calculation", "Engineering Visualizer"),
+    "thermoforge lab": ("Calculation", "ThermoForge Lab"),
+    "thermoforge-lab": ("Calculation", "ThermoForge Lab"),
     "3d simulation": ("3D Simulation", "Blast Furnace Studio"),
     "3d-simulation": ("3D Simulation", "Blast Furnace Studio"),
     "nav_simulation_3d": ("3D Simulation", "Blast Furnace Studio"),
@@ -909,6 +913,26 @@ if active_view == "Overview":
                 </div>
                 """
             )
+
+    with st.container(key="tf_ov_link_row_lab"):
+        render_html(
+            """
+            <div class="tf-ov-link-copy">
+                <div class="tf-ov-link-title">ThermoForge Lab</div>
+                <div class="tf-ov-link-desc">
+                    Analyze sieve, metal balance, corrosion and tensile measurements.
+                    Import a spreadsheet or try a sample dataset.
+                </div>
+            </div>
+            """
+        )
+        st.button(
+            "Open Lab →",
+            key="ov_open_lab_btn",
+            help="Open ThermoForge Lab",
+            on_click=navigate_to,
+            args=("Calculation", "ThermoForge Lab"),
+        )
 
     ov_links = [
         (
@@ -2270,6 +2294,11 @@ elif active_view == "Simulation Lab":
         except ValueError as exc:
             st.error(f"Invalid heat-transfer parameters: {exc}")
 
+
+elif active_view == "ThermoForge Lab":
+    from app.studios.lab import render_lab
+
+    render_lab(email=_auth_email, theme=active_theme)
 
 elif active_view == "Engineering Visualizer":
 

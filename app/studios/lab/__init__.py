@@ -1,0 +1,47 @@
+"""ThermoForge Lab. Only static component code and account context cross the wire."""
+
+from __future__ import annotations
+
+from base64 import b64encode
+from hashlib import sha256
+from pathlib import Path
+
+import streamlit as st
+
+_HERE = Path(__file__).parent
+_ASSETS = _HERE.parents[2] / "assets" / "visuals" / "lab"
+
+
+def _source(name: str) -> str:
+    return (_HERE / name).read_text(encoding="utf-8")
+
+
+def storage_namespace(email: str) -> str:
+    """Partition browser-local projects without putting the email in storage keys."""
+    return sha256(email.strip().casefold().encode()).hexdigest()
+
+
+# Streamlit loads one ES module. The calculation and import modules are also
+# independently executable under Node, without the DOM or a bundler.
+_images = {
+    name: b64encode((_ASSETS / f"{name}.webp").read_bytes()).decode("ascii")
+    for name in ("hero", "sieve", "grade", "corrosion", "tensile")
+}
+_workspace = st.components.v2.component(
+    "thermoforge_lab",
+    html=_source("lab.html"),
+    css=_source("lab.css"),
+    js="\n".join(_source(name) for name in ("analysis.mjs", "imports.mjs", "workspace.mjs")),
+)
+
+
+def render_lab(*, email: str, theme: str) -> None:
+    """Keep local measurements in the browser, scoped to the signed-in account."""
+    if not email.strip():
+        st.error("Sign in to access ThermoForge Lab.")
+        return
+    account = storage_namespace(email)
+    _workspace(
+        key=f"lab_{account}",
+        data={"account": account, "dark": theme == "dark", "images": _images},
+    )

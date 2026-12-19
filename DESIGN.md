@@ -1,0 +1,41 @@
+# Design System for ThermoForge Lab
+
+**Project** · ThermoForge / Calculation / ThermoForge Lab
+
+## 1. Visual theme and atmosphere
+
+Treat the screen as a laboratory notebook beside a set of instruments. The first choice is between four experiments. Selecting one changes its illustration, sample and calculated quantities together. The three numbers in the preview open the worked results. Keep sample data visibly marked **Data contoh** and reserve the project list for the signed-in student's work.
+
+Use the bilingual boundary already visible in the app. English workspace names and URL slugs stay stable. Inside Lab, Indonesian labels describe actions, with standard engineering symbols and units alongside them. Use the account and theme controls in the host.
+
+## 2. Color palette and roles
+
+| Role | Dark | Light |
+| --- | --- | --- |
+| Work surface | Furnace charcoal #151413 | Warm paper #F2ECE3 |
+| Data sheets | Warm graphite #1D1B18 | Ivory #FAF6F0 |
+| Recessed headings | Oxide brown #24211D | Sand #F1E9DE |
+| Primary text | Bone #EFEAE2 | Carbon #231F1B |
+| Secondary text | Limestone #BDB4A9 | Umber #685F55 |
+| Active module and next action | Polished copper #C99A70 | Aged copper #92623D |
+| Hairline separators | Dark bronze #39332D | Pale clay #D9CEBF |
+
+Use orange #EB5A14 for measured curves and a dashed blue line for comparison. Label both samples. Pair every warning with a symbol, a reason and an action. A mass discrepancy keeps its signed value and written explanation through to the report.
+
+## 3. Typography rules
+
+Set experiment and report headings in STIX Two Text at weight 600 with slightly tightened spacing (−0.4 px). Use Source Sans 3 for controls and 14 px body copy. Right-align numeric data with tabular figures and keep units in column headings. Reserve JetBrains Mono for short specimen identifiers and formula details. Display Indonesian decimal commas. Calculate with unrounded values.
+
+## 4. Component styling
+
+- **Module selector** · A slim copper edge and pressed state identify the active instrument. Render the actual laboratory object against a quiet 24 px engineering grid.
+- **Data and controls** · Use subtly rounded 9 px inputs and buttons. Give the next step a solid copper surface, secondary controls an outline, and destructive actions an explicit confirmation. Keep a visible keyboard focus ring.
+- **Results** · A thin outline links the chosen metric to its derivation. Show the formula, substituted observations and interpretation. Mark unmeasured or ambiguous percentiles with a dash and give the reason.
+- **Depth** · Keep ordinary panels almost flat, with a 1 px border and a faint 2 px shadow. Reserve the deeper shadow and dimmed backdrop for dialogs.
+- **Print** · Use dark type on white paper. Print the report alone with sample metadata, selected sections and mandatory validation notes.
+
+## 5. Layout principles
+
+Use the available workspace width. Keep 16 px between the instrument list and active sample, and 18 px between data and interpretation. Below 940 px narrow the instrument column. At 760 px and below, move the four instruments above the sample. At 510 px and below, stack the illustration and controls, keeping the current step named. Wide data tables scroll inside their own bounds.
+
+The workflow moves through project, readings, validation, analysis, comparison and report. A student may revisit any step. Validate before opening derived results, including direct step jumps. Keep the original sample separate from the comparison snapshot.
