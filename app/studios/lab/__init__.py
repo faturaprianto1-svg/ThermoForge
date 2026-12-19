@@ -8,6 +8,7 @@ from pathlib import Path
 
 import streamlit as st
 
+CLOUD_ENABLED = True
 _HERE = Path(__file__).parent
 _ASSETS = _HERE.parents[2] / "assets" / "visuals" / "lab"
 
@@ -28,20 +29,28 @@ _images = {
     for name in ("hero", "sieve", "grade", "corrosion", "tensile")
 }
 _workspace = st.components.v2.component(
-    "thermoforge_lab",
+    "thermoforge_lab_cloud",
     html=_source("lab.html"),
     css=_source("lab.css"),
-    js="\n".join(_source(name) for name in ("analysis.mjs", "imports.mjs", "workspace.mjs")),
+    js="\n".join(
+        _source(name)
+        for name in ("analysis.mjs", "imports.mjs", "cloud.mjs", "workspace.mjs")
+    ),
 )
 
 
-def render_lab(*, email: str, theme: str) -> None:
-    """Keep local measurements in the browser, scoped to the signed-in account."""
+def render_lab(*, email: str, theme: str, cloud: dict | None = None) -> None:
+    """Use the verified account for the cloud workspace and legacy browser import."""
     if not email.strip():
         st.error("Sign in to access ThermoForge Lab.")
         return
     account = storage_namespace(email)
     _workspace(
         key=f"lab_{account}",
-        data={"account": account, "dark": theme == "dark", "images": _images},
+        data={
+            "account": account,
+            "dark": theme == "dark",
+            "images": _images,
+            "cloud": cloud,
+        },
     )

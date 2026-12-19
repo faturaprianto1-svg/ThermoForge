@@ -7,6 +7,7 @@ from typing import Callable
 
 import streamlit as st
 
+from thermoforge.auth.cloud import CloudAuth, VerificationRequired
 from thermoforge.auth import (
     AuthError,
     AuthUser,
@@ -63,7 +64,7 @@ def _render_password_checklist(password: str, confirm_password: str) -> None:
 
 def render_auth_gate(
     *,
-    auth_service: HybridAuthService,
+    auth_service: HybridAuthService | CloudAuth,
     hero_uri: str | None,
     logo_uri: str | None = None,
     on_authenticated: Callable[[AuthUser], None],
@@ -164,12 +165,20 @@ def render_auth_gate(
                         )
                         on_authenticated(user)
                         st.rerun()
+                    except VerificationRequired as exc:
+                        st.info(str(exc))
                     except (AuthValidationError, AuthError) as exc:
                         st.error(str(exc))
 
                 st.caption("New to ThermoForge? Select the **Create Account** tab above to register.")
 
             with tab_register:
+                if isinstance(auth_service, CloudAuth):
+                    st.caption(
+                        "Moving from a local account? Use the same email, confirm it, then "
+                        "open Lab in your original browser to sync saved projects. "
+                        "If your nickname is taken, a unique name will be assigned."
+                    )
                 reg_email = st.text_input(
                     "Email Address",
                     placeholder="engineer@domain.com",
@@ -197,7 +206,7 @@ def render_auth_gate(
                 _render_password_checklist(reg_password, reg_confirm)
 
                 if st.button(
-                    "Create Account & Enter",
+                    "Create Account" if isinstance(auth_service, CloudAuth) else "Create Account & Enter",
                     type="primary",
                     width="stretch",
                     key="auth_register_submit",
@@ -211,10 +220,14 @@ def render_auth_gate(
                         )
                         on_authenticated(user)
                         st.rerun()
+                    except VerificationRequired as exc:
+                        st.info(str(exc))
                     except (AuthValidationError, AuthError) as exc:
                         st.error(str(exc))
 
-            if auth_service.backend_name == "supabase":
+            if isinstance(auth_service, CloudAuth):
+                backend_note = "Supabase Auth · Secure cloud storage for Lab projects."
+            elif auth_service.backend_name == "supabase":
                 backend_note = "Storage: Cloud database active (Supabase)."
             else:
                 backend_note = (

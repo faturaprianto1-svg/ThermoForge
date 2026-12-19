@@ -17,13 +17,21 @@ export default function mount({ parentElement, data }) {
   function storedProject(p) {
     return (
       p &&
+      typeof p.k === "string" &&
       Object.hasOwn(mods, p.k) &&
+      typeof p.id === "string" &&
       /^[0-9a-f]{32}$/.test(p.id) &&
       Array.isArray(p.rows) &&
       p.rows.length <= 1000 &&
-      p.rows.every((r) => Array.isArray(r) && r.length === mods[p.k].cols.length) &&
+      p.rows.every(
+        (r) =>
+          Array.isArray(r) &&
+          r.length === mods[p.k].cols.length &&
+          r.every((cell) => ["string", "number"].includes(typeof cell)),
+      ) &&
       Array.isArray(p.params) &&
       p.params.length === mods[p.k].params.length &&
+      p.params.every((cell) => ["string", "number"].includes(typeof cell)) &&
       Number.isInteger(p.step) &&
       steps[p.step] &&
       Number.isInteger(p.metric) &&
@@ -99,6 +107,7 @@ export default function mount({ parentElement, data }) {
     noticeTimer,
     importData = null,
     sourceSheet = null;
+  const legacy = data.cloud ? db.projects : [];
   if (resume) {
     view = resume.view;
     P = resume.project;
@@ -108,7 +117,15 @@ export default function mount({ parentElement, data }) {
     if (dlg.open) dlg.close();
   }
 
-  const store = () => {
+  let syncClient;
+  let statusText = "",
+    retryable = false,
+    loaded = !data.cloud;
+  const store = (pid) => {
+    if (data.cloud) {
+      syncClient.edit(pid, db.projects.find((p) => p.id === pid) || null);
+      return;
+    }
     try {
       localStorage.setItem(key, JSON.stringify(db.projects));
       canSave = true;
@@ -127,8 +144,15 @@ export default function mount({ parentElement, data }) {
   function save() {
     if (!P || !paramsOk(P)) return;
     P.draft = false;
+    if (
+      data.cloud &&
+      JSON.stringify(P) === JSON.stringify(db.projects.find((t) => t.id === P.id))
+    ) {
+      if (retryable) syncClient.sync();
+      return;
+    }
     db.projects = [clone(P), ...db.projects.filter((t) => t.id !== P.id)];
-    store();
+    store(P.id);
   }
   function popup(title, s) {
     dlg.innerHTML = `<div class="between modalHead"><h2 id="lab-modal-title">${title}</h2>${sq("dismiss", "Tutup", "close", "plain")}</div>${s}`;
@@ -169,8 +193,12 @@ export default function mount({ parentElement, data }) {
       .join(
         "",
       )}</nav><div class="cluster push">${sq("help", "Panduan", "help", "plain muted")}</div></div></header>`;
+  const syncText = () =>
+    `<span role="status" data-sync="${retryable ? "error" : "ok"}">${esc(statusText)}</span>${retryable ? btn("retry", "Coba lagi", "", "link") : ""}`;
   const foot = () =>
-    `<div class="foot">${ic("monitor", 15)} ${canSave ? "Data tersimpan lokal di browser ini. Ekspor hasil sebelum berpindah perangkat." : "Penyimpanan browser tidak tersedia. Ekspor hasil sebelum keluar dari Lab."}</div>`;
+    data.cloud
+      ? `<div class="foot" id="tf-sync">${syncText()}</div>`
+      : `<div class="foot">${ic("monitor", 15)} ${canSave ? "Data tersimpan lokal di browser ini. Ekspor hasil sebelum berpindah perangkat." : "Penyimpanan browser tidak tersedia. Ekspor hasil sebelum keluar dari Lab."}</div>`;
   const tag = (p) =>
     `<span class="tag ${p.step === 5 ? "success" : p.step === 2 ? "warning" : ""}">${p.step === 5 ? "Laporan" : steps[p.step]}</span>`;
   function projectList(arr) {
@@ -223,7 +251,7 @@ export default function mount({ parentElement, data }) {
       .join("")}</div>`;
   }
   function projects() {
-    return `<div class="between welcome"><div><h1>Proyek saya</h1><p>${db.projects.length} proyek di perangkat ini</p></div>${btn("new", "Proyek baru", "plus", "btn accent lg")}</div><div class="stack"><div class="row"><label class="search">${ic("search")}<input id="tf-search" placeholder="Cari nama proyek atau kode sampel" aria-label="Cari proyek"></label><div><select id="tf-filter" aria-label="Pilih modul"><option value="">Semua modul</option>${Object.entries(
+    return `<div class="between welcome"><div><h1>Proyek saya</h1><p>${db.projects.length} proyek ${data.cloud ? "di akun ini" : "di perangkat ini"}</p></div>${btn("new", "Proyek baru", "plus", "btn accent lg")}</div><div class="stack"><div class="row"><label class="search">${ic("search")}<input id="tf-search" placeholder="Cari nama proyek atau kode sampel" aria-label="Cari proyek"></label><div><select id="tf-filter" aria-label="Pilih modul"><option value="">Semua modul</option>${Object.entries(
       mods,
     )
       .map(([k, m]) => `<option value="${k}">${m.name}</option>`)
@@ -491,15 +519,23 @@ export default function mount({ parentElement, data }) {
   }
   function work() {
     const i = P.step;
-    return `<div class="between toolbar"><div>${btn("projects", "Proyek saya", "back", "link muted")}<h1>${esc(P.name) || "Proyek baru"}</h1></div><div class="cluster"><span class="tag">${mods[P.k].name} · ${esc(P.code)}</span>${btn("save", "Simpan", "save", "tool")}</div></div>
+    return `<div class="between toolbar"><div>${btn("projects", "Proyek saya", "back", "link muted")}<h1>${esc(P.name) || "Proyek baru"}</h1></div><div class="cluster"><span class="tag">${mods[P.k].name} · ${esc(P.code)}</span>${data.cloud ? `<small id="tf-cloud-status" class="muted">${esc(statusText)}</small>` : ""}${btn("save", "Simpan", "save", "tool")}</div></div>
  <nav class="steps" aria-label="Tahap praktikum">${steps.map((s, k) => `<button class="step ${k < i ? "past" : k === i ? "here" : ""}" data-act="step:${k}" ${k === i ? 'aria-current="step"' : ""} aria-label="Tahap ${k + 1} ${s}"><em>${k < i ? ic("ok", 14) : k + 1}</em>${s}</button>`).join("")}</nav>
  ${[setup, dataPage, validation, results, compare, report][i]()}
  <div class="between bottom print-hide">${btn(i ? "step:" + (i - 1) : "home", i ? "Kembali" : "Beranda", "back", "btn plain muted")}<div class="cluster">${i === 3 ? btn("step:5", "Ke laporan", "", "btn aux2") : ""}${btn(i === 5 ? "finish" : "step:" + (i + 1), ["Input data", "Validasi data", "Jalankan analisis", "Bandingkan sampel", "Siapkan laporan", "Selesai"][i], "", "btn accent", i === 5 ? "ok" : "next")}</div></div>${foot()}`;
   }
   function render() {
     root.classList.toggle("dark", db.dark);
+    if (!loaded) {
+      page.innerHTML = `<main class="wrap">${foot()}</main>`;
+      return;
+    }
+    const prompt =
+      legacy.length && ["home", "projects"].includes(view)
+        ? `<div class="callout orange between"><span>Ada ${legacy.length} proyek lama di browser ini. Salin ke akun Supabase untuk membukanya di perangkat lain.</span>${btn("migrate", "Impor proyek lama", "upload", "btn")}</div>`
+        : "";
     page.innerHTML =
-      header() + `<main class="wrap">${{ home, projects, library, work }[view]()}</main>`;
+      header() + `<main class="wrap">${prompt}${{ home, projects, library, work }[view]()}</main>`;
   }
   function go(step) {
     let c = check(P);
@@ -755,6 +791,17 @@ export default function mount({ parentElement, data }) {
       }
     }
     switch (a) {
+      case "retry":
+        syncClient.sync();
+        break;
+      case "migrate":
+        for (const item of legacy.splice(0)) {
+          if (db.projects.some((p) => p.id === item.id)) continue;
+          db.projects.unshift(item);
+          store(item.id);
+        }
+        render();
+        break;
       case "leave":
         P = null;
         actions(b.replace("~", ":"));
@@ -802,13 +849,19 @@ export default function mount({ parentElement, data }) {
           break;
         }
         save();
-        toast(canSave ? "Proyek disimpan di browser ini." : "Proyek disimpan untuk sesi ini.");
+        toast(
+          data.cloud
+            ? statusText
+            : canSave
+              ? "Proyek disimpan di browser ini."
+              : "Proyek disimpan untuk sesi ini.",
+        );
         break;
       case "more": {
         const p = db.projects.find((x) => x.id === b);
         popup(
           esc(p.name),
-          `<div class="stack">${btn("open:" + b, "Buka proyek", "folder")}${btn("dup:" + b, "Duplikat proyek", "copy")}${btn("delete:" + b, "Hapus dari perangkat", "bin", "btn bad")}</div>`,
+          `<div class="stack">${btn("open:" + b, "Buka proyek", "folder")}${btn("dup:" + b, "Duplikat proyek", "copy")}${btn("delete:" + b, data.cloud ? "Hapus dari akun" : "Hapus dari perangkat", "bin", "btn bad")}</div>`,
         );
         break;
       }
@@ -818,24 +871,26 @@ export default function mount({ parentElement, data }) {
         p.name = p.name + " (salinan)";
         p.step = 0;
         db.projects.unshift(p);
-        store();
+        store(p.id);
         openP(p.id);
         break;
       }
       case "delete":
         confirmBox(
           "Hapus proyek?",
-          "Proyek ini akan dihapus dari daftar di perangkat ini.",
+          data.cloud
+            ? "Proyek akan dihapus dari akun dan semua perangkat setelah sinkronisasi."
+            : "Proyek ini akan dihapus dari daftar di perangkat ini.",
           "erase:" + b,
           "Hapus",
         );
         break;
       case "erase":
         db.projects = db.projects.filter((x) => x.id !== b);
-        store();
+        store(b);
         dlg.close();
         render();
-        toast("Proyek dihapus.");
+        toast(data.cloud ? statusText : "Proyek dihapus.");
         break;
       case "help":
         popup(
@@ -947,7 +1002,7 @@ export default function mount({ parentElement, data }) {
         save();
         popup(
           "Praktikum selesai",
-          `<div class="end"><div class="checkmark">${ic("ok", 32)}</div><h2>${esc(P.name)}</h2><p>${canSave ? "Proyek disimpan di browser ini." : "Proyek tersimpan untuk sesi ini."} Buka kembali melalui Proyek saya.</p><div class="row">${btn("dismiss", "Lihat laporan")}${btn("home", "Ke beranda", "", "btn accent", "next")}</div></div>`,
+          `<div class="end"><div class="checkmark">${ic("ok", 32)}</div><h2>${esc(P.name)}</h2><p>${data.cloud ? `<span id="tf-finish-sync">${esc(statusText)}</span>` : canSave ? "Proyek disimpan di browser ini." : "Proyek tersimpan untuk sesi ini."} Buka kembali melalui Proyek saya.</p><div class="row">${btn("dismiss", "Lihat laporan")}${btn("home", "Ke beranda", "", "btn accent", "next")}</div></div>`,
         );
         break;
     }
@@ -1084,6 +1139,51 @@ export default function mount({ parentElement, data }) {
   });
   observer.observe(root);
   render();
+  if (data.cloud) {
+    syncClient = labCloud({
+      cloud: data.cloud,
+      newId: id,
+      valid: storedProject,
+      signal: controller.signal,
+      status(text, failed = false) {
+        statusText = text;
+        retryable = failed;
+        if (Q("#tf-sync")) Q("#tf-sync").innerHTML = syncText();
+        if (Q("#tf-finish-sync")) Q("#tf-finish-sync").textContent = text;
+        if (Q("#tf-cloud-status")) Q("#tf-cloud-status").textContent = text;
+        if (
+          !failed &&
+          text === "Tersimpan di Supabase" &&
+          !Q("#lab-toast").hidden &&
+          Q("#lab-toast").textContent === "Menyimpan ke Supabase…"
+        )
+          toast(text);
+      },
+      receive(projects) {
+        db.projects = projects;
+        loaded = true;
+        if (legacy.length) {
+          const remaining = legacy.filter((x) => !projects.some((p) => p.id === x.id));
+          legacy.splice(0, legacy.length, ...remaining);
+        }
+        render();
+      },
+      conflict(pid, remote, copy) {
+        db.projects = [copy, remote, ...db.projects.filter((x) => x.id !== pid)].filter(Boolean);
+        if (P?.id === pid && copy) {
+          P.id = copy.id;
+          P.name = copy.name;
+        }
+        if (view !== "work") render();
+        toast(
+          copy
+            ? "Ada perubahan di perangkat lain. Versimu tersimpan sebagai salinan."
+            : "Proyek telah berubah di perangkat lain. Penghapusan dibatalkan.",
+        );
+      },
+    });
+    syncClient.sync();
+  }
   function dispose() {
     observer.disconnect();
     controller.abort();

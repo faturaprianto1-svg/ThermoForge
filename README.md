@@ -35,7 +35,9 @@ Sign in and choose **Open Lab** on Overview or **Calculation → ThermoForge Lab
 3. Review validation, then select a metric to inspect its calculation. Choose a saved sample from the same module or a labeled example for comparison. Saved comparisons retain a snapshot.
 4. Choose the report sections. Export the primary results as CSV, the chart as PNG or print the report to PDF.
 
-Measurements stay in the browser. Saved projects use local storage partitioned by signed-in account and browser origin. They do not sync across devices. Clearing site data removes them. Anyone with access to that browser profile can inspect local data. Export results before switching devices.
+On [ThermoForge Cloud](https://thermoforge-v1.streamlit.app/?page=calculation&module=thermoforge-lab), Supabase Auth maintains your session across refreshes. Lab saves projects, measurements and comparison snapshots to your account. Wait for **Tersimpan di Supabase** before switching devices. Reopen Lab to load the latest version. Sign out on shared devices.
+
+Moving from the original browser-only version? Create a cloud account with the same email, confirm it, and open Lab in your original browser. Choose **Impor proyek lama** to copy those projects. The local originals stay in that browser. Standalone installations default to SQLite accounts and browser-only projects. See [cloud setup and data migration](docs/14_SUPABASE_AUTH_SETUP.md).
 
 **Measurement assumptions**
 

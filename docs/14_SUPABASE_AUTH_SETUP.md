@@ -1,12 +1,34 @@
-# Supabase Cloud Auth Setup Guide (Optional Persistent Storage)
+# ThermoForge accounts and Lab projects
 
-By default, ThermoForge's authentication module runs in **hybrid mode**:
-- **Local / Default:** Stores registered accounts inside `data/auth/thermoforge_users.db` (SQLite).
-- **Cloud Persistent (Recommended for Streamlit Community Cloud):** Automatically switches to **Supabase** as soon as `[supabase]` credentials are configured in `.streamlit/secrets.toml` (locally) or **App Settings -> Secrets** (on Streamlit Community Cloud).
+## Hosted app
 
-Because Streamlit Community Cloud containers are ephemeral across sleep/restarts, enabling Supabase ensures registered user accounts stay permanent.
+The official Streamlit app uses Supabase Auth for email/password accounts. After a successful login, the app stores the Auth session in this browser's site storage. A reload verifies the access token against Supabase Auth. The client rotates expiring tokens. **Sign Out** clears local credentials and requests revocation for the current session. Other devices remain signed in. Anyone with access to the browser profile can inspect local storage. Avoid shared browser profiles.
 
----
+The application loads a profile only for a verified user. A nickname already taken at first sign-in is replaced by a unique member name. Postgres row-level security restricts profiles and projects to the authenticated user ID. Passwords and refresh tokens never go in project records or URLs. Supabase Auth manages password hashes. Lab sends the saved project, including readings, notes and snapshots, to Postgres. Import source workbooks stay in the browser.
+
+## Existing users
+
+1. Create an account with the same email and confirm it. Previous SQLite credentials are separate. The app does not copy password hashes from the Streamlit container.
+2. Open Lab on the same site and in the same browser profile as the earlier installation. Select **Impor proyek lama** once to copy previously saved projects. Keep local data until you have verified the cloud copy. Already matching project IDs are skipped.
+3. Wait for **Tersimpan di Supabase**, then open Lab on another device. Pending changes stay in browser storage when available and automatically retry while Lab is open. Use **Coba lagi** after reconnecting. Reload to pick up changes from another device. Conflicting writes create a separate copy. A stale deletion is cancelled.
+4. Clearing browser data removes pending changes and old local projects. It also signs you out. Saved cloud projects remain available. Deleting a cloud project removes it for the whole account.
+
+## Deploying another instance
+
+1. Apply the SQL files in `supabase/migrations/` in order with the Supabase CLI. Keep RLS enabled and retain the explicit column grants.
+2. Enable email sign-in, keep email verification enabled, configure the Auth Site URL and allow the app's callback URL in Supabase. The hosted URL is `https://thermoforge-v1.streamlit.app/`. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) for registration outside the Supabase project team. Verify an actual email delivery before inviting students.
+3. Set these environment variables or top-level keys in Streamlit Secrets. Use only the **publishable** key. The official hostname has public client configuration built in. Other installations opt in explicitly.
+
+```toml
+THERMOFORGE_SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co"
+THERMOFORGE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_REPLACE_ME"
+```
+
+4. Test registration, confirmation, sign-in, refresh, project save and sign-out. Confirm that a separate account cannot view the first user's projects. The Auth screen should report Supabase Auth. Cloud requests fail closed if the database is unreachable.
+
+## Legacy installations
+
+Local runs without cloud configuration use SQLite and browser-only Lab storage. The older server-side account store described below is for existing installations using a custom `thermoforge_users` table. It does not provide Lab sync. The optional Blast Furnace Research Simulator tables have separate configuration.
 
 ## 1. Create a Free Supabase Project
 1. Sign up or log in at [https://supabase.com](https://supabase.com).

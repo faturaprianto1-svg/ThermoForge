@@ -21,6 +21,7 @@ def _refresh_stale_app_submodules() -> None:
         "thermoforge.auth",
         "app.ui.theme",
         "app.ui.auth_page",
+        "app.studios.lab",
         "app.studios.founder_page",
         "app.studios.pv_visualizer_page",
         "app.studios.blast_furnace_research_page",
@@ -39,7 +40,9 @@ def _refresh_stale_app_submodules() -> None:
         except OSError:
             continue
         prev = tracked.get(mod_name)
-        if prev is not None and mtime_ns != prev:
+        if (prev is not None and mtime_ns != prev) or (
+            mod_name == "app.studios.lab" and not hasattr(mod, "CLOUD_ENABLED")
+        ):
             importlib.reload(mod)
         tracked[mod_name] = mtime_ns
 
@@ -56,6 +59,7 @@ from app.studios.founder_page import render_founder_page
 from app.studios.pv_visualizer_page import render_pv_visualizer_page
 from app.studios.solution_steps import frac, render_solution_steps, ufrac
 from app.ui.auth_page import render_auth_gate
+from thermoforge.auth.cloud import CloudAuth, cloud_config
 from app.ui.theme import (
     NAV_MOBILE_LABELS,
     NAV_ROUTE_KEYS,
@@ -458,11 +462,15 @@ def _handle_authenticated_user(user: AuthUser) -> None:
     st.session_state["calc_history"] = []
     st.session_state["activity_log"] = []
     st.session_state["_last_tracked_page"] = None
-    try:
-        token = create_session_token(email=user.email, secret=_get_session_secret())
-        st.session_state["_tf_pending_auth_cookie"] = ("set", token)
-    except Exception:
-        pass
+    if isinstance(auth_service, CloudAuth):
+        if auth_service.session:
+            begin_session(auth_service)
+    else:
+        try:
+            token = create_session_token(email=user.email, secret=_get_session_secret())
+            st.session_state["_tf_pending_auth_cookie"] = ("set", token)
+        except Exception:
+            pass
     try:
         qp_page = str(st.query_params.get("page", "") or "").strip()
         qp_mod = str(st.query_params.get("module", "") or "").strip()
@@ -479,6 +487,8 @@ def _handle_authenticated_user(user: AuthUser) -> None:
 
 def sign_out_user() -> None:
     """Sign out the current member and return to the Auth Gate."""
+    if isinstance(auth_service, CloudAuth):
+        end_session(auth_service)
     st.session_state["auth_user"] = None
     st.session_state["_tf_signed_out_explicitly"] = True
     st.session_state["_tf_pending_auth_cookie"] = ("clear", "")
@@ -674,9 +684,18 @@ with st.container(key="tf_topbar_container"):
 # ============================================================
 # AUTHENTICATION GATE (LOGIN & REGISTRATION)
 # ============================================================
-auth_service = build_auth_service(secrets=_get_safe_secrets())
+_cloud = cloud_config(st.context.url)
+if _cloud:
+    from app.ui.cloud_session import begin_session, end_session, sync_session
+
+    auth_service = CloudAuth(_cloud)
+    if st.session_state.get("auth_user") and not st.session_state.get("_tf_access"):
+        st.session_state["auth_user"] = None
+    sync_session(auth_service, _handle_authenticated_user)
+else:
+    auth_service = build_auth_service(secrets=_get_safe_secrets())
 auth_user = st.session_state.get("auth_user")
-if not auth_user:
+if not auth_user and not _cloud:
     restored = _try_restore_auth_from_cookie(auth_service)
     if restored:
         st.session_state["auth_user"] = restored
@@ -2298,7 +2317,10 @@ elif active_view == "Simulation Lab":
 elif active_view == "ThermoForge Lab":
     from app.studios.lab import render_lab
 
-    render_lab(email=_auth_email, theme=active_theme)
+    render_lab(
+        email=_auth_email, theme=active_theme,
+        cloud={**_cloud, "user_id": _auth_info["user_id"]} if _cloud else None,
+    )
 
 elif active_view == "Engineering Visualizer":
 

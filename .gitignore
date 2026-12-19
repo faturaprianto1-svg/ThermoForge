@@ -47,3 +47,6 @@ data/auth/
 *.db
 *.sqlite
 *.sqlite3
+
+# Supabase CLI metadata
+supabase/.temp/
