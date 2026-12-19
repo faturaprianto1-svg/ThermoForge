@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
+import secrets
+import time
+from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -50,13 +54,23 @@ class VerificationRequired(AuthError):
     """A signup is pending confirmation. It does not authorize a session."""
 
 
+@dataclass(frozen=True)
+class SignupWait:
+    """Short-lived signal for one registration. Contains no login credentials."""
+
+    user_id: str
+    email: str
+    proof: str = field(repr=False)
+    deadline: float
+
+
 class CloudAuth:
     backend_name = "supabase-auth"
 
     def __init__(self, config: dict[str, str]):
         self.config = config
         self.session: dict | None = None
-        self.pending_signup: str | None = None
+        self.pending_signup: SignupWait | None = None
 
     def _request(self, path, *, token="", body=None, params=None):
         headers = {"apikey": self.config["key"]}
@@ -180,33 +194,64 @@ class CloudAuth:
         validate_password(password)
         if confirm_password is not None and confirm_password != password:
             raise AuthValidationError("Password confirmation does not match.")
+        self.pending_signup = None
+        proof = secrets.token_hex(32)
+        deadline = time.monotonic() + 600
+        metadata = {
+            "nickname": nickname,
+            "tf_signup_digest": hashlib.sha256(proof.encode()).hexdigest(),
+        }
         result = self._request(
             "/auth/v1/signup",
             params={"redirect_to": SITE + "/"},
-            body={"email": email, "password": password, "data": {"nickname": nickname}},
+            body={"email": email, "password": password, "data": metadata},
         )
         if not result.get("access_token"):
-            # Supabase returns a user, without a session, until the email is confirmed.
-            # Only remember the public ID, never the password or a login credential.
-            self.pending_signup = result.get("id") or (result.get("user") or {}).get(
-                "id"
-            )
+            user_id = result.get("id") or (result.get("user") or {}).get("id")
+            if user_id:
+                self.pending_signup = SignupWait(user_id, email, proof, deadline)
             raise VerificationRequired(
-                "Check your inbox. Open the confirmation link in this browser to go "
-                "straight to Overview. If you already have an account, use Sign In."
+                "Check your inbox. Open the verification link on any device. "
+                "If you already have an account, use Sign In."
             )
         return self._accept_login(result)
 
-    def authenticate_user(self, *, email, password):
+    def finish_signup(self, wait: SignupWait, *, email, password):
+        """Recheck the notification and request exactly one independent session."""
+        if (
+            time.monotonic() >= wait.deadline
+            or validate_email(email) != wait.email
+            or not password
+        ):
+            raise InvalidCredentialsError(
+                "Registration changed or expired. Please sign in."
+            )
+        confirmed = self._request(
+            "/rest/v1/rpc/thermoforge_signup_confirmed",
+            body={"signup_id": wait.user_id, "proof": wait.proof},
+        )
+        if confirmed is not True or time.monotonic() >= wait.deadline:
+            raise VerificationRequired(
+                "Automatic sign-in ended. Sign in after confirming your email."
+            )
+        return self.authenticate_user(
+            email=wait.email, password=password, expected_id=wait.user_id
+        )
+
+    def authenticate_user(self, *, email, password, expected_id=None):
         if not password:
             raise AuthValidationError("Please enter your password.")
-        return self._accept_login(
-            self._request(
-                "/auth/v1/token",
-                params={"grant_type": "password"},
-                body={"email": validate_email(email), "password": password},
-            )
+        result = self._request(
+            "/auth/v1/token",
+            params={"grant_type": "password"},
+            body={"email": validate_email(email), "password": password},
         )
+        if (
+            expected_id is not None
+            and (result.get("user") or {}).get("id") != expected_id
+        ):
+            raise InvalidCredentialsError("The account changed. Please sign in.")
+        return self._accept_login(result)
 
     def restore(self, token: str) -> AuthUser:
         if not isinstance(token, str) or not token or len(token) > 16384:

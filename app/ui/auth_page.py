@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from html import escape
-from typing import Callable
 
 import streamlit as st
 
-from thermoforge.auth.cloud import CloudAuth, VerificationRequired
 from thermoforge.auth import (
     AuthError,
-    AuthUser,
     AuthValidationError,
     HybridAuthService,
     check_password_rules,
 )
+from thermoforge.auth.cloud import CloudAuth, VerificationRequired
 
 
 def _render_html(html_str: str) -> None:
@@ -67,7 +66,7 @@ def render_auth_gate(
     auth_service: HybridAuthService | CloudAuth,
     hero_uri: str | None,
     logo_uri: str | None = None,
-    on_authenticated: Callable[[AuthUser], None],
+    on_authenticated: Callable[..., None],
 ) -> None:
     """Render the responsive Sign In / Registration gate for ThermoForge."""
     st.markdown('<div class="tf-auth-gate-root" style="display:none;"></div>', unsafe_allow_html=True)
@@ -87,6 +86,10 @@ def render_auth_gate(
             """,
             unsafe_allow_html=True,
         )
+
+    cloud = isinstance(auth_service, CloudAuth)
+    if cloud:
+        from app.ui.cloud_session import cancel_signup_wait, render_signup_wait
 
     left_col, right_col = st.columns([1.02, 1.12], gap="large")
 
@@ -145,18 +148,21 @@ def render_auth_gate(
                     "Email Address",
                     placeholder="you@example.com",
                     key="auth_login_email",
+                    on_change=cancel_signup_wait if cloud else None,
                 )
                 login_password = st.text_input(
                     "Password",
                     type="password",
                     placeholder="Enter your password",
                     key="auth_login_password",
+                    on_change=cancel_signup_wait if cloud else None,
                 )
                 if st.button(
                     "Sign In to ThermoForge",
                     type="primary",
                     width="stretch",
                     key="auth_login_submit",
+                    on_click=cancel_signup_wait if cloud else None,
                 ):
                     try:
                         user = auth_service.authenticate_user(
@@ -183,24 +189,28 @@ def render_auth_gate(
                     "Email Address",
                     placeholder="engineer@domain.com",
                     key="auth_reg_email",
+                    on_change=cancel_signup_wait if cloud else None,
                 )
                 reg_nickname = st.text_input(
                     "Custom Nickname",
                     placeholder="Unique display nickname (2 to 32 characters)",
                     help="Nicknames must be unique across all ThermoForge members (case-insensitive).",
                     key="auth_reg_nickname",
+                    on_change=cancel_signup_wait if cloud else None,
                 )
                 reg_password = st.text_input(
                     "Password",
                     type="password",
                     placeholder="Min. 8 chars: letters, numbers & symbols",
                     key="auth_reg_password",
+                    on_change=cancel_signup_wait if cloud else None,
                 )
                 reg_confirm = st.text_input(
                     "Confirm Password",
                     type="password",
                     placeholder="Re-enter your password",
                     key="auth_reg_confirm",
+                    on_change=cancel_signup_wait if cloud else None,
                 )
 
                 _render_password_checklist(reg_password, reg_confirm)
@@ -210,6 +220,7 @@ def render_auth_gate(
                     type="primary",
                     width="stretch",
                     key="auth_register_submit",
+                    disabled=cloud and bool(st.session_state.get("_tf_signup_wait")),
                 ):
                     try:
                         user = auth_service.register_user(
@@ -221,13 +232,15 @@ def render_auth_gate(
                         on_authenticated(user)
                         st.rerun()
                     except VerificationRequired as exc:
-                        if isinstance(auth_service, CloudAuth) and auth_service.pending_signup:
-                            from app.ui.cloud_session import remember_signup
-
-                            remember_signup(auth_service)
+                        if cloud and auth_service.pending_signup:
+                            st.session_state["_tf_signup_wait"] = auth_service.pending_signup
+                            st.rerun()
                         st.info(str(exc))
                     except (AuthValidationError, AuthError) as exc:
                         st.error(str(exc))
+
+                if cloud:
+                    render_signup_wait(auth_service, on_authenticated)
 
             if isinstance(auth_service, CloudAuth):
                 backend_note = "Supabase Auth · Secure cloud storage for Lab projects."

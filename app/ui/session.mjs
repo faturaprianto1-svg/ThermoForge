@@ -58,7 +58,10 @@ function confirmIdentity(host, email) {
   // Require account confirmation there to prevent a silent session swap.
   return new Promise((resolve) => {
     const label = document.createElement("p");
-    label.textContent = "Email verified. Continue to ThermoForge as " + email + "?";
+    label.textContent =
+      "Email verified. If your registration tab is still waiting, it will open Overview automatically. Continue here as " +
+      email +
+      "?";
     host.replaceChildren(label);
     for (const [title, choice] of [
       ["Continue to Overview", true],
@@ -106,8 +109,13 @@ export default function sessionBridge({ parentElement, data, setTriggerValue }) 
     if (active) setTriggerValue("access", token || "");
   };
   const locked = (fn) => (navigator.locks ? navigator.locks.request(key, fn) : fn());
-  if (data.mode === "login") write(data.session);
   const intentKey = "thermoforge:signup:" + data.url;
+  if (data.mode === "login") {
+    write(data.session);
+    try {
+      localStorage.removeItem(intentKey);
+    } catch {}
+  }
   async function finishSignup(params) {
     const send = (outcome) => {
       if (active) setTriggerValue("confirmation", { outcome, access: read()?.access_token || "" });

@@ -1,37 +1,94 @@
 """Session transport for Streamlit Cloud, where app cookies can be filtered."""
 
+import time
 from pathlib import Path
 
 import streamlit as st
 
-from thermoforge.auth import AuthError, InvalidCredentialsError
+from thermoforge.auth import AuthError, AuthValidationError, InvalidCredentialsError
 from thermoforge.auth.cloud import CloudAuth
 
 _bridge = st.components.v2.component(
-    "thermoforge_session_v4",
+    "thermoforge_session_v5",
     html='<div id="tf-session" role="status"></div>',
     js=Path(__file__).with_name("session.mjs").read_text(encoding="utf-8"),
 )
 
 
-_remember = st.components.v2.component(
-    "thermoforge_signup_intent",
-    html="<span hidden></span>",
-    js="""export default function remember({data}) {
-        try {
-            localStorage.setItem("thermoforge:signup:" + data.url,
-                JSON.stringify({id:data.id, until:Date.now()+3600000}));
-        } catch { /* The link can still be confirmed explicitly. */ }
-    }""",
+_watch = st.components.v2.component(
+    "thermoforge_signup_wait",
+    html='<div id="tf-signup-wait" role="status"></div>',
+    js=Path(__file__).with_name("signup_wait.mjs").read_text(encoding="utf-8"),
 )
 
 
-def remember_signup(service: CloudAuth):
-    """Bind automatic sign-in to this browser's registration, without credentials."""
-    _remember(data={"url": service.config["url"], "id": service.pending_signup})
+def cancel_signup_wait():
+    st.session_state.pop("_tf_signup_wait", None)
+
+
+def render_signup_wait(service: CloudAuth, on_authenticated):
+    """Only the live registration form can request its own independent sign-in."""
+    wait = st.session_state.get("_tf_signup_wait")
+    if not wait:
+        return
+    st.info(
+        "Check your inbox. Open the link on your phone or here. Keep this tab open "
+        "and it will go straight to Overview after verification. Automatic sign-in "
+        "stops after 10 minutes or if you edit or reload this form. "
+        "Already have an account? Use Sign In."
+    )
+    event = _watch(
+        key="tf_signup_watch",
+        data={
+            **service.config,
+            "id": wait.user_id,
+            "proof": wait.proof,
+            "remaining": max(0, int((wait.deadline - time.monotonic()) * 1000)),
+        },
+        on_result_change=lambda: None,
+    )
+    st.button("Stop automatic sign-in", key="tf_stop_wait", on_click=cancel_signup_wait)
+    result = getattr(event, "result", None)
+    if not isinstance(result, dict) or result.get("id") != wait.user_id:
+        return
+    # Consume before any network call. A rerun or a failed login cannot retry it.
+    cancel_signup_wait()
+    outcome = result.get("outcome")
+    if time.monotonic() >= wait.deadline:
+        outcome = "expired"
+    notices = {
+        "expired": "Automatic sign-in timed out. Sign in after verifying your email.",
+        "conflict": "Another account is signed in. Reload this tab to continue with it.",
+        "cancelled": "Automatic sign-in stopped because another tab changed accounts.",
+    }
+    message = notices.get(
+        outcome, "Automatic sign-in unavailable. Sign in after verifying your email."
+    )
+    try:
+        user = None
+        if outcome == "shared":
+            user = service.restore(result.get("access"))
+        elif outcome == "ready":
+            # Read the existing widget only once. Never copy a password to the
+            # waiting record, an API status request or browser storage.
+            user = service.finish_signup(
+                wait,
+                email=st.session_state.get("auth_reg_email"),
+                password=st.session_state.get("auth_reg_password"),
+            )
+        if user and user.user_id == wait.user_id and user.email == wait.email:
+            on_authenticated(user, verified_signup=True)
+            if outcome == "shared":
+                st.session_state["_tf_access"] = result["access"]
+        else:
+            st.session_state["_tf_confirmation_message"] = message
+    except (AuthError, AuthValidationError):
+        st.session_state["_tf_confirmation_message"] = message
+    st.rerun()
 
 
 def begin_session(service: CloudAuth):
+    cancel_signup_wait()
     session = service.session
     st.session_state["_tf_login"] = session
     st.session_state["_tf_access"] = session["access_token"]
@@ -39,6 +96,7 @@ def begin_session(service: CloudAuth):
 
 
 def end_session(service: CloudAuth):
+    cancel_signup_wait()
     token = st.session_state.pop("_tf_access", None)
     if token:
         try:

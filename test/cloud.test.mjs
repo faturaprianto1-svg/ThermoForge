@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import bridge from "../app/ui/session.mjs";
+import watchSignup from "../app/ui/signup_wait.mjs";
 import { labCloud } from "../app/studios/lab/cloud.mjs";
 
 const cloud = { url: "https://test.example.org", key: "sb_publishable_test", user_id: "user" };
@@ -167,6 +168,85 @@ for (const [reason, identity, count] of [
     assert.deepEqual(await run(fetch), [["confirmation", { outcome: "failed", access: "" }]]);
     assert.equal(fetch.mock.callCount(), count);
     assert.equal(localStorage.getItem(key), null);
+  });
+}
+
+function waitingTab(t, remaining = 600000) {
+  storage(t);
+  globalThis.document = new EventTarget();
+  document.visibilityState = "visible";
+  t.after(() => delete globalThis.document);
+  const events = [];
+  const dispose = watchSignup({
+    parentElement: { querySelector: () => ({}) },
+    data: { ...cloud, id: "user", proof: "c".repeat(64), remaining },
+    setTriggerValue: (key, value) => events.push(value),
+  });
+  t.after(dispose);
+  const check = async () => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    await flush();
+  };
+  return { events, dispose, check };
+}
+
+test("phone confirmation only wakes the waiting tab once, without sending a password", async (t) => {
+  const { events, check } = waitingTab(t);
+  const calls = [];
+  globalThis.fetch = async (url, req) => {
+    calls.push([url, JSON.parse(req.body)]);
+    return Response.json(calls.length === 2);
+  };
+  await check();
+  assert.deepEqual(events, []);
+  await check();
+  await check();
+  assert.equal(calls.length, 2);
+  for (const [url, body] of calls) {
+    assert.equal(url, cloud.url + "/rest/v1/rpc/thermoforge_signup_confirmed");
+    assert.deepEqual(body, { signup_id: "user", proof: "c".repeat(64) });
+  }
+  assert.equal(events.length, 1);
+  assert.equal(events[0].outcome, "ready");
+  assert.equal(localStorage.getItem(key), null);
+  assert.deepEqual(Object.keys(JSON.parse(localStorage.getItem(intent))).sort(), ["id", "until"]);
+});
+
+test("stop waiting even if the status request is already in flight", async (t) => {
+  const { events, check, dispose } = waitingTab(t);
+  let done;
+  globalThis.fetch = () =>
+    new Promise((resolve) => {
+      done = resolve;
+    });
+  await check();
+  dispose();
+  done(Response.json(true));
+  await flush();
+  assert.deepEqual(events, []);
+});
+
+test("an expired wait never polls", async (t) => {
+  const { events, check } = waitingTab(t, 0);
+  globalThis.fetch = t.mock.fn();
+  await check();
+  assert.equal(events[0].outcome, "expired");
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+for (const [id, outcome] of [
+  ["user", "shared"],
+  ["someone else", "conflict"],
+]) {
+  test("another tab signing in ends the wait with " + outcome, async (t) => {
+    const { events, check } = waitingTab(t);
+    globalThis.fetch = t.mock.fn();
+    localStorage.setItem(key, JSON.stringify({ ...session, user_id: id }));
+    window.dispatchEvent(Object.assign(new Event("storage"), { key }));
+    await check();
+    assert.equal(events[0].outcome, outcome);
+    assert.equal(events[0].access, outcome === "shared" ? "access" : undefined);
+    assert.equal(fetch.mock.callCount(), 0);
   });
 }
 

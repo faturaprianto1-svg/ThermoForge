@@ -19,7 +19,7 @@ def _refresh_stale_app_submodules() -> None:
     # A running Cloud process can retain the old bridge and its imported Auth
     # classes even on the first run that tracks these modules.
     bridge = sys.modules.get("app.ui.cloud_session")
-    reload_auth = bridge is not None and not hasattr(bridge, "remember_signup")
+    reload_auth = bridge is not None and not hasattr(bridge, "render_signup_wait")
     auth_modules = ("thermoforge.auth.cloud", "app.ui.cloud_session", "app.ui.auth_page")
     watch_names = (
         "thermoforge.auth.session",
@@ -46,7 +46,11 @@ def _refresh_stale_app_submodules() -> None:
             source = Path(mod_file)
             version = source.stat().st_mtime_ns
             if mod_name == "app.ui.cloud_session":
-                version = (version, source.with_name("session.mjs").stat().st_mtime_ns)
+                version = (
+                    version,
+                    source.with_name("session.mjs").stat().st_mtime_ns,
+                    source.with_name("signup_wait.mjs").stat().st_mtime_ns,
+                )
         except OSError:
             continue
         prev = tracked.get(mod_name)

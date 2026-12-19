@@ -2,9 +2,15 @@
 
 ## Hosted app
 
-The official Streamlit app uses Supabase Auth for email/password accounts. Open the confirmation link within an hour in the same browser profile to sign in and land on **Overview**. In a different browser or without a matching registration, check the displayed email and choose **Continue to Overview**. If a different account is signed in, the link leaves it in place. Sign out and use the newly confirmed account's email and password.
+The official Streamlit app uses Supabase Auth for email/password accounts. Leave your registration tab open for up to 10 minutes. Open the confirmation link on your phone or computer. Your registration tab opens **Overview** automatically, even if you leave the phone at the confirmation screen. To sign in on the phone as well, check the displayed address and choose **Continue to Overview**. The two devices have independent sessions.
+
+Choose **Stop automatic sign-in** before leaving a shared computer. Editing the form, refreshing or closing the tab also stops waiting. If the laptop sleeps, return to the original tab within the time limit to resume checking. After a timeout, sign in manually once you have confirmed your email.
+
+Opening a valid link in the original browser profile with a matching registration marker also signs you in directly. If a different account is signed in, the link leaves it in place. Sign out and use the newly confirmed account's email and password.
 
 Supabase returns a session in the confirmation URL fragment. Avoid sharing this URL. ThermoForge removes the fragment from both the Streamlit frame and the browser address bar, verifies the confirmed identity with Supabase, and rotates the refresh token. The server checks the access token again before opening Overview. A browser marker contains only the pending account ID and expiry, and cannot authorize access.
+
+The waiting tab checks a short-lived receipt through `thermoforge_signup_confirmed`. The request contains the signup ID and a random proof. Only its digest is included in signup metadata. The private lookup checks the confirmation timestamp and account age, returning a single boolean. The server checks the receipt again and makes one password sign-in using the registration fields still in the open form. It checks that the returned user ID matches the registration. Neither the receipt nor the metadata authorizes access. No password is stored in the waiting record or browser storage. Another tab signing in to the same account can also supply a session for independent validation.
 
 After a successful login, the app stores the Auth session in this browser's site storage. A reload verifies the access token against Supabase Auth. The client rotates expiring tokens. **Sign Out** clears local credentials and requests revocation for the current session. Other devices remain signed in. Anyone with access to the browser profile can inspect local storage. Avoid shared browser profiles.
 
@@ -28,7 +34,7 @@ THERMOFORGE_SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co"
 THERMOFORGE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_REPLACE_ME"
 ```
 
-4. Test registration, confirmation, sign-in, refresh, project save and sign-out. Confirm that a separate account cannot view the first user's projects. The Auth screen should report Supabase Auth. Cloud requests fail closed if the database is unreachable.
+4. Test registration and confirmation in two separate browser profiles. Verify the first profile reaches Overview before pressing Continue in the second. Test sign-in, refresh, project save and sign-out. Confirm that a separate account cannot view the first user's projects. The Auth screen should report Supabase Auth. Cloud requests fail closed if the database is unreachable.
 
 ## Legacy installations
 

@@ -1,7 +1,10 @@
 """Contract tests for hosted Supabase Auth, independent of live credentials."""
 
+import hashlib
 import shutil
 import subprocess
+import time
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -53,14 +56,109 @@ def test_signup_requires_confirmation(cloud, result):
             email=IDENTITY["email"], nickname="Lab Test", password="Example!4"
         )
     assert service.session is None
-    assert service.pending_signup == IDENTITY["id"]
+    assert service.pending_signup.user_id == IDENTITY["id"]
+    assert service.pending_signup.email == IDENTITY["email"]
     assert request.call_args.kwargs["params"] == {"redirect_to": SITE + "/"}
-    assert request.call_args.kwargs["json"]["data"] == {"nickname": "Lab Test"}
+    proof = service.pending_signup.proof
+    assert request.call_args.kwargs["json"]["data"] == {
+        "nickname": "Lab Test",
+        "tf_signup_digest": hashlib.sha256(proof.encode()).hexdigest(),
+    }
+    assert proof not in str(request.call_args)
+    assert "Example!4" not in vars(service.pending_signup).values()
     with pytest.raises(AuthValidationError):
         service.register_user(
             email=IDENTITY["email"], nickname="Lab Test", password="short"
         )
     assert request.call_count == 1
+
+
+@pytest.fixture
+def waiting(cloud):
+    service, request = cloud
+    request.return_value = reply({"id": IDENTITY["id"]})
+    with pytest.raises(VerificationRequired):
+        service.register_user(
+            email=IDENTITY["email"], nickname="Lab Test", password="Example!4"
+        )
+    request.reset_mock()
+    return service, request, service.pending_signup
+
+
+def test_phone_confirmation_wakes_one_open_registration(waiting, monkeypatch):
+    from app.ui import cloud_session
+
+    service, request, wait = waiting
+    request.side_effect = [
+        reply(True),
+        reply(
+            {
+                "user": IDENTITY,
+                "access_token": "own-session",
+                "refresh_token": "own-refresh",
+                "expires_at": 2000000000,
+            }
+        ),
+        reply([{"nickname": "Lab Test"}]),
+    ]
+    state = {
+        "_tf_signup_wait": wait,
+        "auth_reg_email": wait.email,
+        "auth_reg_password": "Example!4",
+    }
+    monkeypatch.setattr(cloud_session, "st", Mock(session_state=state))
+    event = Mock(result={"id": wait.user_id, "outcome": "ready"})
+    watcher = Mock(return_value=event)
+    monkeypatch.setattr(cloud_session, "_watch", watcher)
+    accept = Mock()
+    cloud_session.render_signup_wait(service, accept)
+    cloud_session.render_signup_wait(service, accept)
+    assert "_tf_signup_wait" not in state
+    assert "Example!4" not in str(watcher.call_args)
+    assert request.call_count == 3
+    check, login, _ = request.call_args_list
+    assert check.args[1].endswith("/rpc/thermoforge_signup_confirmed")
+    assert check.kwargs["json"] == {"signup_id": wait.user_id, "proof": wait.proof}
+    assert login.kwargs["params"] == {"grant_type": "password"}
+    assert service.session["access_token"] == "own-session"
+    accept.assert_called_once()
+    assert accept.call_args.kwargs == {"verified_signup": True}
+
+
+@pytest.mark.parametrize(
+    "case", ["expired", "edited", "unconfirmed", "wrong id", "revoked"]
+)
+def test_status_notification_cannot_grant_access(waiting, case):
+    service, request, wait = waiting
+    if case == "expired":
+        wait = replace(wait, deadline=time.monotonic() - 1)
+    email = "changed@example.org" if case == "edited" else wait.email
+    request.side_effect = [
+        reply(case != "unconfirmed"),
+        reply({"user": {**IDENTITY, "id": "unrelated"}})
+        if case == "wrong id"
+        else reply({"error_code": "invalid_credentials"}, 400),
+    ]
+    with pytest.raises(AuthError):
+        service.finish_signup(wait, email=email, password="Example!4")
+    assert service.session is None
+    assert request.call_count == {"expired": 0, "edited": 0, "unconfirmed": 1}.get(
+        case, 2
+    )
+
+
+def test_cancelled_registration_ignores_late_notification(waiting, monkeypatch):
+    from app.ui import cloud_session
+
+    service, request, wait = waiting
+    monkeypatch.setattr(
+        cloud_session, "st", Mock(session_state={"_tf_signup_wait": wait})
+    )
+    cloud_session.cancel_signup_wait()
+    accept = Mock()
+    cloud_session.render_signup_wait(service, accept)
+    request.assert_not_called()
+    accept.assert_not_called()
 
 
 @pytest.mark.parametrize("valid", [True, False])
