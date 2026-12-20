@@ -1,5 +1,16 @@
 const nl = String.fromCharCode(10),
   tab = String.fromCharCode(9);
+// A single dash represents a missing optional entry. Preserve that exact
+// sentinel, while still escaping formula-like strings including "-1+2".
+function labCSV(rows) {
+  function encode(value) {
+    if (typeof value === "number") return String(+value.toPrecision(15)).replace(".", ",");
+    const text = String(value);
+    const protectedText = text === "-" ? text : text.replace(/^\s*[=+@-]/, "'$&");
+    return '"' + protectedText.replaceAll('"', '""') + '"';
+  }
+  return rows.map((row) => row.map(encode).join(";")).join(nl);
+}
 const splitCSV = (s, singleColumn = false) => {
   const lines = s
     .trim()
@@ -133,7 +144,7 @@ async function readBook(file) {
   };
 }
 
-export { splitCSV, readBook };
+export { labCSV, splitCSV, readBook };
 // Column headers can declare source units. Never silently reinterpret a
 // gold assay as a percent, or a wet sample as a dry mass balance.
 function headerUnit(label, choices) {

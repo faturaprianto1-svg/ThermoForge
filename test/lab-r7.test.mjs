@@ -12,7 +12,7 @@ import {
 import { comparisonIssue } from "../app/studios/lab/experiments.mjs";
 import { commonCatalog, principles } from "../app/studios/lab/common.mjs";
 import { findCourses } from "../app/studios/lab/directory.mjs";
-import { splitCSV } from "../app/studios/lab/imports.mjs";
+import { labCSV, splitCSV } from "../app/studios/lab/imports.mjs";
 
 const read = (name) => readFileSync(new URL("../" + name, import.meta.url));
 const courses = JSON.parse(read("app/studios/lab/courses.json"));
@@ -127,9 +127,7 @@ for (const k of Object.keys(commonCatalog)) {
         assert.ok(d.pts.length && d.pts.flat().every(Number.isFinite));
         assert.ok(d.rows.every((row) => row.length === d.head.length));
         assert.deepEqual(calc(JSON.parse(before)).rows, d.rows);
-        const csv = [m.cols, ...p.rows]
-          .map((row) => row.map((x) => '"' + String(x).replaceAll('"', '""') + '"').join(";"))
-          .join("\n");
+        const csv = labCSV([m.cols, ...p.rows]);
         assert.deepEqual(run(k, splitCSV(csv).slice(1)).rows, d.rows);
         invalid(k, []);
         invalid(k, [[]]);
@@ -225,4 +223,10 @@ test("Weekly totals combine multiple sessions in one day without zero-filling un
   for (const v of [session(0, 1), session(8, 30), session(1, 0), session(1, 1.5)])
     invalid("activity", [v]);
   invalid("activity", [session(2, 800), session(2, 700)]);
+});
+test("CSV keeps a missing entry exactly while neutralizing formula-like text", () => {
+  const cells = ["-", "-1+2", " =1+2", "+A1", "@SUM(A1)", 'a;"b"', -1.25];
+  assert.deepEqual(splitCSV(labCSV([cells])), [
+    ["-", "'-1+2", "' =1+2", "'+A1", "'@SUM(A1)", 'a;"b"', "-1,25"],
+  ]);
 });

@@ -1660,21 +1660,7 @@ export default function mount({ parentElement, data }) {
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
   function csv(data, filename) {
-    const body = data
-      .map((row) =>
-        row
-          .map((v) =>
-            typeof v === "number"
-              ? String(+v.toPrecision(15)).replace(".", ",")
-              : '"' +
-                String(v)
-                  .replace(/^\s*[=+@-]/, "'$&")
-                  .replaceAll('"', '""') +
-                '"',
-          )
-          .join(";"),
-      )
-      .join(nl);
+    const body = labCSV(data);
     download(
       new Blob([String.fromCharCode(65279), body], { type: "text/csv;charset=utf-8" }),
       filename + ".csv",
