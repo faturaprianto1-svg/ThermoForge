@@ -12,7 +12,7 @@ R6 menghubungkan 32 entri kurikulum dengan 12 latihan baru dan latihan interpola
 | Kerja praktik dan ekskursi | MG3090 | 1160081, 1160181, 1160522 | TL234737, TL234856, TL234857 | 7 |
 | Gambar teknik | MG2115 | 1160722 | TL234102 | 3 |
 
-Kode, semester dan tautan kurikulum tersimpan di [katalog](../app/studios/lab/courses.json). Empat belas entri di luar cakupan tetap terlihat di pencarian.
+Kode, semester dan tautan kurikulum tersimpan di [katalog](../app/studios/lab/courses.json). Empat belas entri yang saat itu di luar cakupan kini terhubung ke [latihan R7](lab-r7.md).
 
 ## Hitungan teknik
 

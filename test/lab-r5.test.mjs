@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { make, calc, instruments, check, paramsOk } from "../app/studios/lab/analysis.mjs";
 import { comparisonIssue } from "../app/studios/lab/experiments.mjs";
-import { supportCatalog } from "../app/studios/lab/support.mjs";
 import { evidenceCatalog } from "../app/studios/lab/evidence.mjs";
 import { findCourses } from "../app/studios/lab/directory.mjs";
 import { splitCSV } from "../app/studios/lab/imports.mjs";
@@ -57,8 +56,8 @@ test("R5 makes all eight previous research course entries searchable without cha
   const hits = findCourses(catalog);
   const count = (stage) => hits.filter((x) => catalog.topics[x.topic][0] === stage).length;
   assert.deepEqual(
-    ["R1", "R2", "R3", "R4", "R5", "R6", "Riset", "Pendukung", "Di luar cakupan"].map(count),
-    [15, 50, 79, 19, 8, 32, 0, 0, 14],
+    ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "Riset", "Pendukung", "Di luar cakupan"].map(count),
+    [15, 50, 79, 19, 8, 32, 14, 0, 0, 0],
   );
   for (const [code, modules] of Object.entries({
     MG4025: ["water"],
@@ -91,7 +90,7 @@ test("R5 makes all eight previous research course entries searchable without cha
 });
 test("R5 database constraint preserves existing kinds and size caps", () => {
   const migration = read("supabase/migrations/20261220101041_lab_r5_evidence.sql").toString();
-  const throughR5 = Object.keys(instruments).filter(k => !supportCatalog[k]);
+  const throughR5 = Object.keys(instruments).filter(k => !instruments[k].release || evidenceCatalog[k]);
   const kinds = new Set(throughR5.map((k) => make(k).k));
   assert.equal(throughR5.length, 54);
   assert.equal(kinds.size, 53);

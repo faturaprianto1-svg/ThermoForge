@@ -30,7 +30,7 @@ test("R6 links every supporting course with campus and semester preserved", () =
   assert.equal(all.length, 217);
   const r6 = all.filter((c) => courses.topics[c.topic][0] === "R6");
   assert.equal(r6.length, 32);
-  assert.equal(all.filter((c) => !c.tools.length).length, 14);
+  assert.equal(all.filter((c) => !c.tools.length).length, 0);
   assert.equal(Object.keys(supportCatalog).length, 12);
   assert.deepEqual(
     new Set(r6.flatMap((x) => x.tools)),
@@ -68,9 +68,10 @@ test("R6 links every supporting course with campus and semester preserved", () =
 });
 test("R6 migration retains owner policies and protects type and payload constraints", () => {
   const sql = read("supabase/migrations/20261220103807_lab_r6_support.sql").toString();
-  const keys = new Set(Object.keys(instruments).map((k) => make(k).k));
+  const throughR6 = Object.keys(instruments).filter(k => !instruments[k].release || ["R5","R6"].includes(instruments[k].release));
+  const keys = new Set(throughR6.map((k) => make(k).k));
   assert.equal(keys.size, 65);
-  assert.equal(Object.keys(instruments).length, 66);
+  assert.equal(throughR6.length, 66);
   const list = sql.match(/payload->>'k' in \(([\s\S]+?)\)/)[1];
   assert.deepEqual(new Set([...list.matchAll(/'([a-z]+)'/g)].map((m) => m[1])), keys);
   assert.match(sql, /jsonb_array_length\(payload->'rows'\) <= 1000/);

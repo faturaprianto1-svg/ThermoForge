@@ -22,7 +22,8 @@ def _source(name: str) -> str:
         "specialties.mjs": ("engineering",),
         "evidence.mjs": ("engineering",),
         "support.mjs": ("engineering",),
-        "processCatalog.mjs": ("specialties", "evidence", "support"),
+        "common.mjs": ("engineering",),
+        "processCatalog.mjs": ("specialties", "evidence", "support", "common"),
         "analysis.mjs": ("experiments",),
         "experiments.mjs": ("processCatalog", "engineering", "support"),
     }.get(name, ()):
@@ -43,6 +44,7 @@ def storage_namespace(email: str) -> str:
 _images = {
     name: b64encode((_ASSETS / f"{name}.webp").read_bytes()).decode("ascii")
     for name in (
+        "values", "civic", "ethics", "stewardship", "outreach", "activity",
         "convert", "calculus", "regression", "work", "gas", "calorimetry",
         "drawing", "symbols", "glossary", "references", "figures", "fieldbook",
         "water", "pitting", "fractions", "selectivity",
@@ -62,7 +64,7 @@ _SCRIPT = "\n".join(
     _source(name)
     for name in (
         "engineering.mjs", "specialties.mjs", "evidence.mjs", "support.mjs",
-        "processCatalog.mjs",
+        "common.mjs", "processCatalog.mjs",
         "experiments.mjs", "analysis.mjs", "imports.mjs",
         "directory.mjs", "cloud.mjs", "workspace.mjs",
     )

@@ -24,13 +24,13 @@ ThermoForge separates deterministic scientific computation (`thermoforge/`) from
    - **3D Studio & Explorer:** Interactive Three.js cutaway model (`12` selectable furnace zones/components, cross-section toggles, particle streams) plus the standalone `8`-stage conceptual Blast Furnace 3D explorer (`app/visualizations/blast_furnace_3d.py`).
    - **NIST-JANAF Reaction Workbench:** Evaluates standard reaction enthalpy, entropy, Gibbs energy, `log10(K)`, non-standard `dG = dG0 + RT ln(Q)`, and Fe-C-O Baur-Glaessner equilibrium curves inside verified single-phase temperature bounds (`16` NIST-JANAF SRD 13 species tables; missing species such as `CaSiO3(cr)` remain explicitly blocked rather than fabricated).
    - **Mass Balance, First-Law Heat Balance & 3-Mode Sankey Suite:** Solves closed elemental conservation (`Fe`, `Si`, `Ca`, `Al`, `C`, `O`, `N`, `H2O`) per `1,000 kg (1 tHM)` hot metal and `298.15 K` reference heat input/output accounting, coupled to three interactive Plotly Sankey modes (Creative & Playful, Professional Ledger, and Flexible Custom Builder with CSV export).
-7. **ThermoForge Lab** connects course search to 66 exercises across 17 subject areas, from mineral processing to plant balances, inspection and project finance.
+7. **ThermoForge Lab** connects course search to 72 exercises across 19 subject areas, from mineral processing to plant balances, inspection and project finance.
 
 ### Using ThermoForge Lab
 
 Sign in and choose **Open Lab** on Overview or **Calculation → ThermoForge Lab**. The deep link is `?page=calculation&module=thermoforge-lab`. The thermal cycle simulator remains under **Simulation Lab**.
 
-From Overview, enter a course code, name or topic and select **Cari mata kuliah**. Try **MG2115**, **WI2004**, **TL234854**, **MG4025**, **MG5048**, **MG4113**, **NPV**, **Biot**, **Vickers**, **flotasi** or **Arrhenius**. Filter by campus and semester in Lab. **Lanjutkan proyek** opens your own projects. The directory contains 217 entries grouped into 65 topics. It covers [ITB Metallurgical Engineering 2024](https://six.itb.ac.id/pub/kur2024/125), [UPN Veteran Yogyakarta Metallurgical Engineering 2023](https://metalurgi.upnyk.ac.id/page/kurikulum-2023) and [ITS Materials Engineering 2023–2028](https://www.its.ac.id/tmaterial/program-sarjana/). Each match links to the available exercises. 203 entries have a linked exercise. The remaining 14 are outside the current scope. Course codes can repeat, even within one curriculum.
+From Overview, enter a course code, name or topic and select **Cari mata kuliah**. Try **KKN**, **WI1101**, **MG2115**, **WI2004**, **TL234854**, **MG4025**, **MG5048**, **MG4113**, **NPV**, **Biot**, **Vickers**, **flotasi** or **Arrhenius**. Filter by campus and semester in Lab. **Lanjutkan proyek** opens your own projects. The directory contains 217 entries grouped into 70 topics. It covers [ITB Metallurgical Engineering 2024](https://six.itb.ac.id/pub/kur2024/125), [UPN Veteran Yogyakarta Metallurgical Engineering 2023](https://metalurgi.upnyk.ac.id/page/kurikulum-2023) and [ITS Materials Engineering 2023–2028](https://www.its.ac.id/tmaterial/program-sarjana/). All 217 course entries link to at least one exercise for a specific task. This count describes the directory. Individual exercises cover part of each syllabus. Course codes can repeat, even within one curriculum.
 
 1. Choose a module. **Mulai contoh** loads a worked example. **Data sendiri** starts a blank measurement table. Confirm the sample code, date and specimen parameters.
 2. Type readings, paste a table or import CSV/TSV (600 KB) or a simple XLSX workbook (2.5 MB). Select the sheet and map columns and source units. Use up to 1,000 readings and 50 source columns. Spreadsheet formulas use cached values. For decimal commas, separate columns with tabs or semicolons.
@@ -99,6 +99,14 @@ For self-hosting, apply [the R5 migration](supabase/migrations/20261220101041_la
 Try **MG2115 → Sketsa spesimen** and switch rows to compare dimensions. **WI2004 → Glosarium dua bahasa** accepts free text and supports filtering in either language. For **TL234856 → Catatan lapangan**, use only approved, anonymized notes. Linking local evidence records a SHA-256 digest. The evidence file stays on the device. Table imports, notes and digests are saved with the project.
 
 For self-hosting, apply [the R6 migration](supabase/migrations/20261220103807_lab_r6_support.sql) after R5. It accepts 65 project kinds for 66 exercises, preserving the shared grade kind for copper and gold. It retains row and size limits and leaves owner policies intact.
+
+### R7 general courses and campus activities
+
+[Course map, workflows and interpretation in Indonesian](docs/lab-r7.md) cover the final 14 course entries. **Etika & warga** offers a Pancasila case worksheet, a citizens’ forum and a reflection on ethics. **Kegiatan kampus** adds a civil service plan, a KKN project review and a weekly sports log. The worksheets check for missing entries without grading opinions, beliefs or physical fitness.
+
+Try **1000143 → Capaian KKN**. The sample has three distinct outputs, two at or above target and one missing an evidence reference. Filter the results to show items requiring attention, select **Sunting keluaran 3** and enter an approved evidence code. The project stores the entered text. Use fictional cases and omit identifying or sensitive information. Export the outline as TXT, or use the regular CSV, PNG and printable report.
+
+For self-hosting, apply [the R7 migration](supabase/migrations/20261220111221_lab_r7_common.sql) after R6. The expanded allowlist includes 71 project kinds for 72 exercises, retaining all older types, ownership policies, row limits and payload limits.
 
 **Measurement assumptions**
 

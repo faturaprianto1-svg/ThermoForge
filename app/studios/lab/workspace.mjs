@@ -160,7 +160,7 @@ export default function mount({ parentElement, data }) {
     return `<div class="stack">
       <div class="between"><h1>Cari mata kuliah</h1>${btn("home", "Semua praktikum", "grid", "link")}</div>
       <div class="lookup">
-        <label class="field">Nama, kode, atau topik<input id="tf-query" type="search" maxlength="100" value="${esc(search.query)}" placeholder="Kalkulus, magang, pelat kapal, MG2115…"></label>
+        <label class="field">Nama, kode, atau topik<input id="tf-query" type="search" maxlength="100" value="${esc(search.query)}" placeholder="KKN, Pancasila, kalor, MG2115…"></label>
         <label class="field">Kampus<select id="tf-school">${options(
           [
             ["", "Semua kampus"],
@@ -173,7 +173,7 @@ export default function mount({ parentElement, data }) {
         <label class="field">Semester<select id="tf-term">${options([["", "Semua"], ...Array.from({ length: 8 }, (_, i) => [String(i + 1), i + 1]), ["Pilihan", "Pilihan & jalur"]], search.term)}</select></label>
       </div>
       <div id="tf-courses" class="stack">${courseList()}</div>
-      <details><summary>Asal kurikulum dan batas cakupan</summary><p>Setiap entri mewakili satu mata kuliah di satu kampus. Alat yang tersedia membantu tugas tertentu. Rencana berikutnya belum tersedia.</p>
+      <details><summary>Asal kurikulum dan batas cakupan</summary><p>Setiap entri mewakili satu mata kuliah di satu kampus. Alat yang tersedia membantu tugas tertentu. Setiap latihan membahas sebagian tugas di mata kuliah tersebut.</p>
       ${Object.entries(data.catalog.campuses)
         .map(
           ([key, [name, year, link]]) =>
@@ -190,7 +190,7 @@ export default function mount({ parentElement, data }) {
       .slice(start, start + 6)
       .map(({ school, semester, code, name, topic, tools, index }) => {
         const [stage, title, now, next] = data.catalog.topics[topic];
-        const future = ["R1", "R2", "R3", "R4", "R5", "R6"].includes(stage)
+        const future = /^R\d+$/.test(stage)
           ? ""
           : `<p class="small">${stage === "Di luar cakupan" ? "Di luar cakupan" : "Usulan · " + esc(stage)} · ${esc(next)}</p>`;
         return `<div class="course-match">
@@ -351,6 +351,8 @@ export default function mount({ parentElement, data }) {
     basics: ["Hitungan teknik", ["convert", "calculus", "regression", "work"]],
     physical: ["Fisika & gambar", ["gas", "calorimetry", "drawing", "symbols"]],
     writing: ["Laporan & praktik", ["glossary", "references", "figures", "fieldbook"]],
+    society: ["Etika & warga", ["values", "civic", "ethics"]],
+    campus: ["Kegiatan kampus", ["stewardship", "outreach", "activity"]],
   };
   function home() {
     const active = Object.keys(families).find((k) => families[k][1].includes(selected));
@@ -456,10 +458,11 @@ export default function mount({ parentElement, data }) {
     }
   }
   function methodSources(p) {
-    if (specialtyCatalog[p.k] || evidenceCatalog[p.k] || supportCatalog[p.k]) {
+    const release = specialtyCatalog[p.k] ? "R4" : moduleFor(p).release;
+    if (release) {
       const url =
-        `https://github.com/faturaprianto1-svg/ThermoForge/blob/main/docs/lab-${supportCatalog[p.k] ? "r6" : evidenceCatalog[p.k] ? "r5" : "r4"}.md#${p.k}`;
-      return `<p class="small"><a href="${url}" target="_blank" rel="noopener noreferrer">Rujukan dan contoh hitungan ↗</a></p>`;
+        `https://github.com/faturaprianto1-svg/ThermoForge/blob/main/docs/lab-${release.toLowerCase()}.md#${p.k}`;
+      return `<p class="small"><a href="${url}" target="_blank" rel="noopener noreferrer">${release === "R7" ? "Panduan dan contoh" : "Rujukan dan contoh hitungan"} ↗</a></p>`;
     }
     if (!["furnace", "thermo"].includes(p.k)) return "";
     const ids = [
@@ -481,7 +484,7 @@ export default function mount({ parentElement, data }) {
     const m = moduleFor(P);
     return `<div class="split">${panel(
       intro("Identitas praktikum", "Lengkapi informasi yang akan muncul di laporan.") +
-        (P.k === "fieldbook" ? '<p class="callout warn">Gunakan alias dan data yang diizinkan saja. Identitas, catatan dan tabel tersimpan bersama proyek. Hilangkan informasi pribadi dan rahasia industri terlebih dahulu.</p>' : "") +
+        (P.k === "fieldbook" || commonCatalog[P.k] ? '<p class="callout warn">Gunakan alias dan data yang diizinkan saja. Identitas, catatan dan tabel tersimpan bersama proyek. Hapus identitas orang, keyakinan pribadi, informasi medis dan rahasia industri sebelum mengisi.</p>' : "") +
         field("Nama proyek", "name", P.name) +
         `<div class="grid">${field(m.textCols ? "Kode dokumen" : "Kode sampel", "code", P.code)}${field(m.textCols ? "Tanggal catatan" : "Tanggal pengujian", "date", P.date, "date")}</div>` +
         field("Mata kuliah", "course", P.course) +
@@ -632,6 +635,7 @@ export default function mount({ parentElement, data }) {
   function emptyLabRow(m) {
     const row = Array(m.cols.length).fill("");
     if (P.k === "fieldbook") row[4] = "-";
+    for (const j of m.optional || []) row[j] = "-";
     return row;
   }
   function editableCell(m, v, i, j) {
@@ -642,16 +646,109 @@ export default function mount({ parentElement, data }) {
         : v;
     return `<input inputmode="${text ? "text" : "decimal"}" aria-label="${m.cols[j]} baris ${i + 1}" data-cell="${i},${j}" maxlength="${text ? 240 : 32}" value="${esc(value)}">`;
   }
+  function worksheetEditor(m) {
+    return `<div class="worksheet stack">
+        ${P.rows
+          .map(
+            (row, i) => `<fieldset>
+          <legend>${m.entry} ${i + 1}</legend>
+          <div class="sheet-fields">${row
+            .map((v, j) => {
+              const attrs = `data-cell="${i},${j}" aria-label="${m.cols[j]} baris ${i + 1}"`;
+              const choices = m.choices?.[j];
+              let control;
+              if (choices) {
+                const selected = num(v);
+                control = `<select ${attrs} aria-describedby="tf-choice-${i}"><option value="">Pilih sila…</option>${choices.map((l, k) => `<option value="${k + 1}" ${selected === k + 1 ? "selected" : ""}>Sila ${k + 1} · ${esc(l)}</option>`).join("")}</select>
+                  <small class="choice-detail" id="tf-choice-${i}" aria-live="polite">${esc(choices[selected - 1])}</small>`;
+              } else if (m.textCols.includes(j)) {
+                const optional = m.optional.includes(j);
+                control = `<textarea ${attrs} maxlength="240" rows="2" ${optional ? 'placeholder="Boleh disusulkan"' : ""}>${esc(v === "-" && optional ? "" : v)}</textarea>`;
+              } else {
+                control = `<input ${attrs} inputmode="decimal" maxlength="32" value="${esc(v)}" placeholder="${esc(m.hints?.[j] || "")}">`;
+              }
+              return `<label class="field ${choices || (!m.choices && row.length % 2 === 1 && j === row.length - 1) ? "wide" : ""}"><span>${m.cols[j]}${m.optional.includes(j) ? " <small>· opsional</small>" : ""}</span>${control}</label>`;
+            })
+            .join("")}</div>
+          ${P.rows.length > 1 ? btn("remove:" + i, "Hapus " + m.entry.toLowerCase() + " " + (i + 1), "bin", "link muted") : ""}
+        </fieldset>`,
+          )
+          .join("")}
+      </div>`;
+  }
+  function worksheetReview(p, d, interactive) {
+    const m = moduleFor(p);
+    const count = d.pending.filter(Boolean).length;
+    const indices = d.order || d.rows.map((_, i) => i);
+    return `<section class="review-board stack"><div class="between">
+        <h3>${m.board}</h3>
+        ${interactive ? btn("outline", "Unduh teks", "download", "tool") : ""}</div>
+        ${interactive && count ? `<label class="check"><input type="checkbox" id="tf-pending">Hanya yang perlu ditinjau (${count})</label>` : ""}
+        <div class="review-list">
+        ${indices
+          .map((i) => {
+            const row = d.rows[i],
+              pending = d.pending[i];
+            const status = p.k === "values" ? row.at(-2) : row.at(-1);
+            const title =
+              p.k === "values" ? `Sila ${row[0]} · ${row.at(-1)}` : row[m.textCols[0]];
+            return `<article class="record" data-pending="${pending}">
+            <div class="between"><small class="mono">${m.entry} ${i + 1}</small><span class="tag ${pending ? "warning" : "success"}">${esc(status)}</span></div>
+            <h4>${esc(title).replaceAll("/", "/<wbr>")}</h4>
+            <dl>${row
+              .map((v, j) => {
+                if (
+                  p.k === "values"
+                    ? j === 0 || j >= m.cols.length
+                    : j === m.textCols[0] || j === row.length - 1
+                )
+                  return "";
+                const entry = typeof v === "number" ? fmt(v, 5) : v;
+                return `<div><dt>${esc(d.head[j])}</dt><dd>${entry === "-" ? "Belum dicatat" : esc(entry)}</dd></div>`;
+              })
+              .join("")}</dl>
+            ${interactive ? btn("revise:" + i, "Sunting " + m.entry.toLowerCase() + " " + (i + 1), "edit", "link") : ""}
+          </article>`;
+          })
+          .join("")}</div></section>`;
+  }
+  function worksheetText(p) {
+    const m = moduleFor(p),
+      d = calc(p);
+    const lines = [
+      p.name,
+      p.course + (p.curriculum ? " · " + p.curriculum.campus + " " + p.curriculum.code : ""),
+      p.date + " · " + p.code,
+      p.source,
+      p.origin || "",
+      m.board.toUpperCase(),
+    ];
+    for (const i of d.order || d.rows.map((_, i) => i)) {
+      lines.push("", m.entry + " " + (i + 1));
+      d.rows[i].forEach((v, j) =>
+        lines.push(
+          d.head[j] +
+            " — " +
+            (v === "-" ? "Belum dicatat" : typeof v === "number" ? compact(v) : v),
+        ),
+      );
+    }
+    lines.push("", d.method, d.interpretation, p.note || "");
+    download(
+      new Blob([lines.join(nl)], { type: "text/plain;charset=utf-8" }),
+      p.k + "-catatan.txt",
+    );
+  }
   function dataPage() {
     const m = moduleFor(P),
       s = P.k === "sieve",
       g = P.k === "grade";
     return `<div class="split">${panel(`<div class="between"><h2>${m.textCols ? "Isi dokumen" : "Data pengujian"}</h2><div class="cluster">${btn("upload", "Unggah data", "upload", "tool")}${btn("paste", "Tempel", "copy", "tool")}${btn("template:" + instrument(P), "Templat", "download", "tool")}</div></div>
  ${m.textCols ? `<p class="small">${m.tip}</p>` : ""}
- <div class="table-box"><table class="data"><thead><tr><th>No.</th>${m.cols.map((l) => "<th>" + l + "</th>").join("")}${!g ? "<th></th>" : ""}</tr></thead><tbody>${P.rows.map((row, i) => `<tr><td class="muted">${i + 1}</td>${row.map((v, j) => `<td>${j === 0 && (g || (s && i === P.rows.length - 1)) ? esc(v) : editableCell(m, v, i, j)}</td>`).join("")}${g ? "" : `<td>${(s && i === P.rows.length - 1) || P.rows.length <= (m.min || 2) ? "" : sq("remove:" + i, "Hapus baris " + (i + 1), "bin", "plain muted")}</td>`}</tr>`).join("")}</tbody></table></div>
- <div class="between">${!g && m.max !== 1 ? btn("add", "Tambah baris", "plus", "link") : ""}${btn("clear", "Kosongkan tabel", "", "link muted")}</div>`)}
+ ${m.entry ? worksheetEditor(m) : `<div class="table-box"><table class="data"><thead><tr><th>No.</th>${m.cols.map((l) => "<th>" + l + "</th>").join("")}${!g ? "<th></th>" : ""}</tr></thead><tbody>${P.rows.map((row, i) => `<tr><td class="muted">${i + 1}</td>${row.map((v, j) => `<td>${j === 0 && (g || (s && i === P.rows.length - 1)) ? esc(v) : editableCell(m, v, i, j)}</td>`).join("")}${g ? "" : `<td>${(s && i === P.rows.length - 1) || P.rows.length <= (m.min || 2) ? "" : sq("remove:" + i, "Hapus baris " + (i + 1), "bin", "plain muted")}</td>`}</tr>`).join("")}</tbody></table></div>`}
+ <div class="between">${!g && m.max !== 1 ? btn("add", m.entry ? "Tambah " + m.entry.toLowerCase() : "Tambah baris", "plus", "link") : ""}${btn("clear", "Kosongkan tabel", "", "link muted")}</div>`)}
  <div class="stack">${panel(`<div class="between"><h3>Ringkasan data</h3><span class="tag" id="tf-source">${esc(P.source)}</span></div><div id="tf-data-info" class="stack" aria-live="polite">${dataInfo()}</div>`)}
- ${P.k === "fieldbook" ? evidencePicker() : ""}${P.k === "tensile" ? elasticFields() : ""}${panel(`<h3 class="row">${ic("book")} Petunjuk</h3><p>${m.textCols ? "Gunakan satu baris per entri, maksimal 240 karakter per sel teks. Tanda minus menandai informasi yang belum ada." : m.tip}</p>${P.source.startsWith("Data contoh") && s ? `<div class="callout">Coba ubah massa 50 g menjadi 40 g di baris kedua, lalu periksa neraca massa.</div>` : ""}${btn("restore", "Muat ulang data contoh", "", "btn")}`)}</div></div>`;
+ ${P.k === "fieldbook" ? evidencePicker() : ""}${P.k === "tensile" ? elasticFields() : ""}${panel(`<h3 class="row">${ic("book")} Petunjuk</h3><p>${m.entry ? "Kosongkan isian opsional jika belum tersedia. Tanda minus mewakili isian itu dalam CSV. Maksimal 240 karakter per kolom teks." : m.textCols ? "Gunakan satu baris per entri, maksimal 240 karakter per sel teks. Tanda minus menandai informasi yang belum ada." : m.tip}</p>${P.source.startsWith("Data contoh") && s ? `<div class="callout">Coba ubah massa 50 g menjadi 40 g di baris kedua, lalu periksa neraca massa.</div>` : ""}${btn("restore", "Muat ulang data contoh", "", "btn")}`)}</div></div>`;
   }
   function elasticFields() {
     return panel(
@@ -669,6 +766,7 @@ export default function mount({ parentElement, data }) {
           pair("Terkumpul", fmt(c.total, 4) + " g") +
           pair("Selisih", (c.diff > 0 ? "+" : "") + fmt(c.diff, 4) + " g")
         : pair("Jumlah baris", P.rows.length)) +
+      (c.result?.pending ? pair("Perlu ditinjau", c.result.pending.filter(Boolean).length) : "") +
       `<div class="callout ${!c.ok || c.warn ? "warn" : "ok"}">${!c.ok ? c.list.find((x) => !x.ok).txt : c.warn ? "Ada selisih massa. Periksa di tahap validasi." : "Data siap divalidasi."}</div>`
     );
   }
@@ -749,7 +847,7 @@ export default function mount({ parentElement, data }) {
     let ymax = s || p.k === "phase" ? 100 : ceil + extra;
     // Counts and publication years are integers, even with one entry.
     let intervals = 5;
-    if (m.textCols) {
+    if (m.textCols && !m.fractional) {
       ymin = p.k === "references" ? floor - 1 : 0;
       const range = ceil - ymin + 1;
       intervals = Math.min(5, range);
@@ -909,8 +1007,8 @@ export default function mount({ parentElement, data }) {
       details.push(["Acuan metode", "ThermoForge Lab R4 · " + p.k + " · v1"]);
     if (evidenceCatalog[p.k])
       details.push(["Acuan metode", "ThermoForge Lab R5 · " + p.k + " · v1"]);
-    if (supportCatalog[p.k])
-      details.push(["Acuan metode", "ThermoForge Lab R6 · " + p.k + " · v1"]);
+    if (supportCatalog[p.k] || commonCatalog[p.k])
+      details.push(["Acuan metode", "ThermoForge Lab " + moduleFor(p).release + " · " + p.k + " · v1"]);
     if (p.evidence) details.push(["Berkas foto asli", p.evidence.name]);
     if (p.k === "stats")
       details.push(["Satuan", p.unit], ["Kelompok pada ringkasan", d.additional.rows[0][0]]);
@@ -979,6 +1077,7 @@ export default function mount({ parentElement, data }) {
       (rows.length
         ? `<div class="stack">${rows.map(([k, v]) => pair(k, typeof v === "number" ? fmt(v, 5) : esc(v))).join("")}</div>`
         : "") +
+      (commonCatalog[p.k] && P.step === 3 ? worksheetReview(p, d, true) : "") +
       supportResults(p, d) +
       surveyMap(p, d) +
       streamList(p, d) +
@@ -1239,7 +1338,7 @@ export default function mount({ parentElement, data }) {
  ${d.interpretation ? `<p>${esc(d.interpretation)}</p>` : ""}
  ${P.chart ? `<figure><h3>${m.textCols ? "Ringkasan entri" : "Grafik pengujian"}</h3>${graph(P, q, printing)}${legend(P, q)}</figure>` : ""}
  ${P.method ? `<div><h3>${m.textCols ? "Cara pemeriksaan" : "Metode perhitungan"}</h3><p>${d.method}</p>${d.traces.map((t, i) => `<p class="small">${m.metrics[i][0]} · ${t}</p>`).join("")}</div>` : ""}
- ${P.table ? `<div class="stack"><h3>${m.textCols ? "Entri dokumen" : "Hasil pengujian"} · ${esc(P.code)}</h3>${table(d.head, d.rows)}</div>` : ""}
+ ${P.table ? m.entry ? worksheetReview(P, d, false) : `<div class="stack"><h3>${m.textCols ? "Entri dokumen" : "Hasil pengujian"} · ${esc(P.code)}</h3>${table(d.head, d.rows)}</div>` : ""}
  ${
    q
      ? `<div class="stack"><h3>Pembanding · ${esc(q.name)}</h3><p>${esc(q.code)} · ${esc(q.source)} · ${esc(q.date)}${q.origin ? " · " + esc(q.origin) : ""}${moduleFor(
@@ -1258,7 +1357,7 @@ export default function mount({ parentElement, data }) {
       `<h2>Isi laporan</h2>${[
         ["chart", "Grafik"],
         ["method", moduleFor(P).textCols ? "Cara pemeriksaan" : "Metode perhitungan"],
-        ["table", "Tabel hasil"],
+        ["table", commonCatalog[P.k] ? "Rincian entri" : "Tabel hasil"],
         ...(P.bond || comparisonIssue(P, refP())
           ? []
           : [["comparison", "Perbandingan sampel"]]),
@@ -1270,7 +1369,7 @@ export default function mount({ parentElement, data }) {
         .join(
           "",
         )}${line}${btn("pdf", "Cetak / Simpan PDF", "file", "btn accent")}<p class="small">Pilih “Simpan sebagai PDF” di dialog cetak browser. Nonaktifkan header dan footer agar hasil lebih rapi.</p>`,
-    )}${panel(`<h3>Unduh hasil terpisah</h3>${btn("csv", "Tabel hasil CSV", "download")}${btn("png", "Grafik PNG", "chart")}<p class="small">CSV memuat seluruh baris sampel utama. PNG mengikuti pilihan perbandingan.</p>`)}</div></div>`;
+    )}${panel(`<h3>Unduh hasil terpisah</h3>${commonCatalog[P.k] ? btn("outline","Catatan TXT","download") : ""}${btn("csv", "Tabel hasil CSV", "download")}${btn("png", "Grafik PNG", "chart")}<p class="small">CSV memuat seluruh baris sampel utama. PNG mengikuti pilihan perbandingan.</p>`)}</div></div>`;
   }
   function work() {
     const i = P.step;
@@ -1353,7 +1452,7 @@ export default function mount({ parentElement, data }) {
                 (i === 1 &&
                   errors.list.some((x) => x.title === "Konservasi logam" && !x.ok)))));
       cell.setAttribute("aria-invalid", invalid);
-      cell.setAttribute("aria-describedby", "tf-data-info");
+      cell.setAttribute("aria-describedby", (moduleFor(P).choices?.[j] ? "tf-choice-" + i + " " : "") + "tf-data-info");
     }
   }
   function mapDialog(hasHeader) {
@@ -1503,6 +1602,10 @@ export default function mount({ parentElement, data }) {
       }
       rows.at(-1)[0] = "Pan";
     }
+    if (m.optional) {
+      for (const row of rows)
+        for (const j of m.optional) if (!String(row[j]).trim()) row[j] = "-";
+    }
     if (m.textCols && rows.some(row => m.textCols.some(j => row[j].length > 240))) {
       err.textContent = "Gunakan maksimal 240 karakter per sel teks.";
       return;
@@ -1514,7 +1617,7 @@ export default function mount({ parentElement, data }) {
     P.imported = {
       version: 1,
       units,
-      headers: P.k === "fieldbook" ? [] : headers.map((h) => String(h).slice(0, 100)),
+      headers: P.k === "fieldbook" || commonCatalog[P.k] ? [] : headers.map((h) => String(h).slice(0, 100)),
       at: new Date().toISOString(),
     };
     P.rows = rows;
@@ -1531,7 +1634,7 @@ export default function mount({ parentElement, data }) {
       P.source.startsWith("Data contoh")
     )
       P.conditions = "";
-    P.source = P.k === "fieldbook" ? "Impor catatan" : importData.name;
+    P.source = P.k === "fieldbook" || commonCatalog[P.k] ? "Impor catatan" : importData.name;
     sourceSheet = null;
     importData = null;
     P.why = "";
@@ -1776,6 +1879,16 @@ export default function mount({ parentElement, data }) {
       }
     }
     switch (a) {
+      case "outline":
+        if (commonCatalog[P.k] && check(P).ok) worksheetText(P);
+        break;
+      case "revise": {
+        const row = P.rows[+b], m = moduleFor(P);
+        const j = m.optional.find(j => row[j] === "-") ?? (P.k === "outreach" ? 3 : m.textCols[0]);
+        go(1);
+        Q(`[data-cell="${b},${j}"]`)?.focus();
+        break;
+      }
       case "retry":
         syncClient.sync();
         break;
@@ -2176,7 +2289,11 @@ export default function mount({ parentElement, data }) {
     }
     if (f.dataset.cell) {
       let [i, j] = f.dataset.cell.split(",");
-      P.rows[i][j] =
+      const m = moduleFor(P);
+      if (m.choices?.[j]) Q("#tf-choice-" + i).textContent = m.choices[j][num(f.value) - 1] || "";
+      if (m.entry && f.tagName === "TEXTAREA")
+        f.value = f.value.replace(/[\r\n\t]+/g, " ");
+      P.rows[i][j] = m.optional?.includes(+j) && !f.value.trim() ? "-" :
         j === "2" && isGold(P) && Number.isFinite(num(f.value))
           ? percent(f.value, "g/t")
           : f.value;
@@ -2207,6 +2324,11 @@ export default function mount({ parentElement, data }) {
   });
   listen("change", async (e) => {
     const f = e.target;
+    if (f.id === "tf-pending") {
+      for (const el of A(".record[data-pending]"))
+        el.hidden = f.checked && el.dataset.pending === "false";
+      return;
+    }
     if (f.id === "tf-view-row") {
       Q(".sketch h3").textContent = moduleFor(P).name + " · baris " + (+f.value+1);
       Q(".tf-sketch").innerHTML = sketch(P.k,calc(P).rows[+f.value]);

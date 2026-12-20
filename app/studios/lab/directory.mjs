@@ -1,5 +1,11 @@
 // A match indicates an available exercise, never completion of a whole course.
 const activities = {
+  values: ["values"],
+  civic: ["civic"],
+  ethics: ["ethics"],
+  stewardship: ["stewardship"],
+  outreach: ["outreach"],
+  activity: ["activity"],
   math: ["convert", "calculus", "regression", "compute"],
   physics: ["work", "gas", "calorimetry", "convert"],
   essay: ["glossary", "references", "figures"],
@@ -66,6 +72,12 @@ const activities = {
   surface: ["coating"],
 };
 const aliases = {
+  values: "sila argumen studi kasus nilai keadilan",
+  civic: "pkn ppkn forum warga musyawarah hak kewajiban kewarganegaraan",
+  ethics: "refleksi nilai etika kejujuran integritas agama",
+  stewardship: "widya mwat yasa pengabdian sipil aksi tanggung jawab bela negara",
+  outreach: "kkn kuliah kerja nyata indikator capaian program warga pengabdian masyarakat target",
+  activity: "olah raga olahraga jurnal aktivitas fisik mingguan sesi",
   math: "konversi satuan gradien turunan integral trapesium kalkulus regresi linear residu interpolasi",
   physics:
     "usaha gaya mekanika perpindahan gas ideal isoterm tekanan volume kalor sensibel kalorimetri",
@@ -181,7 +193,7 @@ function findCourses(catalog, query = "", campus = "", term = "") {
             : active;
       const score =
         (words.every((w) => direct.includes(w)) ? 4 : 0) +
-        (["R1", "R2", "R3", "R4", "R5", "R6"].includes(phase) ? 2 : 0) +
+        (/^R\d+$/.test(phase) ? 2 : 0) +
         (active.length ? 1 : 0);
       return [{ school, semester, code, name, topic, index, tools, score }];
     })
