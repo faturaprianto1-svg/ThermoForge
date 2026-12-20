@@ -98,12 +98,12 @@ def render_auth_gate(
             brand_lockup = (
                 f"""
                 <div class="tf-auth-brand-row">
-                    <img class="tf-auth-brand-img" src="{logo_uri}" alt="ThermoForge emblem" />
-                    <div class="tf-eyebrow">Member Access</div>
+                    <img class="tf-auth-brand-img" src="{logo_uri}" alt="" />
+                    <div class="tf-auth-wordmark">ThermoForge</div>
                 </div>
                 """
                 if logo_uri
-                else '<div class="tf-eyebrow">Member Access</div>'
+                else '<div class="tf-auth-wordmark">ThermoForge</div>'
             )
             _render_html(
                 f"""
@@ -111,14 +111,13 @@ def render_auth_gate(
                     {brand_lockup}
                     <h1 class="tf-auth-hero-title">Engineering Beyond Calculation.</h1>
                     <p class="tf-auth-hero-copy">
-                        Create your personal account with an email address and custom nickname to access
-                        step-by-step thermodynamic solvers, P-V cycle plots, NIST-JANAF equilibrium workbenches,
-                        and interactive 3D Blast Furnace Studio models.
+                        Find your course in ThermoForge Lab, analyze measurements and save your projects.
+                        Explore thermal cycles and blast furnace models from the same account.
                     </p>
                     <div class="tf-auth-highlights">
                         <div class="tf-auth-hl-item">
-                            <strong>Deterministic Calculators</strong>
-                            <span>Unit Converter, Ideal Gas Law, and Sensible Heat with stacked derivations.</span>
+                            <strong>ThermoForge Lab</strong>
+                            <span>Compare flotation recovery, estimate grinding energy and export your lab report.</span>
                         </div>
                         <div class="tf-auth-hl-item">
                             <strong>Blast Furnace Studio &amp; 3D</strong>

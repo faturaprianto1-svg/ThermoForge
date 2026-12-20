@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from base64 import b64encode
 from hashlib import sha256
 from pathlib import Path
@@ -26,20 +27,21 @@ def storage_namespace(email: str) -> str:
 # independently executable under Node, without the DOM or a bundler.
 _images = {
     name: b64encode((_ASSETS / f"{name}.webp").read_bytes()).decode("ascii")
-    for name in ("hero", "sieve", "grade", "corrosion", "tensile")
+    for name in ("logo", "sieve", "gold", "grade", "corrosion", "tensile")
 }
+_catalog = json.loads(_source("courses.json"))
 _workspace = st.components.v2.component(
     "thermoforge_lab_cloud",
     html=_source("lab.html"),
     css=_source("lab.css"),
     js="\n".join(
         _source(name)
-        for name in ("analysis.mjs", "imports.mjs", "cloud.mjs", "workspace.mjs")
+        for name in ("analysis.mjs", "imports.mjs", "directory.mjs", "cloud.mjs", "workspace.mjs")
     ),
 )
 
 
-def render_lab(*, email: str, theme: str, cloud: dict | None = None) -> None:
+def render_lab(*, email: str, theme: str, cloud: dict | None = None, entry: dict | None = None) -> None:
     """Use the verified account for the cloud workspace and legacy browser import."""
     if not email.strip():
         st.error("Sign in to access ThermoForge Lab.")
@@ -51,6 +53,8 @@ def render_lab(*, email: str, theme: str, cloud: dict | None = None) -> None:
             "account": account,
             "dark": theme == "dark",
             "images": _images,
+            "catalog": _catalog,
+            "entry": entry,
             "cloud": cloud,
         },
     )

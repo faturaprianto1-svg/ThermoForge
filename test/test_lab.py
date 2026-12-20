@@ -51,10 +51,31 @@ def test_lab_deep_link_and_navigation(tmp_path, monkeypatch):
     assert at.query_params["module"] == "thermoforge-lab"
 
 
+def test_lab_course_entry_and_resume(tmp_path, monkeypatch):
+    monkeypatch.setenv("THERMOFORGE_AUTH_DB_PATH", str(tmp_path / "local.db"))
+    monkeypatch.setenv("THERMOFORGE_RESEARCH_DB_PATH", str(tmp_path / "research.db"))
+    at = AppTest.from_file(str(ROOT / "app" / "main.py"), default_timeout=25).run()
+    for key, value in (
+        ("email", "entry@example.org"), ("nickname", "CourseUser"),
+        ("password", "Forge2026!"), ("confirm", "Forge2026!"),
+    ):
+        at.text_input(key="auth_reg_" + key).input(value)
+    at.button(key="auth_register_submit").click().run()
+    for action in ("ov_course_btn", "ov_resume_btn"):
+        at.text_input(key="ov_lab_search").input("MG2213")
+        at.button(key=action).click().run()
+        assert not at.exception
+        assert at.query_params["module"] == "thermoforge-lab"
+        assert at.get("bidi_component")
+        at.button(key="nav_overview").click().run()
+
+
 def test_lab_browser_calculations():
     node = shutil.which("node")
     if not node or int(subprocess.check_output(
         [node, "-p", "process.versions.node.split('.')[0]"], text=True
     )) < 20:
         pytest.skip("Node 20+ required for the browser calculation tests")
-    subprocess.run([node, "--test", "test/lab.test.mjs"], cwd=ROOT, check=True)
+    subprocess.run(
+        [node, "--test", "test/lab.test.mjs", "test/lab-r1.test.mjs"], cwd=ROOT, check=True
+    )

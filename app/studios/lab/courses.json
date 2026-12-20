@@ -1,0 +1,564 @@
+{
+  "campuses": {
+    "ITB": [
+      "Teknik Metalurgi",
+      "2024",
+      "https://six.itb.ac.id/pub/kur2024/125"
+    ],
+    "UPN": [
+      "Teknik Metalurgi · UPN Veteran Yogyakarta",
+      "2023",
+      "https://metalurgi.upnyk.ac.id/page/kurikulum-2023"
+    ],
+    "ITS": [
+      "Teknik Material",
+      "2023–2028",
+      "https://www.its.ac.id/tmaterial/program-sarjana/"
+    ]
+  },
+  "topics": {
+    "sieve": [
+      "R1",
+      "Pengayakan dan energi Bond",
+      "D10, D50, D80",
+      "Pasangkan D80 umpan dan produk. Hitung energi spesifik dan ukur pengaruh ukuran target."
+    ],
+    "grade": [
+      "R1",
+      "Neraca logam Au dan Cu",
+      "Dua produk, kadar %",
+      "Hitung logam ke konsentrat dan tailing. Bandingkan kadar g/t, perolehan logam dan perolehan massa."
+    ],
+    "float": [
+      "R1",
+      "Hasil flotasi",
+      "Neraca dua produk",
+      "Bandingkan dua percobaan Cu atau Au. Tandai kenaikan kadar yang disertai penurunan perolehan."
+    ],
+    "intro": [
+      "R1",
+      "Peta proses",
+      "Contoh Lab terpisah",
+      "Ikuti satu sampel dari bijih, konsentrat, logam hingga pengujian sifat."
+    ],
+    "ops": [
+      "R1",
+      "Operasi penggerusan",
+      "Data ayakan",
+      "Tentukan F80 dan P80 dari dua kurva yang mewakili operasi yang sama."
+    ],
+    "hydro": [
+      "R2",
+      "Pelindian dan elektrolisis",
+      "Belum ada modul khusus",
+      "Olah data konsentrasi dan volume menjadi ekstraksi kumulatif. Bandingkan massa endapan dengan hukum Faraday."
+    ],
+    "phase": [
+      "R2",
+      "Diagram fasa biner",
+      "Belum ada aturan tuas",
+      "Gunakan garis ikat yang bersumber untuk menghitung fraksi dua fasa pada suhu tertentu."
+    ],
+    "heat": [
+      "R2",
+      "Siklus panas dan sifat",
+      "Simulasi siklus termal",
+      "Pasangkan riwayat suhu dengan kekerasan terukur. Pisahkan lintasan suhu dari prediksi mikrostruktur."
+    ],
+    "stats": [
+      "R2",
+      "Statistika praktikum",
+      "Perbandingan dua sampel",
+      "Kelompokkan ulangan, hitung rerata, simpangan baku sampel dan interval dengan asumsi yang terlihat."
+    ],
+    "analytical": [
+      "R2",
+      "Kalibrasi analitik",
+      "Impor data Lab",
+      "Susun kurva standar, cek rentang dan faktor pengenceran sebelum meneruskan kadar ke neraca."
+    ],
+    "strength": [
+      "R2",
+      "Uji tarik dan kekerasan",
+      "UTS, regangan teknik",
+      "Pilih daerah elastis, hitung E dan perpotongan offset 0,2% saat datanya cukup."
+    ],
+    "character": [
+      "R2",
+      "Karakterisasi bahan",
+      "Uji tarik teknik",
+      "Mulai dari kekerasan Vickers dan pengulangan. Berikutnya tambah metalografi berskala dan jarak bidang XRD."
+    ],
+    "kinetic": [
+      "R2",
+      "Kinetika reaksi",
+      "Belum ada regresi kinetika",
+      "Bandingkan model terhadap data waktu dan konversi. Periksa residu sebelum menghitung energi aktivasi."
+    ],
+    "rust": [
+      "R2",
+      "Korosi kupon",
+      "Kehilangan massa",
+      "Bandingkan kupon kontrol dan perlakuan pada basis yang sama. Bedakan korosi seragam dan sumuran."
+    ],
+    "power": [
+      "R2",
+      "Arus dan muatan",
+      "Belum ada modul khusus",
+      "Hubungkan arus dan waktu dengan muatan, massa endapan serta energi sel."
+    ],
+    "basic": [
+      "R2",
+      "Data praktikum dasar",
+      "Impor per modul",
+      "Catat ulangan, satuan dan ketidakpastian alat. Ekspor tabel pengukuran dengan jejak koreksi."
+    ],
+    "chem": [
+      "R2",
+      "Larutan dan stoikiometri",
+      "Gas ideal dan reaksi tertentu",
+      "Latih konversi mol, konsentrasi dan pengenceran dengan pemeriksaan satuan."
+    ],
+    "thesis": [
+      "R2",
+      "Bukti untuk laporan",
+      "Ekspor CSV, PNG, cetak",
+      "Rekam asal data, revisi dan batas metode. Biarkan mahasiswa menulis interpretasi dan kesimpulan."
+    ],
+    "math": [
+      "Pendukung",
+      "Hitungan teknik",
+      "Langkah hitung",
+      "Gunakan kasus konversi, interpolasi dan regresi sebagai latihan pendamping."
+    ],
+    "physics": [
+      "Pendukung",
+      "Fisika teknik",
+      "Gas ideal, kalor, P–V",
+      "Periksa satuan dan gambarkan hubungan antara variabel fisis."
+    ],
+    "essay": [
+      "Pendukung",
+      "Penulisan ilmiah",
+      "Laporan Lab",
+      "Sediakan glosarium dua bahasa, daftar sumber dan pemeriksaan kelengkapan gambar."
+    ],
+    "intern": [
+      "Pendukung",
+      "Catatan lapangan",
+      "Identitas sampel",
+      "Hubungkan catatan observasi dan berkas data yang boleh dibagikan. Samarkan data industri."
+    ],
+    "general": [
+      "Di luar cakupan",
+      "Mata kuliah umum",
+      "Tidak ditargetkan",
+      "Gunakan sistem akademik kampus. Tidak perlu membuat kalkulator untuk mata kuliah ini."
+    ],
+    "drawing": [
+      "Pendukung",
+      "Sketsa dan dimensi",
+      "Model tanur 3D",
+      "Latih pembacaan dimensi spesimen dan simbol aliran. Pengerjaan CAD tetap di perangkat khusus."
+    ],
+    "compute": [
+      "R3",
+      "Komputasi teknik",
+      "CSV dan perhitungan deterministik",
+      "Bandingkan interpolasi, iterasi dan galat numerik dengan kasus yang mempunyai jawaban acuan."
+    ],
+    "mineral": [
+      "R3",
+      "Mineralogi dan liberasi",
+      "Ayakan dan neraca",
+      "Catat sifat mineral, fraksi ukuran dan hasil hitung titik. Pisahkan identifikasi dari dugaan visual."
+    ],
+    "eco": [
+      "R3",
+      "Inventaris lingkungan",
+      "Neraca tanur",
+      "Normalisasi energi, air, emisi dan limbah per ton produk. Catat sumber faktor dan batas sistem."
+    ],
+    "industry": [
+      "R3",
+      "Keputusan industri",
+      "Belum ada modul khusus",
+      "Bandingkan kapasitas, rendemen dan skenario biaya. Catat kebijakan yang menjadi asumsi."
+    ],
+    "money": [
+      "R3",
+      "Ekonomi teknik",
+      "Belum ada modul khusus",
+      "Turunkan biaya per ton, NPV dan sensitivitas harga dari arus kas bersatuan dan bertanggal."
+    ],
+    "transport": [
+      "R3",
+      "Fenomena transport",
+      "Respons panas terpusat",
+      "Uji batas Biot, perpindahan panas tunak dan rezim aliran. Tampilkan rentang korelasi."
+    ],
+    "thermo": [
+      "R3",
+      "Termodinamika reaksi",
+      "Gas, kalor, Gibbs dan JANAF",
+      "Perluas diagram Ellingham untuk reaksi setara per mol oksigen dengan batas fase dan data."
+    ],
+    "pyro": [
+      "R3",
+      "Tanur dan pembakaran",
+      "Blast Furnace Studio",
+      "Bandingkan kebutuhan oksigen dan panas masuk dengan panas keluar. Tampilkan residu tiap unsur."
+    ],
+    "steel": [
+      "R3",
+      "Besi dan baja",
+      "Tanur tinggi dan Fe–C–O",
+      "Perluas alur ke perbandingan rute pembuatan baja dengan basis produk seragam."
+    ],
+    "coal": [
+      "R3",
+      "Batubara dan kokas",
+      "Neraca tanur",
+      "Bandingkan analisis proksimat pada basis diterima, kering dan bebas abu dengan label basis."
+    ],
+    "controls": [
+      "R3",
+      "Kendali proses",
+      "Grafik siklus suhu",
+      "Bandingkan kurva aktual dan target, galat tunak, waktu tunak serta lonjakan."
+    ],
+    "making": [
+      "R3",
+      "Manufaktur logam",
+      "Belum ada modul khusus",
+      "Hubungkan parameter pengecoran, deformasi atau sambungan dengan hasil uji spesimen."
+    ],
+    "forming": [
+      "R3",
+      "Pembentukan logam",
+      "Uji tarik teknik",
+      "Hitung reduksi penampang dan regangan sejati dengan pemeriksaan asumsi volume."
+    ],
+    "plant": [
+      "R3",
+      "Desain pabrik",
+      "Sankey tanur",
+      "Susun aliran antarunit, tampilkan neraca terbuka, kebutuhan energi dan biaya per ton produk."
+    ],
+    "safety": [
+      "R3",
+      "K3 dan lingkungan",
+      "Belum ada modul khusus",
+      "Catat bahaya, konsekuensi, kontrol dan rujukan SOP. Persetujuan tetap pada pengawas."
+    ],
+    "recycle": [
+      "R3",
+      "Daur ulang",
+      "Neraca logam",
+      "Hitung aliran skrap, kehilangan unsur dan intensitas energi pada batas sistem yang sama."
+    ],
+    "casting": [
+      "R3",
+      "Pengecoran",
+      "Belum ada modul khusus",
+      "Bandingkan waktu pembekuan relatif terhadap V/A dengan konstanta cetakan yang terdokumentasi."
+    ],
+    "weld": [
+      "R3",
+      "Pengelasan",
+      "Belum ada modul khusus",
+      "Hitung energi per panjang dari data terukur dan efisiensi. Hubungkan ke hasil kekerasan."
+    ],
+    "failure": [
+      "R3",
+      "Kegagalan dan inspeksi",
+      "Uji tarik, korosi",
+      "Hubungkan foto asli, beban, indikasi NDT dan hipotesis. Tandai bukti yang belum tersedia."
+    ],
+    "fracture": [
+      "R3",
+      "Mekanika retak",
+      "UTS teknik",
+      "Hitung faktor intensitas tegangan untuk geometri yang valid. Jangan keluarkan keputusan aman operasi."
+    ],
+    "sampling": [
+      "R3",
+      "Pemercontohan",
+      "Catatan massa ayakan",
+      "Lacak asal, tahap pembagian dan representativitas subsampel sampai analisis."
+    ],
+    "surface": [
+      "R3",
+      "Pelapisan",
+      "Kupon korosi",
+      "Hitung pertambahan massa per luas dan ketebalan rata-rata dengan densitas lapisan."
+    ],
+    "rare": [
+      "Riset",
+      "Logam kritis",
+      "Belum ada modul khusus",
+      "Bandingkan neraca unsur multi-tahap ketika tersedia data pemisahan yang terverifikasi."
+    ],
+    "energy": [
+      "Riset",
+      "Konversi dan penyimpanan energi",
+      "P–V dan siklus gas",
+      "Pisahkan efisiensi termal mesin dari kapasitas spesifik dan efisiensi coulombic sel."
+    ],
+    "bio": [
+      "Riset",
+      "Data biometalurgi",
+      "Belum ada modul khusus",
+      "Bandingkan grafik hasil publik dan batas interpretasi dari literatur."
+    ],
+    "alloy": [
+      "Riset",
+      "Desain paduan",
+      "Belum ada modul khusus",
+      "Saring paduan menurut data komposisi dan sifat yang berlisensi. Nyatakan kondisi perlakuan."
+    ],
+    "high": [
+      "Riset",
+      "Oksidasi suhu tinggi",
+      "Data suhu dan massa",
+      "Tinjau perubahan massa per luas terhadap waktu. Bedakan pertumbuhan oksida dari pengelupasan."
+    ],
+    "powder": [
+      "Riset",
+      "Metalurgi serbuk",
+      "Distribusi ukuran",
+      "Bandingkan densitas relatif, porositas dan penyusutan dari dimensi serta massa terukur."
+    ],
+    "broad": [
+      "Riset",
+      "Material noninti",
+      "Belum ada modul khusus",
+      "Validasi dahulu tugas praktikum dan sumber data untuk perluasan di luar logam."
+    ],
+    "topics": [
+      "Riset",
+      "Topik khusus",
+      "Tergantung topik",
+      "Pisahkan topik sesuai kelas yang ditawarkan dosen sebelum mengembangkan alat."
+    ]
+  },
+  "rows": [
+    ["ITB", "1", "MA1101", "Matematika I", "math"],
+    ["ITB", "1", "FI1101", "Fisika Dasar I", "physics"],
+    ["ITB", "1", "KI1101", "Kimia Dasar I", "chem"],
+    ["ITB", "1", "WI1101", "Pancasila", "general"],
+    ["ITB", "1", "WI1102", "Berpikir Komputasional", "compute"],
+    ["ITB", "1", "WI1103", "Pengantar Prinsip Keberlanjutan", "eco"],
+    ["ITB", "1", "WI1111", "Laboratorium Fisika Dasar", "basic"],
+    ["ITB", "1", "WI1112", "Laboratorium Kimia Dasar", "basic"],
+    ["ITB", "1", "WF1101", "Pengantar Sumber Daya Mineral dan Energi", "mineral"],
+    ["ITB", "2", "MA1201", "Matematika IIA (Sains dan Rekayasa)", "math"],
+    ["ITB", "2", "FI1201", "Fisika Dasar IIA", "physics"],
+    ["ITB", "2", "KI1201", "Kimia Dasar 2A", "chem"],
+    ["ITB", "2", "WI2001", "Pengenalan Rekayasa dan Desain", "industry"],
+    ["ITB", "2", "WI2003", "Olah Raga", "general"],
+    ["ITB", "2", "WI2004", "Bahasa Inggris", "essay"],
+    ["ITB", "2", "WI2005", "Bahasa Indonesia", "essay"],
+    ["ITB", "3", "MG2111", "Operasi Teknik Metalurgi", "ops"],
+    ["ITB", "3", "MG2112", "Termodinamika Metalurgi", "thermo"],
+    ["ITB", "3", "MG2113", "Matematika III", "math"],
+    ["ITB", "3", "MG2114", "Kekuatan Material", "strength"],
+    ["ITB", "3", "MG2115", "Gambar Teknik", "drawing"],
+    ["ITB", "3", "KI2142", "Kimia Fisik", "thermo"],
+    ["ITB", "3", "TA2104", "Mineralogi", "mineral"],
+    ["ITB", "3", "WI2002", "Literasi Data dan Inteligensi Artifisial", "compute"],
+    ["ITB", "4", "MG2211", "Metode Numerik", "compute"],
+    ["ITB", "4", "MG2212", "Fenomena Transport Metalurgi", "transport"],
+    ["ITB", "4", "MG2213", "Pengolahan Mineral", "sieve"],
+    ["ITB", "4", "MG2214", "Kinetika Metalurgi", "kinetic"],
+    ["ITB", "4", "MG2215", "Perhitungan Metalurgi Proses", "grade"],
+    ["ITB", "4", "MG2216", "Metalurgi Fisik", "phase"],
+    ["ITB", "5", "MG3111", "Pirometalurgi", "pyro"],
+    ["ITB", "5", "MG3112", "Pengolahan dan Pemanfaatan Batubara", "coal"],
+    ["ITB", "5", "MG3113", "Transformasi Fasa dan Perlakuan Panas", "heat"],
+    ["ITB", "5", "TI3004", "Ekonomi Teknik", "money"],
+    ["ITB", "5", "WI2006", "Kewarganegaraan", "general"],
+    ["ITB", "5", "WI201X", "Agama", "general"],
+    ["ITB", "6", "MG3211", "Karakterisasi Bahan", "character"],
+    ["ITB", "6", "MG3212", "Flotasi", "float"],
+    ["ITB", "6", "MG3213", "Metalurgi Besi dan Baja", "steel"],
+    ["ITB", "6", "MG3214", "Hidro-elektrometalurgi", "hydro"],
+    ["ITB", "6", "MG3215", "Kendali Proses", "controls"],
+    ["ITB", "6", "MG3216", "Prinsip dan Pengendalian Korosi Logam", "rust"],
+    ["ITB", "6", "MG3090", "Kerja Praktek", "intern"],
+    ["ITB", "7", "MG4111", "Metalurgi Manufaktur Logam", "making"],
+    ["ITB", "7", "MG4112", "Desain dan Analisis Eksperimen", "stats"],
+    ["ITB", "7", "MG4113", "Perancangan Pabrik Metalurgi", "plant"],
+    ["ITB", "7", "WI2021", "Manajemen Rekayasa Industri", "industry"],
+    ["ITB", "8", "MG4211", "K3 dan Lingkungan Metalurgi", "safety"],
+    ["ITB", "8", "MG4090", "Tugas Akhir", "thesis"],
+    ["ITB", "Ekstraksi · Fisik · PBG", "MG4010", "Kebijakan Industri Metalurgi", "industry"],
+    ["ITB", "Ekstraksi · Fisik · PBG", "EP2051", "Pengantar Teknik Tenaga Listrik", "power"],
+    ["ITB", "Ekstraksi · Fisik", "MG4021", "Refraktori Tanur dan Bahan Bakar", "pyro"],
+    ["ITB", "Ekstraksi", "MG4022", "Metalurgi Logam Tanah Jarang", "rare"],
+    ["ITB", "Ekstraksi · PBG", "MG4023", "Metalurgi Daur Ulang", "recycle"],
+    ["ITB", "Ekstraksi", "MG4024", "Metalurgi Pemurnian Baja", "steel"],
+    ["ITB", "Ekstraksi", "MG4025", "Biohidrometalurgi dan Bioremediasi", "bio"],
+    ["ITB", "Ekstraksi", "MG4026", "Simulasi Proses Metalurgi", "plant"],
+    ["ITB", "Ekstraksi · PBG", "MG4027", "Metalurgi Proses Berkelanjutan", "eco"],
+    ["ITB", "Ekstraksi", "MG5048", "Metalurgi Penyimpanan dan Konversi Energi", "energy"],
+    ["ITB", "Fisik", "MG4031", "Teknik Pengecoran", "casting"],
+    ["ITB", "Fisik", "MG4032", "Metalurgi Pengelasan", "weld"],
+    ["ITB", "Fisik", "MG4033", "Metalurgi Serbuk", "powder"],
+    ["ITB", "Fisik", "MG4034", "Analisis Kegagalan Logam", "failure"],
+    ["ITB", "Fisik", "MG4035", "Mekanika Retakan", "fracture"],
+    ["ITB", "Fisik", "MG4036", "Degradasi Logam Pada Temperatur Tinggi", "high"],
+    ["ITB", "Fisik", "MG4037", "Biokorosi dan Biodeteriorasi", "bio"],
+    ["ITB", "Fisik", "MG4038", "Metode Komputasi Desain Paduan Logam", "alloy"],
+    ["ITB", "PBG", "MG4015", "Pemanfaatan Mineral Industri", "mineral"],
+    ["ITB", "PBG", "MG4011", "Mineralogi Proses", "mineral"],
+    ["ITB", "PBG", "MG4012", "Pemercontohan Mineral dan Batubara", "sampling"],
+    ["ITB", "PBG", "MG4013", "Preparasi dan Pencucian Batubara", "coal"],
+    ["ITB", "PBG", "MG4014", "Konversi Batubara", "coal"],
+    ["UPN", "1", "1000012", "Pendidikan Agama", "general"],
+    ["UPN", "1", "1000092", "Bela Negara & Widya Mwat Yasa", "general"],
+    ["UPN", "1", "1000101", "Olahraga I", "general"],
+    ["UPN", "1", "1100013", "Matematika Dasar", "math"],
+    ["UPN", "1", "1100023", "Fisika Dasar", "physics"],
+    ["UPN", "1", "1100033", "Kimia Dasar", "chem"],
+    ["UPN", "1", "1100053", "Geologi Dasar", "mineral"],
+    ["UPN", "1", "1160011", "Praktikum Fisika Dasar", "basic"],
+    ["UPN", "1", "1160021", "Praktikum Kimia Dasar", "basic"],
+    ["UPN", "1", "1000132", "Bahasa Inggris", "essay"],
+    ["UPN", "2", "1000111", "Olah Raga II", "general"],
+    ["UPN", "2", "1000122", "Bahasa Indonesia", "essay"],
+    ["UPN", "2", "1160032", "Pengantar Teknologi Mineral dan Batubara", "mineral"],
+    ["UPN", "2", "1160043", "Matematika Lanjut-1", "math"],
+    ["UPN", "2", "1160052", "Fisika Lanjut", "physics"],
+    ["UPN", "2", "1160062", "Kimia Analit", "analytical"],
+    ["UPN", "2", "1160072", "Mineralogi & Kristalografi", "mineral"],
+    ["UPN", "2", "1100062", "Ilmu Lingkungan", "eco"],
+    ["UPN", "2", "1160252", "Metodologi & Tata Tulis Karya Ilmiah", "essay"],
+    ["UPN", "2", "1160111", "Praktikum Kimia Analit", "analytical"],
+    ["UPN", "2", "1160081", "Ekskursi Industri I", "intern"],
+    ["UPN", "3", "1000072", "Pendidikan Pancasila", "general"],
+    ["UPN", "3", "1160123", "Termodinamika Metalurgi", "thermo"],
+    ["UPN", "3", "1160712", "Matematika Lanjut-2", "math"],
+    ["UPN", "3", "1160143", "Pengolahan Mineral dan Batubara", "sieve"],
+    ["UPN", "3", "1160732", "Teknik Tenaga Listrik Terapan", "power"],
+    ["UPN", "3", "1160732", "Operasi Teknik Metalurgi", "ops"],
+    ["UPN", "3", "1100042", "Statistika", "stats"],
+    ["UPN", "3", "1160722", "Gambar Teknik", "drawing"],
+    ["UPN", "3", "1160742", "Kimia Fisika", "thermo"],
+    ["UPN", "3", "1160191", "Praktikum Pengolahan Mineral", "sieve"],
+    ["UPN", "4", "1160752", "Pengenalan Sistem Informasi & Kendali", "controls"],
+    ["UPN", "4", "1160222", "Metode Numerik", "compute"],
+    ["UPN", "4", "1160213", "Fenomena Transport Metalurgi", "transport"],
+    ["UPN", "4", "1160233", "Perhitungan Metalurgi Proses", "grade"],
+    ["UPN", "4", "1160773", "Metalurgi Fisika", "phase"],
+    ["UPN", "4", "1160282", "Kinetika Metalurgi", "kinetic"],
+    ["UPN", "4", "1160332", "Flotasi", "float"],
+    ["UPN", "4", "1160412", "Kekuatan Material", "strength"],
+    ["UPN", "4", "1160181", "Ekskursi Industri II", "intern"],
+    ["UPN", "5", "1160262", "Tanur dan Bahan Bakar", "pyro"],
+    ["UPN", "5", "1160303", "Hidro-Electro Metalurgi", "hydro"],
+    ["UPN", "5", "1160323", "Pirometalurgi", "pyro"],
+    ["UPN", "5", "1160272", "Ekonomi Teknik", "money"],
+    ["UPN", "5", "1160433", "Perancangan Pabrik Pengolahan Mineral", "plant"],
+    ["UPN", "5", "1160341", "Praktikum Hidrometalurgi", "hydro"],
+    ["UPN", "5", "1160351", "Praktikum Pirometalurgi", "pyro"],
+    ["UPN", "5", "1160473", "K3 dan Lingkungan Industri Metalurgi", "safety"],
+    ["UPN", "6", "1000082", "Pendidikan Kewarganegaraan", "general"],
+    ["UPN", "6", "1160463", "Korosi & Pengendaliannya", "rust"],
+    ["UPN", "6", "1160392", "Teknik Pengecoran Logam", "casting"],
+    ["UPN", "6", "1160792", "Pengujian & Karakterisasi Bahan", "character"],
+    ["UPN", "6", "1160751", "Praktikum Pengujian & Karakterisasi Bahan", "character"],
+    ["UPN", "6", "1160432", "Transformasi Fasa & Perlakuan Panas", "heat"],
+    ["UPN", "6", "1160491", "Praktikum Korosi", "rust"],
+    ["UPN", "6", "1160522", "Kerja Praktik", "intern"],
+    ["UPN", "7", "1000143", "KKN", "general"],
+    ["UPN", "7", "1160312", "Pemanfaatan Mineral Industri", "mineral"],
+    ["UPN", "7", "1160763", "Metalurgi Besi Baja", "steel"],
+    ["UPN", "7", "1160383", "Kewirausahaan", "money"],
+    ["UPN", "7", "1160773", "Perencanaan Industri Metalurgi", "industry"],
+    ["UPN", "7", "1160482", "Manajemen Industri", "industry"],
+    ["UPN", "7", "1160821", "Proposal Tugas Akhir", "thesis"],
+    ["UPN", "8", "1160834", "Tugas Akhir", "thesis"],
+    ["UPN", "8", "1160841", "Seminar Tugas Akhir", "thesis"],
+    ["UPN", "Pilihan", "1160513", "Biometalurgi", "bio"],
+    ["UPN", "Pilihan", "1160523", "Bioflotasi", "bio"],
+    ["UPN", "Pilihan", "1160533", "Metalurgi Logam Jarang", "rare"],
+    ["UPN", "Pilihan", "1160543", "Teknologi Konsentrasi", "float"],
+    ["UPN", "Pilihan", "1160553", "Teknologi Pemurnian", "hydro"],
+    ["UPN", "Pilihan", "1160783", "Teknologi Pengolahan dan Pemanfaatan Batubara", "coal"],
+    ["UPN", "Pilihan", "1160583", "Teknologi Kominusi dan Klasifikasi", "sieve"],
+    ["UPN", "Pilihan", "1160853", "Geometalurgi", "mineral"],
+    ["UPN", "Pilihan", "1160633", "Perancangan Paduan Logam", "alloy"],
+    ["UPN", "Pilihan", "1160863", "Biomaterial", "broad"],
+    ["UPN", "Pilihan", "1160653", "Modifikasi Permukaan", "surface"],
+    ["ITS", "1", "SM234101", "Kalkulus 1", "math"],
+    ["ITS", "1", "SF234102", "Fisika Mekanika", "physics"],
+    ["ITS", "1", "SK234101", "Kimia I", "chem"],
+    ["ITS", "1", "TL234101", "Pengantar Teknik Material dan Metalurgi", "intro"],
+    ["ITS", "1", "TL234102", "Gambar Teknik dan Mesin", "drawing"],
+    ["ITS", "1", "TL234103", "Pemrograman Komputer", "compute"],
+    ["ITS", "2", "SM234202", "Kalkulus II", "math"],
+    ["ITS", "2", "SF234203", "Fisika listrik dan Magnet", "power"],
+    ["ITS", "2", "TL234204", "Statistika", "stats"],
+    ["ITS", "2", "TL234205", "Metalurgi I", "intro"],
+    ["ITS", "2", "TL234206", "Diagram Fasa dan Transformasi", "phase"],
+    ["ITS", "2", "TL234207", "Perilaku Mekanik Material", "strength"],
+    ["ITS", "2", "TL234208", "Mesin Konversi Energi", "energy"],
+    ["ITS", "3", "TL234309", "Kalkulus 3", "math"],
+    ["ITS", "3", "TL234310", "Fisika 3", "physics"],
+    ["ITS", "3", "TL234311", "Kimia 2", "chem"],
+    ["ITS", "3", "TL234312", "Biologi", "broad"],
+    ["ITS", "3", "TL234313", "Metalurgi 2", "intro"],
+    ["ITS", "3", "TL234314", "Termodinamika Material", "thermo"],
+    ["ITS", "3", "TL234315", "Analisis Numerik dan Permodelan", "compute"],
+    ["ITS", "4", "TL234416", "Kimia Material", "chem"],
+    ["ITS", "4", "TL234417", "Fenomena Transport", "transport"],
+    ["ITS", "4", "TL234418", "Elemen Mesin", "strength"],
+    ["ITS", "4", "TL234419", "Biomaterial", "broad"],
+    ["ITS", "4", "TL234420", "Perlakuan Panas", "heat"],
+    ["ITS", "4", "TL234421", "Proses Manufaktur 1", "making"],
+    ["ITS", "4", "TL234422", "Material Keramik dan Gelas", "broad"],
+    ["ITS", "4", "TL234423", "Material Polimer", "broad"],
+    ["ITS", "5", "TL234524", "Proses Pembuatan Besi dan Baja", "steel"],
+    ["ITS", "5", "TL234525", "Teknologi Pengelasan", "weld"],
+    ["ITS", "5", "TL234526", "Korosi dan Pengendalian", "rust"],
+    ["ITS", "5", "TL234527", "Karakterisasi Material", "character"],
+    ["ITS", "5", "TL234528", "Mekanika Patahan dan Analisis Kegagalan", "fracture"],
+    ["ITS", "5", "TL234529", "Teknologi Pengecoran", "casting"],
+    ["ITS", "6", "UG234916", "Aplikasi Teknologi & Transformasi Digital", "compute"],
+    ["ITS", "6", "UG234912", "Bahasa Indonesia", "essay"],
+    ["ITS", "6", "UG234913", "Kewarganegaraan", "general"],
+    ["ITS", "6", "TL234630", "Ekstraksi Metalurgi dan Proses Pemurnian", "hydro"],
+    ["ITS", "6", "TL234631", "Metode Elemen Hingga", "compute"],
+    ["ITS", "6", "TL234632", "Proses Manufaktur 2", "making"],
+    ["ITS", "6", "TL234633", "Material Komposit", "broad"],
+    ["ITS", "6", "TL234634", "Manajemen Produksi", "industry"],
+    ["ITS", "7", "UG234914", "Bahasa Inggris", "essay"],
+    ["ITS", "7", "UG184915", "Kewirausahaan Berbasis Teknologi", "money"],
+    ["ITS", "7", "UG23490X", "Agama Islam", "general"],
+    ["ITS", "7", "UG234911", "Pancasila", "general"],
+    ["ITS", "7", "TL234735", "Desain Proses Industri", "plant"],
+    ["ITS", "7", "TL234736", "Metodologi Penelitian", "thesis"],
+    ["ITS", "7", "TL234737", "Kerja Praktek", "intern"],
+    ["ITS", "8", "TL234838", "Tugas Akhir", "thesis"],
+    ["ITS", "Pilihan", "TL234540", "Inspeksi Tanpa Merusak dan Berbasis Resiko", "failure"],
+    ["ITS", "Pilihan", "TL234541", "Korosi Temperatur Tinggi", "high"],
+    ["ITS", "Pilihan", "TL234542", "Material Elektronik", "broad"],
+    ["ITS", "Pilihan", "TL234543", "Material Konversi dan Penyimpanan Energi", "energy"],
+    ["ITS", "Pilihan", "TL234544", "Material Magnetik", "broad"],
+    ["ITS", "Pilihan", "TL234545", "Teknologi Polimer", "broad"],
+    ["ITS", "Pilihan", "TL234546", "Komposit Kayu", "broad"],
+    ["ITS", "Pilihan", "TL234547", "Deformasi dan Proses Pembentukan", "forming"],
+    ["ITS", "Pilihan", "TL234548", "Keselamatan dan Kesehatan Kerja", "safety"],
+    ["ITS", "Pilihan", "TL234849", "Kekuatan Material Lanjut", "strength"],
+    ["ITS", "Pilihan", "TL234850", "Komputasi Dinamika Fluida", "transport"],
+    ["ITS", "Pilihan", "TL234851", "Mekanika Komposit", "broad"],
+    ["ITS", "Pilihan", "TL234852", "Teknologi Pelapisan", "surface"],
+    ["ITS", "Pilihan", "TL234853", "Teknologi Daur Ulang", "recycle"],
+    ["ITS", "Pilihan", "TL234854", "Material untuk Maritim", "broad"],
+    ["ITS", "Pilihan", "TL234855", "Pengolahan Mineral", "sieve"],
+    ["ITS", "Pilihan", "TL234856", "Magang 1", "intern"],
+    ["ITS", "Pilihan", "TL234857", "Magang 2", "intern"],
+    ["ITS", "Pilihan", "TL234858", "Topik khusus: Ekonomi Teknik, Material Optik, Material Refraktori, Metalurgi Manufaktur, Metalurgi Serbuk, Paduan Super Kontrol kualitas dan reliabilitas, Riset Operasional, Elektronika dan Instrumentasi, Elektrokimia, Matematika Rekayasa, Mekanika Teknik", "topics"]
+  ]
+}

@@ -24,26 +24,34 @@ ThermoForge separates deterministic scientific computation (`thermoforge/`) from
    - **3D Studio & Explorer:** Interactive Three.js cutaway model (`12` selectable furnace zones/components, cross-section toggles, particle streams) plus the standalone `8`-stage conceptual Blast Furnace 3D explorer (`app/visualizations/blast_furnace_3d.py`).
    - **NIST-JANAF Reaction Workbench:** Evaluates standard reaction enthalpy, entropy, Gibbs energy, `log10(K)`, non-standard `dG = dG0 + RT ln(Q)`, and Fe-C-O Baur-Glaessner equilibrium curves inside verified single-phase temperature bounds (`16` NIST-JANAF SRD 13 species tables; missing species such as `CaSiO3(cr)` remain explicitly blocked rather than fabricated).
    - **Mass Balance, First-Law Heat Balance & 3-Mode Sankey Suite:** Solves closed elemental conservation (`Fe`, `Si`, `Ca`, `Al`, `C`, `O`, `N`, `H2O`) per `1,000 kg (1 tHM)` hot metal and `298.15 K` reference heat input/output accounting, coupled to three interactive Plotly Sankey modes (Creative & Playful, Professional Ledger, and Flexible Custom Builder with CSV export).
-7. **ThermoForge Lab** supports experimental data analysis for sieving, two-product metal balances, corrosion by mass loss and tensile testing.
+7. **ThermoForge Lab** connects course search to sieve analysis, Bond grinding energy, gold and copper flotation balances, corrosion by mass loss and tensile testing.
 
 ### Using ThermoForge Lab
 
 Sign in and choose **Open Lab** on Overview or **Calculation → ThermoForge Lab**. The deep link is `?page=calculation&module=thermoforge-lab`. The thermal cycle simulator remains under **Simulation Lab**.
 
+From Overview, enter a course code, name or topic and select **Cari mata kuliah**. Try **MG2213**, **flotasi**, **recovery** or **korosi**. Filter by campus and semester in Lab. **Lanjutkan proyek** opens your own projects. The directory contains 217 entries grouped into 54 topics. It covers [ITB Metallurgical Engineering 2024](https://six.itb.ac.id/pub/kur2024/125), [UPN Veteran Yogyakarta Metallurgical Engineering 2023](https://metalurgi.upnyk.ac.id/page/kurikulum-2023) and [ITS Materials Engineering 2023–2028](https://www.its.ac.id/tmaterial/program-sarjana/). Each match links to the available exercises. Other topics are labeled as proposals. Course codes can repeat, even within one curriculum.
+
 1. Choose a module. **Mulai contoh** loads a worked example. **Data sendiri** starts a blank measurement table. Confirm the sample code, date and specimen parameters.
 2. Type readings, paste a table or import CSV/TSV (600 KB) or a simple XLSX workbook (2.5 MB). Select the sheet and map columns and source units. Use up to 1,000 readings and 50 source columns. Spreadsheet formulas use cached values. For decimal commas, separate columns with tabs or semicolons.
 3. Review validation, then select a metric to inspect its calculation. Choose a saved sample from the same module or a labeled example for comparison. Saved comparisons retain a snapshot.
-4. Choose the report sections. Export the primary results as CSV, the chart as PNG or print the report to PDF.
+4. Choose the report sections. Export the data, method, provenance and selected comparison as CSV, save a graph as PNG or print the report to PDF.
 
 On [ThermoForge Cloud](https://thermoforge-v1.streamlit.app/?page=calculation&module=thermoforge-lab), keep your registration tab open and follow the verification link on any device within 10 minutes. Your original tab opens **Overview** automatically. To sign in on your phone too, check the displayed email address and select **Continue to Overview**. Supabase Auth maintains your session across refreshes. Lab saves projects, measurements and comparison snapshots to your account. Wait for **Tersimpan di Supabase** before switching devices. Reopen Lab to load the latest version. Sign out on shared devices.
 
 Moving from the original browser-only version? Create a cloud account with the same email, confirm it, and open Lab in your original browser. Choose **Impor proyek lama** to copy those projects. The local originals stay in that browser. Standalone installations default to SQLite accounts and browser-only projects. See [cloud setup and data migration](docs/14_SUPABASE_AUTH_SETUP.md).
 
+**Two worked examples**
+
+- **Neraca emas** uses dry kg and g/t. For 1,000 kg at 5 g/t and 50 kg concentrate at 80 g/t, recovery is 80%, mass yield is 5% and the tailings contain 1 g Au in 950 kg. Under **Bandingkan**, the reference concentrate has 90 g/t but only 40 kg. Recovery decreases by 8 percentage points. **Neraca tembaga** uses mass percent. A metric tonne is 1,000 kg and 1 g/t equals 0.0001% by mass. Confirm the units when importing. Legacy grade projects retain unlabelled mass percentages.
+- **Pengayakan → Coba estimasi energi Bond** shows 9 kWh/t at F80 = 1,600 µm, P80 = 100 µm and Wi = 12 kWh/t. For measured data, first save a valid product sieve project. Open the feed project and select the product in **Bandingkan → Estimasi energi Bond**. Alternatively enter a sourced P80. Confirm that the two samples represent the same operation. The [Bond model](https://gmggroup.org/determining-the-bond-efficiency-of-industrial-grinding-circuits/) uses W = 10 × Wi × (1/√P80 − 1/√F80), with a metric work index and 0 < P80 < F80. This estimates specific energy. Actual motor power and consumption require measurement.
+- The projects keep the original `grade` or `sieve` kind. Optional versioned `assay` metadata labels the element and display unit. Stored assays remain mass percent. A `bond` record contains the work index, sources, input revisions and estimate alongside the comparison snapshot. Reopen Lab to fetch changes made on another device. If the original product changes, select it again and recalculate to update the saved estimate. The archived curve remains available. No database migration or Auth configuration change is required.
+
 **Measurement assumptions**
 
 Sieving uses recovered mass including the pan, with semi-log interpolation and no extrapolation. A mass discrepancy requires a written note. The balance assumes two dry products and conservation of metal. Corrosion estimates average uniform loss. Tensile results use original area and gauge length and report the measured peak. Verify procedures and results against your laboratory protocol.
 
-The component is in `app/studios/lab/`. Its interface follows [DESIGN.md](DESIGN.md). Run `node --test test/lab.test.mjs` with Node 20+ to exercise its calculations independently. No frontend build or Node installation is needed to run the app.
+The component is in `app/studios/lab/`. Its interface follows [DESIGN.md](DESIGN.md). Run `node --test test/*.test.mjs` with Node 20+ to exercise its calculations independently. No frontend build or Node installation is needed to run the app.
 
 ## Quick Start
 

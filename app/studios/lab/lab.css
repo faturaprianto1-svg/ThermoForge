@@ -84,7 +84,7 @@
     flex-shrink: 0;
   }
   & :is(button, input, select, textarea, summary):focus-visible {
-    outline: 3px solid #f5834766;
+    outline: 3px solid var(--orange);
     outline-offset: 2px;
   }
   & input[aria-invalid="true"] {
@@ -376,10 +376,9 @@
   }
   & .project {
     display: grid;
-    grid-template-columns: minmax(185px, 1.3fr) minmax(122px, 0.65fr) minmax(
-        108px,
-        0.5fr
-      ) 117px 22px;
+    grid-template-columns:
+      minmax(185px, 1.3fr) minmax(122px, 0.65fr) minmax(108px, 0.5fr)
+      117px 22px;
     gap: 16px;
     align-items: center;
     padding: 15px 0;
@@ -1120,7 +1119,7 @@
   }
   & .instruments {
     display: grid;
-    grid-template-rows: repeat(4, 1fr);
+    grid-template-rows: repeat(5, 1fr);
     gap: 5px;
   }
   & .instruments button {
@@ -1161,10 +1160,14 @@
   & .instrument {
     align-self: stretch;
     position: relative;
-    background-color: #24211d;
+    background-color: var(--wash);
     background-image:
-      linear-gradient(#efeae20b 1px, transparent 1px),
-      linear-gradient(90deg, #efeae20b 1px, transparent 1px);
+      linear-gradient(color-mix(in srgb, var(--mut) 12%, transparent) 1px, transparent 1px),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--mut) 12%, transparent) 1px,
+        transparent 1px
+      );
     background-size: 24px 24px;
   }
   & .instrument img {
@@ -1173,11 +1176,7 @@
     object-fit: contain;
     position: absolute;
     inset: 0;
-    padding: 14%;
-  }
-  & .instrument img.sieves {
-    object-fit: cover;
-    padding: 0;
+    padding: 6%;
   }
   & .sample-copy {
     padding: 22px;
@@ -1263,11 +1262,6 @@
     & .sample-preview b {
       font-size: 15px;
     }
-    & .instrument img.sieves {
-      object-fit: contain;
-      width: 185%;
-      left: -42%;
-    }
     & .instrument {
       overflow: hidden;
     }
@@ -1281,7 +1275,7 @@
       gap: 10px;
     }
     & .instruments {
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       grid-template-rows: auto;
     }
     & .instruments button {
@@ -1326,11 +1320,6 @@
     }
     & .instrument img {
       padding: 8px;
-    }
-    & .instrument img.sieves {
-      width: 100%;
-      left: 0;
-      padding: 0;
     }
     & .sample-copy {
       padding: 14px;
@@ -1398,6 +1387,8 @@
   #lab-tf .sheet h3 {
     break-after: avoid;
   }
+  #lab-tf .bond-summary,
+  #lab-tf .sheet .delta,
   #lab-tf .sheet tr,
   #lab-tf figure {
     break-inside: avoid;
@@ -1407,5 +1398,197 @@
   }
   #lab-tf .table-box {
     overflow: visible;
+  }
+}
+
+#lab-tf {
+  scroll-margin-top: 52px;
+  & .abbr {
+    display: none;
+  }
+  & .course-bar,
+  & .context {
+    margin-bottom: 16px;
+  }
+  & .course-bar h1 {
+    font-size: 26px;
+  }
+  & .mark,
+  & .mark i {
+    font-family: "STIX Two Text", Georgia, serif;
+    letter-spacing: -0.4px;
+  }
+  & .mark i {
+    color: var(--orange);
+  }
+  & .context,
+  & .process {
+    border-block: 1px solid var(--line);
+    padding: 10px 0;
+  }
+  & .process {
+    margin-top: 18px;
+    color: var(--mut);
+  }
+  & summary {
+    font-weight: 600;
+    color: var(--fg);
+    padding-block: 8px;
+  }
+  & .process li {
+    margin-block: 6px;
+  }
+  & .lookup {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 12px;
+  }
+  & .course-list {
+    border-top: 1px solid var(--line);
+  }
+  & .course-match {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    padding: 16px 0;
+  }
+  & .course-match .row {
+    justify-content: end;
+    max-width: 50%;
+  }
+  & .course-match h3 {
+    margin: 4px 0;
+  }
+  & .course-match small,
+  & a {
+    color: var(--orange);
+  }
+  & .bond-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  & .bond-grid .wide {
+    grid-column: 1/-1;
+  }
+  & .bond-total {
+    font:
+      600 24px "STIX Two Text",
+      Georgia,
+      serif;
+    color: var(--orange);
+  }
+  & .bond-result:empty {
+    display: none;
+  }
+  & input[type="checkbox"] {
+    accent-color: var(--orange);
+  }
+  & .seg button.on {
+    color: var(--fg);
+  }
+  & .sample-copy p.small {
+    margin-top: 6px;
+  }
+  & .data td:has([aria-invalid="true"]) {
+    background: var(--warning);
+  }
+  @container (max-width:760px) {
+    & .lookup {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .lookup label:first-child {
+      grid-column: 1/-1;
+    }
+    & .course-match {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    & .course-match .row {
+      max-width: none;
+      justify-content: start;
+    }
+    & :is(button, select, summary, .check, .data input) {
+      min-height: 44px;
+    }
+    & :is(input, textarea, select) {
+      font-size: 16px;
+    }
+  }
+  @container (max-width:510px) {
+    & .instruments {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 2px;
+    }
+    & .instruments button {
+      padding: 6px 1px;
+      font-size: 12px;
+    }
+    & .abbr {
+      display: inline;
+    }
+    & .long-name {
+      display: none;
+    }
+    & .bond-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .course-bar h1 {
+      font-size: 21px;
+    }
+    & .course-bar {
+      gap: 6px;
+    }
+    & .course-bar .btn {
+      padding-inline: 8px;
+    }
+    & .sample-preview {
+      flex-wrap: wrap;
+    }
+  }
+}
+
+#lab-tf {
+  & .delta table {
+    white-space: normal;
+  }
+  & .delta td {
+    overflow-wrap: normal;
+  }
+  & .delta th:first-child,
+  & .delta td:first-child {
+    text-align: left;
+  }
+  & .bond-result {
+    scroll-margin-block: 60px;
+  }
+  @container (max-width:600px) {
+    & .delta tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.5fr;
+    }
+    & .delta tr > :first-child {
+      grid-column: 1/-1;
+      background: var(--wash);
+      padding: 6px 9px;
+      font-weight: 600;
+    }
+    & .delta th:first-child {
+      display: none;
+    }
+    & .delta tr > :not(:first-child) {
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      padding: 8px 4px;
+    }
+    & .sample-preview b {
+      font-size: 14px;
+    }
+    & .sample-preview span:last-of-type b {
+      font-size: 13px;
+    }
   }
 }

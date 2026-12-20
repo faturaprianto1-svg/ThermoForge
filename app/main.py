@@ -45,6 +45,14 @@ def _refresh_stale_app_submodules() -> None:
         try:
             source = Path(mod_file)
             version = source.stat().st_mtime_ns
+            if mod_name == "app.studios.lab":
+                version = (
+                    version,
+                    *(source.with_name(name).stat().st_mtime_ns for name in (
+                        "analysis.mjs", "imports.mjs", "directory.mjs", "cloud.mjs",
+                        "workspace.mjs", "lab.html", "lab.css", "courses.json",
+                    )),
+                )
             if mod_name == "app.ui.cloud_session":
                 version = (
                     version,
@@ -60,7 +68,7 @@ def _refresh_stale_app_submodules() -> None:
         if (
             changed
             or (reload_auth and mod_name in auth_modules)
-            or (mod_name == "app.studios.lab" and not hasattr(mod, "CLOUD_ENABLED"))
+            or (mod_name == "app.studios.lab" and not hasattr(mod, "_catalog"))
         ):
             importlib.reload(mod)
         tracked[mod_name] = version
@@ -132,7 +140,7 @@ from thermoforge.export.simulation_export import simulation_to_csv
 # PAGE CONFIGURATION & STATE INITIALIZATION
 # ============================================================
 
-_PAGE_ICON_PATH = Path(_PROJECT_ROOT) / "assets" / "visuals" / "thermoforge_logo.png"
+_PAGE_ICON_PATH = Path(_PROJECT_ROOT) / "assets" / "visuals" / "thermoforge_logo_48.png"
 
 st.set_page_config(
     page_title="ThermoForge",
@@ -392,6 +400,14 @@ def navigate_to(target_page: str, target_module: str | None = None) -> None:
     _write_route_query_params(parent_page, child)
 
 
+def _open_lab_view(view: str) -> None:
+    st.session_state["_lab_entry"] = {
+        "view": view,
+        "query": st.session_state.get("ov_lab_search", "").strip() if view == "courses" else "",
+    }
+    navigate_to("Calculation", "ThermoForge Lab")
+
+
 def _cb_mobile_subnav(parent_workspace: str, select_key: str) -> None:
     selected = str(st.session_state.get(select_key, "") or "")
     navigate_to(parent_workspace, selected)
@@ -567,8 +583,8 @@ def _format_relative_time(ts: datetime) -> str:
 
 
 @st.cache_data(show_spinner=False)
-def _load_visual_asset_uri(filename: str) -> str | None:
-    """Load an image asset under assets/visuals/ as a base64 data URI."""
+def _load_visual_asset_uri(filename: str, revision: int = 0) -> str | None:
+    """Load an asset as a data URI. Revision invalidates the Streamlit cache after a brand update."""
     asset_path = Path(_PROJECT_ROOT) / "assets" / "visuals" / filename
     if not asset_path.is_file():
         return None
@@ -623,7 +639,11 @@ def get_simulation_catalog() -> SimulationRegistry:
 # ============================================================
 # DESIGN SYSTEM & TOP WORKSTATION HEADER BAR
 # ============================================================
-_brand_logo_uri = _load_visual_asset_uri("thermoforge_logo.png")
+_brand_logo_path = _PAGE_ICON_PATH.with_name("thermoforge_logo.png")
+_brand_logo_uri = _load_visual_asset_uri(
+    _brand_logo_path.name,
+    revision=_brand_logo_path.stat().st_mtime_ns if _brand_logo_path.is_file() else 0,
+)
 active_theme = st.session_state.get("tf_theme_mode", "dark")
 resolve_incoming_query_params()
 _current_parent = st.session_state.get("main_navigation", "Overview")
@@ -955,25 +975,34 @@ if active_view == "Overview":
                 """
             )
 
-    with st.container(key="tf_ov_link_row_lab"):
-        render_html(
-            """
-            <div class="tf-ov-link-copy">
-                <div class="tf-ov-link-title">ThermoForge Lab</div>
-                <div class="tf-ov-link-desc">
-                    Analyze sieve, metal balance, corrosion and tensile measurements.
-                    Import a spreadsheet or try a sample dataset.
-                </div>
-            </div>
-            """
-        )
-        st.button(
-            "Open Lab →",
-            key="ov_open_lab_btn",
-            help="Open ThermoForge Lab",
-            on_click=navigate_to,
-            args=("Calculation", "ThermoForge Lab"),
-        )
+    with st.container(key="tf_lab_entry", border=True):
+        with st.container(horizontal=True, vertical_alignment="center"):
+            render_html(
+                f'<div class="tf-lab-heading"><img src="{_brand_logo_uri}" alt="" width="36" height="36">'
+                '<span>ThermoForge Lab</span></div>'
+            )
+            st.button(
+                "Open Lab →", key="ov_open_lab_btn",
+                on_click=_open_lab_view, args=("home",),
+            )
+        # In bare imports Streamlit reuses the root delta generator for
+        # forms, leaking their ID to subsequent widgets in the same process.
+        if st.runtime.exists():
+            with st.form("ov_lab_courses", border=False):
+                with st.container(horizontal=True, vertical_alignment="bottom"):
+                    st.text_input(
+                        "Cari mata kuliah", key="ov_lab_search", max_chars=100,
+                        placeholder="MG2213, flotasi, energi Bond, korosi…",
+                        label_visibility="collapsed",
+                    )
+                    st.form_submit_button(
+                        "Cari mata kuliah", key="ov_course_btn", type="primary",
+                        on_click=_open_lab_view, args=("courses",),
+                    )
+                    st.form_submit_button(
+                        "Lanjutkan proyek", key="ov_resume_btn",
+                        on_click=_open_lab_view, args=("projects",),
+                    )
 
     ov_links = [
         (
@@ -2341,6 +2370,7 @@ elif active_view == "ThermoForge Lab":
 
     render_lab(
         email=_auth_email, theme=active_theme,
+        entry=st.session_state.pop("_lab_entry", None),
         cloud={**_cloud, "user_id": _auth_info["user_id"]} if _cloud else None,
     )
 

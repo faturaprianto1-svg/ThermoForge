@@ -244,7 +244,7 @@ def get_workstation_css(theme_mode: str = "dark", logo_uri: str | None = None) -
     primary_border = "rgba(146, 98, 61, 0.65)" if is_light else "rgba(204, 160, 119, 0.52)"
     nav_icon_css = _build_nav_icon_css()
     logo_bg_css = (
-        f'background: #151413 url("{logo_uri}") center/cover no-repeat !important;'
+        f'background: #151413 url("{logo_uri}") center/88% no-repeat !important;'
         if logo_uri
         else "background: #151413 !important;"
     )
@@ -2919,6 +2919,11 @@ def get_workstation_css(theme_mode: str = "dark", logo_uri: str | None = None) -
         color: #C99A70 !important;
     }}
 
+    .tf-auth-wordmark {{
+        font: 600 1.6rem/1.2 "STIX Two Text", serif;
+        color: #EFEAE2;
+        letter-spacing: -0.4px;
+    }}
     .tf-auth-brand-row {{
         display: flex;
         align-items: center;
@@ -2926,14 +2931,39 @@ def get_workstation_css(theme_mode: str = "dark", logo_uri: str | None = None) -
         margin-bottom: 0.35rem;
     }}
 
+    .tf-lab-heading {{
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font: 600 1.5rem/1.2 "STIX Two Text", serif;
+    }}
+    .stApp .st-key-tf_lab_entry {{
+        background: var(--tf-panel);
+        border-top: 2px solid var(--tf-border-warm);
+        margin-bottom: 0.8rem;
+    }}
+    .stApp .st-key-tf_lab_entry button {{
+        min-height: 44px !important;
+    }}
+    .stApp .st-key-ov_course_btn button,
+    .stApp .st-key-ov_course_btn button p {{
+        color: {"#FAF6F0" if is_light else "#1D1B18"} !important;
+        -webkit-text-fill-color: {"#FAF6F0" if is_light else "#1D1B18"} !important;
+        background-color: {"#92623D" if is_light else "#C99A70"} !important;
+    }}
+    .stApp .st-key-ov_lab_search input {{
+        min-height: 42px;
+    }}
+    @media (max-width: 600px) {{
+        .stApp .st-key-ov_lab_search {{ flex-basis: 100% !important; }}
+        .tf-lab-heading {{ font-size: 1.2rem; }}
+    }}
+
     .tf-auth-brand-img {{
-        width: 40px;
-        height: 40px;
-        border-radius: 8px;
-        object-fit: cover;
+        width: 44px;
+        height: 44px;
+        object-fit: contain;
         display: block;
-        border: 1px solid rgba(196, 154, 114, 0.34);
-        box-shadow: 0 4px 14px rgba(6, 5, 4, 0.35);
     }}
 
     .stApp input::placeholder,

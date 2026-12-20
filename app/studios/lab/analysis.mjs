@@ -63,13 +63,13 @@ const mods = {
     ask: "Bagaimana waktu penggerusan memengaruhi ukuran partikel?",
   },
   grade: {
-    name: "Neraca logam",
-    title: "Neraca logam",
+    name: "Neraca tembaga",
+    title: "Neraca tembaga",
     cat: "Pengolahan mineral",
     desc: "Hitung recovery, yield dan kadar logam pada tailing.",
     course: "Pengolahan Mineral",
-    cols: ["Produk", "Massa (kg)", "Kadar (%)"],
-    units: [[], ["kg", "g"], ["%"]],
+    cols: ["Produk", "Massa kering (kg)", "Kadar Cu (%)"],
+    units: [[], ["kg", "g", "t"], ["%", "g/t"]],
     params: [],
     base: "Flotasi tembaga · A",
     other: "Flotasi tembaga · B",
@@ -188,22 +188,117 @@ const mods = {
   },
 };
 
+// Gold uses the same storage kind and mass-percent solver as copper. Convert
+// at the input and presentation boundaries only. Old projects have no assay.
+const goldModule = {
+  ...mods.grade,
+  name: "Neraca emas",
+  title: "Neraca emas",
+  desc: "Lacak emas dari umpan ke konsentrat dan tailing dalam g/t.",
+  cols: ["Produk", "Massa kering (kg)", "Kadar Au (g/t)"],
+  units: [[], ["kg", "g", "t"], ["g/t", "%"]],
+  base: "Flotasi emas · A",
+  other: "Flotasi emas · B",
+  rows: [
+    ["Umpan", 1000, 5],
+    ["Konsentrat", 50, 80],
+  ],
+  ref: [
+    ["Umpan", 1000, 5],
+    ["Konsentrat", 40, 90],
+  ],
+  metrics: [
+    ["Perolehan Au", "%"],
+    ["Yield massa", "%"],
+    ["Kadar tailing", "g/t"],
+  ],
+  axis: ["Aliran", "Massa Au (g)"],
+  tip: "Gunakan massa kering dan kadar Au. Satu g/t setara dengan 1 mg/kg atau 0,0001% massa.",
+  ask: "Apakah konsentrat yang lebih kaya juga membawa lebih banyak emas?",
+};
+const instruments = {
+  sieve: mods.sieve,
+  gold: goldModule,
+  grade: mods.grade,
+  corrosion: mods.corrosion,
+  tensile: mods.tensile,
+};
+const isGold = (p) => p.k === "grade" && p.assay?.element === "Au";
+const instrument = (p) => (isGold(p) ? "gold" : p.k);
+const moduleFor = (p) => {
+  if (p.k === "grade" && !p.assay)
+    return {
+      ...mods.grade,
+      name: "Neraca logam",
+      title: "Neraca logam",
+      cols: ["Produk", "Massa kering (kg)", "Kadar (%)"],
+    };
+  return instruments[instrument(p)];
+};
+function assayValid(p) {
+  if (p.assay === undefined) return true;
+  const a = p.assay;
+  return (
+    p.k === "grade" &&
+    a?.version === 1 &&
+    a.basis === "dry" &&
+    ((a.element === "Au" && a.unit === "g/t") || (a.element === "Cu" && a.unit === "%"))
+  );
+}
+const percent = (v, unit) => (unit === "g/t" ? num(v) / 10000 : num(v));
+const displayGrade = (p, v) => (isGold(p) ? +(v * 10000).toPrecision(15) : v);
+function compatible(p, q) {
+  return (
+    p.k === q.k &&
+    (p.k !== "grade" ||
+      (assayValid(p) && assayValid(q) && p.assay?.element === q.assay?.element))
+  );
+}
+function gradeComparison(p, q) {
+  if (p.k !== "grade" || !compatible(p, q))
+    throw new RangeError("Pilih unsur dan basis yang sama.");
+  const a = calc(p),
+    b = calc(q);
+  return {
+    differentFeed: a.c.r[0][1] !== b.c.r[0][1] || a.c.r[0][2] !== b.c.r[0][2],
+    rows: [
+      ["Kadar konsentrat", a.rows[1][2], b.rows[1][2], isGold(p) ? "g/t" : "%"],
+      ...moduleFor(p).metrics.map(([label, unit], i) => [label, a.vals[i], b.vals[i], unit]),
+    ].map(([label, v, w, u]) => [
+      label + " (" + u + ")",
+      v,
+      w,
+      w - v,
+      u === "%" ? "poin persentase" : u,
+    ]),
+  };
+}
 const steps = ["Proyek", "Data", "Validasi", "Analisis", "Bandingkan", "Laporan"];
 const id = () =>
   Array.from(crypto.getRandomValues(new Uint32Array(4)), (x) =>
     x.toString(16).padStart(8, "0"),
   ).join("");
 function make(k, ref = false) {
-  const m = mods[k];
+  const m = instruments[k];
+  const rows = clone(ref ? m.ref : m.rows);
+  if (k === "gold") for (const row of rows) row[2] = percent(row[2], "g/t");
   return {
     id: id(),
-    k,
+    k: k === "gold" ? "grade" : k,
+    ...(["grade", "gold"].includes(k) && {
+      assay: {
+        version: 1,
+        element: k === "gold" ? "Au" : "Cu",
+        unit: k === "gold" ? "g/t" : "%",
+        basis: "dry",
+      },
+    }),
     name: ref ? m.other : m.base,
     code: ref ? "B-02" : "A-01",
     date: dateStr(),
     course: m.course,
     params: m.params.map((p) => p[1]),
-    rows: clone(ref ? m.ref : m.rows),
+    rows,
     step: 0,
     metric: k === "sieve" ? 2 : 0,
     source: "Data contoh",
@@ -284,24 +379,38 @@ function check(p) {
       });
   } else if (g) {
     const [[, a, b] = [], [, x, y] = []] = r;
+    const limit = isGold(p) ? "1.000.000 g/t" : "100%";
     test(
-      a > x && x > 0 && b > 0 && b <= 100 && y <= 100,
-      "Umpan dan konsentrat",
-      "Massa dan kadar berada dalam rentang.",
-      "Massa konsentrat harus positif dan lebih kecil dari massa umpan. Kadar 0–100% dengan kadar umpan positif.",
+      assayValid(p) && /^umpan$/i.test(p.rows[0]?.[0]) && /^konsentrat$/i.test(p.rows[1]?.[0]),
+      "Aliran dan basis",
+      "Umpan dan konsentrat pada basis kering.",
+      "Periksa urutan aliran, unsur, satuan dan basis kering.",
     );
     test(
-      a * b >= x * y && a * b - x * y <= (a - x) * 100,
+      a > x && x > 0 && b > 0 && a * b > 0 && b <= 100 && y <= 100,
+      "Umpan dan konsentrat",
+      "Massa dan kadar berada dalam rentang.",
+      `Massa konsentrat harus positif dan lebih kecil dari umpan. Kadar maksimal ${limit}, dengan kadar umpan positif.`,
+    );
+    test(
+      a * b - x * y >= -Number.EPSILON * 4 * a * b &&
+        a * b - x * y <= (a - x) * 100 + Number.EPSILON * 4 * a * b,
       "Konservasi logam",
       "Kadar tailing berada dalam 0–100%.",
-      "Neraca menghasilkan kadar tailing di luar 0–100%.",
+      a * b < x * y
+        ? isGold(p)
+          ? `Emas di konsentrat melebihi ${fmt(a * b * 10, 6)} g yang tersedia. Periksa massa dan satuan kadar.`
+          : "Perolehan logam melebihi 100%. Periksa massa dan satuan kadar."
+        : `Kadar tailing melebihi ${limit}. Periksa massa dan satuan kadar.`,
     );
   } else {
     test(
       r.every(([x], i) => (i ? x > r[i - 1][0] : t ? x >= 0 : x > 0)),
       t ? "Pertambahan panjang" : "Waktu paparan",
       "Data terurut naik tanpa duplikasi.",
-      t ? "Urutkan pertambahan panjang dari kecil ke besar." : "Waktu harus positif dan meningkat.",
+      t
+        ? "Urutkan pertambahan panjang dari kecil ke besar."
+        : "Waktu harus positif dan meningkat.",
     );
     if (t)
       test(
@@ -377,24 +486,30 @@ function calc(p) {
         ? "Data belum menghasilkan persentil tunggal."
         : `Sekitar ${[10, 50, 80][v]}% massa terkumpul lolos pada bukaan ${fmt(vals[v])} µm.`;
   } else if (p.k === "grade") {
-    const [[, F, f], [, C, k]] = r,
+    const [[, F, feed], [, C, concentrate]] = r,
       T = F - C,
-      t = (F * f - C * k) / T;
-    vals = [(100 * C * k) / (F * f), (100 * C) / F, t];
-    head = ["Produk", "Massa (kg)", "Kadar (%)", "Logam (kg)"];
+      f = displayGrade(p, feed),
+      k = displayGrade(p, concentrate),
+      t = displayGrade(p, Math.min(100, Math.max(0, (F * feed - C * concentrate) / T))),
+      factor = isGold(p) ? 10 : 0.01;
+    vals = [Math.min(100, (100 * C * concentrate) / (F * feed)), (100 * C) / F, t];
+    head = [...moduleFor(p).cols, isGold(p) ? "Au (g)" : "Logam (kg)"];
     rows = [
-      ["Umpan", F, f, (F * f) / 100],
-      ["Konsentrat", C, k, (C * k) / 100],
-      ["Tailing", T, t, (T * t) / 100],
+      ["Umpan", F, f, F * feed * factor],
+      ["Konsentrat", C, k, C * concentrate * factor],
+      ["Tailing", T, t, Math.max(0, F * feed - C * concentrate) * factor],
     ];
     pts = rows.map((r, i) => [i, r[3]]);
     traces = [
-      `100 × (${fmt(C)} × ${fmt(k)}) / (${fmt(F)} × ${fmt(f)})`,
+      `100 × (${fmt(C)} × ${fmt(k, 8)}) / (${fmt(F)} × ${fmt(f, 8)})`,
       `100 × ${fmt(C)} / ${fmt(F)}`,
-      `(${fmt(F)} × ${fmt(f)} − ${fmt(C)} × ${fmt(k)}) / ${fmt(T)}`,
+      `(${fmt(F)} × ${fmt(f, 8)} − ${fmt(C)} × ${fmt(k, 8)}) / ${fmt(T)}`,
     ];
     method =
-      "Neraca dua produk dengan basis massa kering, tanpa kehilangan logam. Recovery = 100 × Cc / Ff dan yield = 100 × C / F.";
+      "Neraca dua produk dengan basis massa kering, tanpa kehilangan logam. Recovery = 100 × Cc / Ff dan yield = 100 × C / F. " +
+      (isGold(p)
+        ? "Emas (g) = massa kering (kg) × kadar (g/t) / 1.000."
+        : "Logam (kg) = massa kering (kg) × kadar (%) / 100.");
     insight = (v) =>
       [
         "Persentase logam umpan yang masuk ke konsentrat.",
@@ -433,6 +548,92 @@ function calc(p) {
   }
   return { pts, vals, traces, rows, head, method, insight, c };
 }
-const val = (k, x, i) => fmt(x, k === "corrosion" && i === 0 ? 4 : 2);
+const val = (k, x, i) =>
+  fmt(x, k === "corrosion" && i === 0 ? 4 : k === "grade" && i === 2 ? 6 : 2);
 
-export { make, mods, num, paramsOk, check, calc };
+export {
+  isGold,
+  instruments,
+  instrument,
+  moduleFor,
+  assayValid,
+  percent,
+  displayGrade,
+  compatible,
+  gradeComparison,
+  make,
+  mods,
+  num,
+  paramsOk,
+  check,
+  calc,
+};
+// The project stores a copy of the compared curve, not a live dependency.
+// Only changes to measurements and their provenance invalidate an estimate.
+function sieveRevision(p) {
+  return JSON.stringify([
+    p.id,
+    p.name,
+    p.code,
+    p.date,
+    p.source,
+    p.origin,
+    p.params,
+    p.rows,
+    p.why,
+  ]);
+}
+function bondEnergy(f, p, wi, mass = "") {
+  const [F, P, W] = [f, p, wi].map(num);
+  if (!Number.isFinite(F) || F <= 0)
+    throw new RangeError("D80 umpan tidak tersedia atau ambigu. Periksa kurva ayakan.");
+  if (!Number.isFinite(P) || P <= 0 || P >= F)
+    throw new RangeError("P80 harus positif dan lebih kecil dari F80. Periksa urutan sampel.");
+  if (!Number.isFinite(W) || W <= 0)
+    throw new RangeError("Masukkan Wi positif dalam kWh/t metrik.");
+  const energy = 10 * W * (1 / Math.sqrt(P) - 1 / Math.sqrt(F));
+  const total = String(mass).trim() === "" ? null : energy * num(mass);
+  if (
+    !Number.isFinite(energy) ||
+    energy <= 0 ||
+    (total !== null && (!Number.isFinite(total) || total <= 0))
+  )
+    throw new RangeError("Periksa rentang angka dan tonase positif.");
+  return { f: F, p: P, wi: W, energy, total };
+}
+function bondResult(settings, f, p) {
+  const manual = settings.mode === "manual";
+  if (!manual && p === null)
+    throw new RangeError("D80 produk tidak unik atau di luar rentang. Periksa ayakan produk.");
+  const result = bondEnergy(f, manual ? settings.manual : p, settings.wi, settings.mass);
+  if (!settings.source.trim()) throw new RangeError("Catat sumber indeks kerja Wi.");
+  if (manual && !settings.pSource.trim()) throw new RangeError("Catat sumber P80 manual.");
+  if (!settings.same)
+    throw new RangeError("Pastikan umpan dan produk berasal dari operasi yang sama.");
+  return result;
+}
+function bondValid(b) {
+  return (
+    b === undefined ||
+    (b?.version === 1 &&
+      ["manual", "paired"].includes(b.mode) &&
+      typeof b.same === "boolean" &&
+      ["wi", "source", "mass", "manual", "pSource"].every(
+        (k) => typeof b[k] === "string" && b[k].length <= 180,
+      ) &&
+      (!b.saved || ["feed", "product", "at"].every((k) => typeof b.saved[k] === "string")))
+  );
+}
+function sourceChanged(b, feed, product, projects) {
+  if (!b.saved) return false;
+  if (b.saved.feed !== sieveRevision(feed)) return true;
+  if (b.mode === "manual") return false;
+  if (product.demo) return b.saved.product !== sieveRevision(product);
+  const current = projects.find((p) => p.id === product.id);
+  return (
+    !current ||
+    b.saved.product !== sieveRevision(product) ||
+    b.saved.product !== sieveRevision(current)
+  );
+}
+export { bondEnergy, bondResult, bondValid, sieveRevision, sourceChanged };

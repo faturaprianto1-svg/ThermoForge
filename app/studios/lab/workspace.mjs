@@ -19,6 +19,14 @@ export default function mount({ parentElement, data }) {
       p &&
       typeof p.k === "string" &&
       Object.hasOwn(mods, p.k) &&
+      assayValid(p) &&
+      bondValid(p.bond) &&
+      (!p.bond || p.k === "sieve") &&
+      (!p.imported ||
+        (p.imported.version === 1 &&
+          Array.isArray(p.imported.units) &&
+          p.imported.units.length === mods[p.k].cols.length &&
+          p.imported.units.every((u) => typeof u === "string"))) &&
       typeof p.id === "string" &&
       /^[0-9a-f]{32}$/.test(p.id) &&
       Array.isArray(p.rows) &&
@@ -44,7 +52,7 @@ export default function mount({ parentElement, data }) {
       (p.step < 3 || check(p).ok) &&
       (!p.snapshot ||
         (!p.snapshot.snapshot &&
-          p.snapshot.k === p.k &&
+          compatible(p, p.snapshot) &&
           storedProject(p.snapshot) &&
           check(p.snapshot).ok))
     );
@@ -57,7 +65,8 @@ export default function mount({ parentElement, data }) {
   }
   const icons = {
     home: "M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z",
-    folder: "M3 19V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 10h18",
+    folder:
+      "M3 19V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 10h18",
     grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
     help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 2.83q-1 .3-1 2.17 M12 17v.15",
     sun: "M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5",
@@ -89,7 +98,7 @@ export default function mount({ parentElement, data }) {
   };
   const ic = (n, w = 17) =>
     `<svg class="icon" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n === "more" ? 3.4 : 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[n]}"/></svg>`;
-  const logo = `<span class="mark"><svg width="32" height="34" viewBox="0 0 33 35" aria-hidden="true"><path fill="#ef5d19" d="M0 3h33l-4.1 6H18v19l-6 5V9H4zM20.5 12h7l-4 6h-3z"/><path fill="currentColor" d="M4.8 12h5v10zM20.5 20h3l-3 5z"/></svg><span>ThermoForge <i>Lab</i></span></span>`;
+  const logo = `<span class="mark"><img width="36" height="36" src="data:image/webp;base64,${img.logo}" alt=""><span>ThermoForge <i>Lab</i></span></span>`;
   const esc = (x) =>
     String(x ?? "")
       .replaceAll("&", "&amp;")
@@ -102,7 +111,7 @@ export default function mount({ parentElement, data }) {
   const sq = (a, title, i, cl = "") =>
     `<button type="button" data-act="${a}" class="square ${cl}" title="${title}" aria-label="${title}">${ic(i, 18)}</button>`;
   const art = (k) => `<img class="art" alt="" src="data:image/webp;base64,${img[k]}">`;
-  let view = "home",
+  let view = data.entry?.view || "home",
     P = null,
     noticeTimer,
     importData = null,
@@ -115,6 +124,83 @@ export default function mount({ parentElement, data }) {
     db.projects = resume.projects;
     canSave = resume.canSave;
     if (dlg.open) dlg.close();
+  }
+
+  let search = resume?.search || {
+      query: data.entry?.query || "",
+      school: "",
+      term: "",
+      page: 0,
+    },
+    chosen = resume?.chosen ?? null;
+  function courses() {
+    const options = (values, selected) =>
+      values
+        .map(
+          ([key, title]) =>
+            `<option value="${key}" ${selected === key ? "selected" : ""}>${title}</option>`,
+        )
+        .join("");
+    return `<div class="stack">
+      <div class="between"><h1>Cari mata kuliah</h1>${btn("home", "Semua praktikum", "grid", "link")}</div>
+      <div class="lookup">
+        <label class="field">Nama, kode, atau topik<input id="tf-query" type="search" maxlength="100" value="${esc(search.query)}" placeholder="Flotasi, MG2213, uji tarik…"></label>
+        <label class="field">Kampus<select id="tf-school">${options(
+          [
+            ["", "Semua kampus"],
+            ["ITB", "ITB"],
+            ["UPN", "UPN Yogyakarta"],
+            ["ITS", "ITS"],
+          ],
+          search.school,
+        )}</select></label>
+        <label class="field">Semester<select id="tf-term">${options([["", "Semua"], ...Array.from({ length: 8 }, (_, i) => [String(i + 1), i + 1]), ["Pilihan", "Pilihan & jalur"]], search.term)}</select></label>
+      </div>
+      <div id="tf-courses" class="stack">${courseList()}</div>
+      <details><summary>Asal kurikulum dan batas cakupan</summary><p>Setiap entri mewakili satu mata kuliah di satu kampus. Alat yang tersedia membantu tugas tertentu. Rencana berikutnya belum tersedia.</p>
+      ${Object.entries(data.catalog.campuses)
+        .map(
+          ([key, [name, year, link]]) =>
+            `<p><a href="${link}" rel="noopener noreferrer" target="_blank">${key} · ${name} · ${year} ↗</a></p>`,
+        )
+        .join("")}</details></div>`;
+  }
+  function courseList() {
+    const matches = findCourses(data.catalog, search.query, search.school, search.term),
+      start = search.page * 6;
+    if (!matches.length)
+      return `<div role="status"><h3>Belum ada yang cocok</h3><p>Coba topik tanpa kode kampus atau pilih salah satu praktikum.</p></div>${modules()}`;
+    const list = matches
+      .slice(start, start + 6)
+      .map(({ school, semester, code, name, topic, tools, index }) => {
+        const [stage, title, now, next] = data.catalog.topics[topic];
+        const future =
+          stage === "R1"
+            ? ""
+            : `<p class="small">${stage === "Di luar cakupan" ? "Di luar cakupan" : "Usulan · " + esc(stage)} · ${esc(next)}</p>`;
+        return `<div class="course-match">
+        <div><small>${school} · ${/^\d$/.test(semester) ? "Semester " : ""}${semester} · ${code}</small>
+         <h3>${esc(name)}</h3><p>${esc(stage === "R1" ? title : now)}</p>${future}</div>
+        <div class="row">${tools.map((k) => btn("course:" + index + "~" + k, k === "sieve" ? "Pengayakan & Bond" : instruments[k].name, "", "tool", "corner")).join("")}</div>
+      </div>`;
+      })
+      .join("");
+    return `<div class="between"><span role="status" class="muted">${start + 1}–${Math.min(matches.length, start + 6)} dari ${matches.length} entri</span>${btn("resetCourses", "Atur ulang", "", "link")}</div>
+      <div class="course-list">${list}</div><div class="between">${start ? btn("prevCourses", "Sebelumnya", "back") : "<span></span>"}${matches.length > start + 6 ? btn("nextCourses", "Berikutnya", "", "btn", "next") : ""}</div>`;
+  }
+  function courseContext() {
+    if (chosen === null) return "";
+    const [school, , code, name] = data.catalog.rows[chosen];
+    return `<div class="between context"><span>${school} · ${code} · <b>${esc(name)}</b></span>${btn("courses", "Ganti mata kuliah", "", "link")}</div>`;
+  }
+  function processGuide() {
+    return `<details class="process"><summary>Dari bijih ke pengujian sifat</summary><ol>
+     <li><b>Bijih</b> · Timbang sampel kering dan setiap fraksi ayakan.</li>
+     <li><b>Penggerusan</b> · Pasangkan kurva umpan dan produk. Sertakan sumber indeks kerja Bond. ${btn("select:sieve", "Pengayakan", "", "link")}</li>
+     <li><b>Konsentrat</b> · Ukur massa kering dan kadar tiap aliran. ${btn("select:gold", "Emas", "", "link")} · ${btn("select:grade", "Tembaga", "", "link")}</li>
+     <li><b>Logam</b> · Hasil ekstraksi membutuhkan pengukuran terpisah. Neraca flotasi hanya melacak unsur sampai konsentrat dan tailing.</li>
+     <li><b>Sifat material</b> · Gunakan spesimen baru dengan dimensi, beban atau massa hilang terukur. ${btn("select:tensile", "Uji tarik", "", "link")} · ${btn("select:corrosion", "Korosi", "", "link")}</li>
+    </ol></details>`;
   }
 
   let syncClient;
@@ -144,6 +230,9 @@ export default function mount({ parentElement, data }) {
   function save() {
     if (!P || !paramsOk(P)) return;
     P.draft = false;
+    const last = db.projects.find((t) => t.id === P.id);
+    if (!last || JSON.stringify(P) !== JSON.stringify(last))
+      P.editedAt = new Date().toISOString();
     if (
       data.cloud &&
       JSON.stringify(P) === JSON.stringify(db.projects.find((t) => t.id === P.id))
@@ -167,8 +256,16 @@ export default function mount({ parentElement, data }) {
       root.scrollIntoView({ block: "start" });
     }
   }
+  function linkCourse() {
+    if (chosen !== null && view === "home") {
+      const [campus, term, code, name] = data.catalog.rows[chosen];
+      P.course = name;
+      P.curriculum = { campus, year: data.catalog.campuses[campus][1], term, code, name };
+    }
+  }
   function start(k, quick = false) {
     P = make(k);
+    linkCourse();
     if (quick) P.step = 3;
     navigate("work");
   }
@@ -203,13 +300,13 @@ export default function mount({ parentElement, data }) {
     `<span class="tag ${p.step === 5 ? "success" : p.step === 2 ? "warning" : ""}">${p.step === 5 ? "Laporan" : steps[p.step]}</span>`;
   function projectList(arr) {
     return arr.length
-      ? `<div class="project-list">${arr.map((p) => `<div class="project-row"><button class="project" data-act="open:${p.id}"><span class="name"><span class="tile">${art(p.k)}</span><span><b>${esc(p.name)}</b><small>${esc(p.code)} · ${esc(p.source)}</small></span></span><span class="type muted">${mods[p.k].name}</span>${tag(p)}<span class="date muted">${new Date(p.date + "T12:00:00").toLocaleDateString("id-ID", { year: "numeric", month: "short", day: "numeric" })}</span>${ic("right", 16)}</button>${sq("more:" + p.id, "Opsi proyek", "more", "plain muted")}</div>`).join("")}</div>`
+      ? `<div class="project-list">${arr.map((p) => `<div class="project-row"><button class="project" data-act="open:${p.id}"><span class="name"><span class="tile">${art(instrument(p))}</span><span><b>${esc(p.name)}</b><small>${esc(p.code)} · ${esc(p.source)}</small></span></span><span class="type muted">${moduleFor(p).name}</span>${tag(p)}<span class="date muted">${new Date(p.date + "T12:00:00").toLocaleDateString("id-ID", { year: "numeric", month: "short", day: "numeric" })}</span>${ic("right", 16)}</button>${sq("more:" + p.id, "Opsi proyek", "more", "plain muted")}</div>`).join("")}</div>`
       : `<div class="panel end">Belum ada proyek yang sesuai.</div>`;
   }
   function modules() {
     return (
       '<div class="grid">' +
-      Object.entries(mods)
+      Object.entries(instruments)
         .map(
           ([k, m]) =>
             `<button data-act="start:${k}" class="proj">${art(k)}<span><b>${m.name}</b><small>${m.desc}</small></span>${ic("right")}</button>`,
@@ -219,25 +316,25 @@ export default function mount({ parentElement, data }) {
     );
   }
   function home() {
-    const m = mods[selected],
+    const m = instruments[selected],
       sample = make(selected),
       result = calc(sample);
-    return `<div class="bench">
- <div class="instruments" role="group" aria-label="Pilih modul">${Object.entries(mods)
+    return `<div class="between course-bar"><h1>Praktikum</h1>${btn("courses", "Cari mata kuliah", "search", "btn")}</div>${courseContext()}<div class="bench">
+ <div class="instruments" role="group" aria-label="Pilih modul">${Object.entries(instruments)
    .map(
      ([k, v]) =>
-       `<button data-act="select:${k}" aria-pressed="${selected === k}">${art(k)}<span><b>${v.name}</b><small>${v.cat}</small></span>${ic("right", 15)}</button>`,
+       `<button data-act="select:${k}" aria-label="${v.name}" aria-pressed="${selected === k}">${art(k)}<span><b><span class="long-name">${v.name}</span><span class="abbr">${{ sieve: "Ayakan", grade: "Cu", gold: "Au", tensile: "Tarik", corrosion: "Korosi" }[k]}</span></b><small>${v.cat}</small></span>${ic("right", 15)}</button>`,
    )
    .join("")}</div>
  <section class="specimen" aria-live="polite">
- <div class="instrument"><img class="${selected === "sieve" ? "sieves" : ""}" alt="" src="data:image/webp;base64,${img[selected === "sieve" ? "hero" : selected]}"></div>
+ <div class="instrument"><img alt="" src="data:image/webp;base64,${img[selected]}"></div>
  <div class="sample-copy">
- <div class="mono">Data contoh · ${sample.code}</div><h2>${m.title}</h2><p>${sample.name}</p>
- <button class="sample-preview" title="Lihat hasil" data-act="quick" aria-label="Buka hasil contoh ${m.name}">${m.metrics.map(([l, u], i) => `<span><small>${l}</small><b>${val(selected, result.vals[i], i)} <small>${u}</small></b></span>`).join("")}${ic("corner", 16)}</button>
- <div class="row">${btn("start:" + selected, "Mulai contoh", "", "btn accent", "next")}${btn("own:" + selected, "Data sendiri", "upload", "btn")}</div>
+ <div class="mono">Data contoh · ${sample.code}</div><h2>${m.title}</h2><p>${sample.name}</p><p class="small">${selected === "sieve" ? "Berapa energi penggerusan dari dua kurva ayakan?" : m.ask}</p>
+ <button class="sample-preview" title="Lihat hasil" data-act="quick" aria-label="Buka hasil contoh ${m.name}">${m.metrics.map(([l, u], i) => `<span><small>${l}</small><b>${val(sample.k, result.vals[i], i)} <small>${u}</small></b></span>`).join("")}${ic("corner", 16)}</button>
+ <div class="row">${btn("start:" + selected, "Mulai contoh", "", "btn accent", "next")}${btn("own:" + selected, "Data sendiri", "upload", "btn")}</div>${selected === "sieve" ? btn("bondExample", "Coba estimasi energi Bond", "scale", "link") : ""}
  </div></section>
  </div>
- <div class="between section-head"><h2>Proyek terbaru</h2>${btn("projects", "Lihat semua", "", "link", "next")}</div>
+ ${processGuide()}<div class="between section-head"><h2>Proyek terbaru</h2>${btn("projects", "Lihat semua", "", "link", "next")}</div>
  ${db.projects.length ? projectList(db.projects.slice(0, 3)) : "<p>Belum ada proyek. Pilih modul lalu mulai dengan data contoh atau hasil pengukuranmu.</p>"}${foot()}`;
   }
   function library() {
@@ -246,7 +343,7 @@ export default function mount({ parentElement, data }) {
     )
       .map(
         (k) =>
-          `<div class="between"><div><b>${mods[k].name}</b><p class="small">${mods[k].cols.join(" · ")}</p></div>${btn("template:" + k, "CSV", "download", "tool")}</div>`,
+          `<div class="between"><div><b>${instruments[k].name}</b><p class="small">${instruments[k].cols.join(" · ")}</p></div>${btn("template:" + k, "CSV", "download", "tool")}</div>`,
       )
       .join("")}</div>`;
   }
@@ -268,27 +365,31 @@ export default function mount({ parentElement, data }) {
   const panel = (s, cls = "") => `<section class="panel stack ${cls}">${s}</section>`;
   const line = '<div class="rule"></div>';
   function setup() {
-    const m = mods[P.k];
+    const m = moduleFor(P);
     return `<div class="split">${panel(
       intro("Identitas praktikum", "Lengkapi informasi yang akan muncul di laporan.") +
         field("Nama proyek", "name", P.name) +
         `<div class="grid">${field("Kode sampel", "code", P.code)}${field("Tanggal pengujian", "date", P.date, "date")}</div>` +
         field("Mata kuliah", "course", P.course) +
+        field("Referensi data (opsional)", "origin", P.origin || "") +
+        (P.k === "grade"
+          ? `<div class="callout">${isGold(P) ? "Au · g/t" : P.assay ? "Cu · % massa" : "Unsur tidak tercatat · % massa"} · Gunakan massa kering untuk semua aliran.</div>`
+          : "") +
         (m.params.length
           ? line +
             `<h3>Parameter pengujian</h3><div class="grid">${m.params.map(([n], i) => field(n, "param" + i, P.params[i])).join("")}</div>`
           : "") +
         '<div class="small bad" role="alert" id="tf-field-err" hidden></div>',
     )}
- ${panel(`<div class="between"><div class="mono">Modul aktif</div>${btn("new", "Ganti modul", "", "link")}</div><div class="row">${art(P.k)}<h2>${m.name}</h2></div><p>${m.desc}</p>${line}<b>Sumber data</b><div class="seg">${btn("example", "Data contoh", "", "" + (P.source.startsWith("Data contoh") ? "on" : ""))}${btn("empty", "Data sendiri", "", P.source.startsWith("Data contoh") ? "" : "on")}</div><p class="small">${P.source.startsWith("Data contoh") ? "Data simulasi sudah disiapkan. Kamu bisa mengubahnya di langkah berikutnya." : "Masukkan data di tabel, tempel dari spreadsheet, atau unggah Excel atau CSV pada langkah berikutnya."}</p>`)}
+ ${panel(`<div class="between"><div class="mono">Modul aktif</div>${btn("new", "Ganti modul", "", "link")}</div><div class="row">${art(instrument(P))}<h2>${m.name}</h2></div><p>${m.desc}</p>${line}<b>Sumber data</b><div class="seg">${btn("example", "Data contoh", "", "" + (P.source.startsWith("Data contoh") ? "on" : ""))}${btn("empty", "Data sendiri", "", P.source.startsWith("Data contoh") ? "" : "on")}</div><p class="small">${P.source.startsWith("Data contoh") ? "Data simulasi sudah disiapkan. Kamu bisa mengubahnya di langkah berikutnya." : "Masukkan data di tabel, tempel dari spreadsheet, atau unggah Excel atau CSV pada langkah berikutnya."}</p>`)}
  </div>`;
   }
   function dataPage() {
-    const m = mods[P.k],
+    const m = moduleFor(P),
       s = P.k === "sieve",
       g = P.k === "grade";
-    return `<div class="split">${panel(`<div class="between"><h2>Data pengujian</h2><div class="cluster">${btn("upload", "Unggah data", "upload", "tool")}${btn("paste", "Tempel", "copy", "tool")}${btn("template:" + P.k, "Templat", "download", "tool")}</div></div>
- <div class="table-box"><table class="data"><thead><tr><th>No.</th>${m.cols.map((l) => "<th>" + l + "</th>").join("")}${!g ? "<th></th>" : ""}</tr></thead><tbody>${P.rows.map((row, i) => `<tr><td class="muted">${i + 1}</td>${row.map((v, j) => `<td>${j === 0 && (g || (s && i === P.rows.length - 1)) ? esc(v) : `<input inputmode="decimal" aria-label="${m.cols[j]} baris ${i + 1}" data-cell="${i},${j}" maxlength="18" value="${esc(v)}">`}</td>`).join("")}${g ? "" : `<td>${(s && i === P.rows.length - 1) || P.rows.length <= 2 ? "" : sq("remove:" + i, "Hapus baris " + (i + 1), "bin", "plain muted")}</td>`}</tr>`).join("")}</tbody></table></div>
+    return `<div class="split">${panel(`<div class="between"><h2>Data pengujian</h2><div class="cluster">${btn("upload", "Unggah data", "upload", "tool")}${btn("paste", "Tempel", "copy", "tool")}${btn("template:" + instrument(P), "Templat", "download", "tool")}</div></div>
+ <div class="table-box"><table class="data"><thead><tr><th>No.</th>${m.cols.map((l) => "<th>" + l + "</th>").join("")}${!g ? "<th></th>" : ""}</tr></thead><tbody>${P.rows.map((row, i) => `<tr><td class="muted">${i + 1}</td>${row.map((v, j) => `<td>${j === 0 && (g || (s && i === P.rows.length - 1)) ? esc(v) : `<input inputmode="decimal" aria-label="${m.cols[j]} baris ${i + 1}" data-cell="${i},${j}" maxlength="32" value="${esc(j === 2 && isGold(P) && Number.isFinite(num(v)) ? String(displayGrade(P, num(v))).replace(".", ",") : v)}">`}</td>`).join("")}${g ? "" : `<td>${(s && i === P.rows.length - 1) || P.rows.length <= 2 ? "" : sq("remove:" + i, "Hapus baris " + (i + 1), "bin", "plain muted")}</td>`}</tr>`).join("")}</tbody></table></div>
  <div class="between">${!g ? btn("add", "Tambah baris", "plus", "link") : ""}${btn("clear", "Kosongkan tabel", "", "link muted")}</div>`)}
  <div class="stack">${panel(`<div class="between"><h3>Ringkasan data</h3><span class="tag" id="tf-source">${esc(P.source)}</span></div><div id="tf-data-info" class="stack" aria-live="polite">${dataInfo()}</div>`)}
  ${panel(`<h3 class="row">${ic("book")} Petunjuk</h3><p>${m.tip}</p>${P.source.startsWith("Data contoh") && s ? `<div class="callout">Coba ubah massa 50 g menjadi 40 g di baris kedua, lalu periksa neraca massa.</div>` : ""}${btn("restore", "Muat ulang data contoh", "", "btn")}`)}</div></div>`;
@@ -313,23 +414,29 @@ export default function mount({ parentElement, data }) {
  ${panel(`<h3>Hasil validasi</h3><div class="callout ${c.ok && !c.warn ? "ok" : "warn"}"><b>${!c.ok ? "Perlu perbaikan" : c.warn ? "Perlu konfirmasi" : "Semua pemeriksaan lolos"}</b><br>${!c.ok ? "Kembali ke tabel data untuk memperbaiki kesalahan." : c.warn ? "Perbaiki data atau masukkan catatan sebelum melanjutkan. Selisih tidak dikoreksi otomatis." : "Kamu bisa menjalankan analisis sekarang."}</div>${P.k === "sieve" ? '<p class="small">Persen lolos dihitung dari massa terkumpul, termasuk pan. Batas toleransi mengikuti modul laboratorium kamu.</p>' : ""}${c.warn && c.ok ? note("Catatan selisih (wajib)", "why", "Contoh: Sudah ditimbang ulang, selisih masih ada.") : '<p class="small">Pemeriksaan ini mencakup konsistensi angka. Tetap cek kalibrasi alat dan prosedur percobaan.</p>'}<div class="bad small" id="tf-err" role="alert"></div>`)}</div>`;
   }
   function metric(k, v, i) {
-    return `<span class="number">${val(k, v, i)} <small>${mods[k].metrics[i][1]}</small></span>`;
+    return `<span class="number">${val(k, v, i)} <small>${moduleFor(P).metrics[i][1]}</small></span>`;
   }
   function table(head, rows) {
-    return `<div class="table-box"><table><thead><tr>${head.map((x) => "<th>" + x + "</th>").join("")}</tr></thead><tbody>${rows.map((row) => "<tr>" + row.map((x) => "<td>" + (typeof x === "number" ? fmt(x, 4) : x) + "</td>").join("") + "</tr>").join("")}</tbody></table></div>`;
+    return `<div class="table-box"><table><thead><tr>${head.map((x) => "<th>" + x + "</th>").join("")}</tr></thead><tbody>${rows.map((row) => "<tr>" + row.map((x) => "<td>" + (typeof x === "number" ? fmt(x, 6) : esc(x)) + "</td>").join("") + "</tr>").join("")}</tbody></table></div>`;
   }
   function refs() {
     return db.projects.filter((p) => {
-      if (p.k !== P.k || p.id === P.id) return false;
+      if (!compatible(P, p) || p.id === P.id) return false;
       const status = check(p);
       return status.ok && (!status.warn || p.why.trim());
     });
   }
   function refP() {
-    return P.snapshot || { ...make(P.k, true), date: P.date };
+    if (P.snapshot) return P.snapshot;
+    const example = { ...make(instrument(P), true), id: "example", demo: true, date: P.date };
+    if (P.k === "grade" && !P.assay) {
+      delete example.assay;
+      example.name = "Contoh neraca · B";
+    }
+    return example;
   }
   function graph(p, other = null, print = false) {
-    const m = mods[p.k],
+    const m = moduleFor(p),
       d = calc(p),
       e = other ? calc(other) : null,
       s = p.k === "sieve",
@@ -363,7 +470,9 @@ export default function mount({ parentElement, data }) {
       `<path d="${p}" stroke="${c}" stroke-width="${w}" fill="none" stroke-dasharray="${dash}" stroke-linecap="round" stroke-linejoin="round"/>`;
     let svg = `<svg class="chart" role="img" aria-label="${m.axis[1]} menurut ${m.axis[0]}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${txt(3, 13, m.axis[1], "start")}${txt((L + R) / 2, H - 5, m.axis[0] + (log ? " · log" : ""))}`;
     const label = (n) =>
-      n > 99999 || (n > 0 && n < 0.001) ? n.toExponential(1) : fmt(n, n > 100 ? 0 : n >= 1 ? 1 : 4);
+      n > 99999 || (n > 0 && n < 0.001)
+        ? n.toExponential(1)
+        : fmt(n, n > 100 ? 0 : n >= 1 ? 1 : 4);
     for (let j = 0; j <= 5; j++) {
       let y = (ymax * j) / 5;
       svg += path(`M${L} ${Y(y)}H${R}`, grid) + txt(L - 7, Y(y) + 4, label(y), "end");
@@ -384,7 +493,7 @@ export default function mount({ parentElement, data }) {
         const w = (R - L) / (e ? 10 : 6);
         ar.forEach(
           ([x, y]) =>
-            (svg += `<rect x="${X(x) + (e ? (second ? 2 : -w - 2) : -w / 2)}" y="${Y(y)}" width="${w}" height="${Math.max(0, B - Y(y))}" rx="3" fill="${c}"><title>${fmt(y, 4)} kg</title></rect>`),
+            (svg += `<rect x="${X(x) + (e ? (second ? 2 : -w - 2) : -w / 2)}" y="${Y(y)}" width="${w}" height="${Math.max(0, B - Y(y))}" rx="3" fill="${c}"><title>${fmt(y, 6)} ${isGold(p) ? "g" : "kg"}</title></rect>`),
         );
         return;
       }
@@ -426,6 +535,18 @@ export default function mount({ parentElement, data }) {
           fg,
         );
     }
+    if (s && e) {
+      svg += path(`M${L} ${Y(80)}H${R}`, fg, 1, "3 5");
+      for (const [size, color] of [
+        [d.vals[2], orange],
+        [e.vals[2], blue],
+      ]) {
+        if (size !== null)
+          svg +=
+            path(`M${X(size)} ${Y(80)}V${B}`, color, 1.2, "4 4") +
+            `<circle cx="${X(size)}" cy="${Y(80)}" r="5" fill="${color}" stroke="white"><title>D80 · ${fmt(size, 6)} µm</title></circle>`;
+      }
+    }
     return svg + "</svg>";
   }
 
@@ -443,60 +564,219 @@ export default function mount({ parentElement, data }) {
 `);
   }
   function results() {
-    const m = mods[P.k],
+    const m = moduleFor(P),
       d = calc(P),
       v = P.metric;
-    return `<div class="stack">${warning(P)}<div class="triple">${m.metrics.map(([l, u], i) => `<button class="metric ${i === v ? "sel" : ""}" data-act="metric:${i}" aria-pressed="${v === i}"><span class="between" style="width:100%"><span class="mono">${l}</span>${ic("corner", 14)}</span>${metric(P.k, d.vals[i], i)}<small>${i === v ? "Rincian ditampilkan" : "Lihat perhitungan"}</small></button>`).join("")}</div>
+    return `<div class="stack">${warning(P)}${staleBond() ? '<p class="callout warn">Sumber berubah. Periksa kembali estimasi Bond di Bandingkan.</p>' : ""}<div class="triple">${m.metrics.map(([l, u], i) => `<button class="metric ${i === v ? "sel" : ""}" data-act="metric:${i}" aria-pressed="${v === i}"><span class="between" style="width:100%"><span class="mono">${l}</span>${ic("corner", 14)}</span>${metric(P.k, d.vals[i], i)}<small>${i === v ? "Rincian ditampilkan" : "Lihat perhitungan"}</small></button>`).join("")}</div>
  <div class="split">${figure(P)}${panel(`<h3 class="row">${ic("book")} Perhitungan ${m.metrics[v][0]}</h3><p class="small">${d.method}</p><div class="equation">${d.traces[v]}<br><b class="highlight">${m.metrics[v][0]} = ${val(P.k, d.vals[v], v)} ${m.metrics[v][1]}</b></div><p>${d.insight(v)}</p>`)}</div>
  <details class="panel"><summary><b>Tabel hasil · ${d.rows.length} baris</b></summary><div style="margin-top:14px">${table(d.head, d.rows)}</div></details></div>`;
   }
-  function compare() {
-    const m = mods[P.k],
-      q = refP(),
-      d = calc(P),
+  function gradeDelta(p, q) {
+    const { rows, differentFeed } = gradeComparison(p, q);
+    return `${differentFeed ? '<p class="callout warn">Massa atau kadar umpan berbeda. Periksa basis sebelum menarik kesimpulan.</p>' : ""}
+      <div class="delta">${table(
+        ["Parameter", "Awal", "Pembanding", "Selisih"],
+        rows.map(([label, v, w, delta, unit]) => [
+          label,
+          fmt(v, 6),
+          fmt(w, 6),
+          (delta > 0 ? "+" : "") + fmt(delta, 6) + " " + unit,
+        ]),
+      )}</div>
+      <p>${rows[0][3] > 0 && rows[1][3] < 0 ? "Kadar konsentrat naik, tetapi perolehan logam turun. Bandingkan juga massa konsentrat." : "Selisih dihitung dari pembanding dikurangi nilai awal."}</p>`;
+  }
+  function comparisonTable(p, q) {
+    if (p.k === "grade") return gradeDelta(p, q);
+    const d = calc(p),
       e = calc(q);
-    return `<div class="stack"><div class="split"><div class="stack">${figure(P, q)}${panel(
-      `<h3>Perubahan dari ${esc(P.code)} ke ${esc(q.code)}</h3>${table(
+    return (
+      table(
         ["Parameter", "Awal", "Pembanding", "Perubahan"],
-        m.metrics.map(([l, u], i) => {
+        moduleFor(p).metrics.map(([l, u], i) => {
           const v = d.vals[i],
             w = e.vals[i],
             diff = v && w !== null ? (100 * (w - v)) / v : null;
           return [
             l + " (" + u + ")",
-            val(P.k, v, i),
-            val(P.k, w, i),
+            val(p.k, v, i),
+            val(p.k, w, i),
             diff === null ? "—" : (diff > 0 ? "+" : "") + fmt(diff) + "%",
           ];
         }),
-      )}<p class="small">Persentase relatif terhadap nilai awal. Tanda — berarti perubahan tidak dapat dihitung.</p>`,
-    )}</div>
- ${panel(
-   `<h3>Pilih pembanding</h3><label class="field">Proyek dengan modul sama<select id="tf-ref"><option value="example">Contoh · ${esc(m.other)}</option>${P.snapshot ? '<option value="snapshot" selected>Salinan · ' + esc(q.name) + "</option>" : ""}${refs()
-     .map((p) => `<option value="${p.id}">${esc(p.name)} · ${esc(p.code)}</option>`)
-     .join(
-       "",
-     )}</select></label><p class="small">${esc(q.source)} · ${esc(q.date)} · ${q.rows.length} baris</p>${warning(P)}${warning(q)}${line}<h3>Bahan pembahasan</h3><p>${m.ask}</p>${note("Catatan interpretasi", "note", "Tuliskan temuan dan faktor yang perlu diperiksa…")}<label class="check"><input type="checkbox" data-k="comparison" ${P.comparison ? "checked" : ""}>Sertakan perbandingan di laporan</label>`,
- )}
- </div></div>`;
+      ) +
+      '<p class="small">Persentase relatif terhadap nilai awal. Tanda — berarti perubahan tidak dapat dihitung.</p>'
+    );
+  }
+  function bondValues() {
+    const b = P.bond,
+      q = refP();
+    if (b.mode === "paired" && !P.snapshot && !P.source.startsWith("Data contoh"))
+      throw new RangeError(
+        "Pilih proyek produk di daftar pembanding atau masukkan P80 manual.",
+      );
+    return bondResult(b, calc(P).vals[2], b.mode === "paired" ? calc(q).vals[2] : null);
+  }
+  const staleBond = () => P.bond && sourceChanged(P.bond, P, refP(), db.projects);
+  function bondSummary() {
+    const b = P.bond;
+    if (!b) return "";
+    if (!b.saved)
+      return '<p class="callout warn">Estimasi Bond belum dihitung. Lengkapi data di tahap Bandingkan.</p>';
+    const changed = staleBond();
+    // Show the archived estimate only with its original feed and product.
+    const q = refP(),
+      old = b.saved;
+    if (
+      old.feed !== sieveRevision(P) ||
+      (b.mode === "paired" && old.product !== sieveRevision(q))
+    )
+      return '<p class="callout warn">Sumber berubah. Periksa kembali data dan hitung ulang energi Bond.</p>';
+    let v;
+    try {
+      v = bondValues();
+    } catch {
+      return '<p class="callout warn">Hitung ulang energi Bond dengan data yang valid.</p>';
+    }
+    return `<div class="stack bond-summary">
+      ${changed ? '<div class="callout warn">Sumber berubah. Ini hasil arsip. Pilih ulang produk untuk memperbarui kurva.</div>' : ""}
+      <div class="between"><h3>Energi penggerusan · Bond</h3><small>${revisionLabel(old.at)}</small></div>
+      <div><div class="bond-total">${fmt(v.energy, 5)} kWh/t</div>
+      ${v.total !== null ? `<b>${fmt(v.total, 5)} kWh untuk ${fmt(num(b.mass), 5)} t</b>` : ""}</div>
+      <p>F80 · ${esc(P.name)} · ${fmt(v.f, 6)} µm<br>P80 · ${esc(b.mode === "manual" ? b.pSource : q.name)} · ${fmt(v.p, 6)} µm<br>Wi · ${fmt(v.wi, 6)} kWh/t · ${esc(b.source)}</p>
+      <div class="equation">W = 10 × Wi × (1/√P80 − 1/√F80)<br>10 × ${fmt(v.wi, 6)} × (1/√${fmt(v.p, 6)} − 1/√${fmt(v.f, 6)})</div>
+      <p class="small">Ukuran dalam µm, basis ton metrik. Estimasi Bond untuk penggerusan. Konsumsi listrik aktual perlu diukur.</p>
+    </div>`;
+  }
+  function bondPanel(q) {
+    const b = P.bond;
+    if (!b)
+      return panel(
+        `<h3>Energi penggerusan</h3><p>Gunakan D80 sampel ini sebagai F80. Pilih produk dari operasi yang sama atau masukkan P80 manual.</p>${btn("bondStart", "Estimasi energi Bond", "scale", "btn")}`,
+      );
+    const manual = b.mode === "manual";
+    const field = (key, title, placeholder, numeric = false) =>
+      `<label class="field">${title}<input data-bond="${key}" value="${esc(b[key])}" maxlength="${numeric ? 32 : 160}" ${numeric ? 'inputmode="decimal"' : ""} placeholder="${placeholder}"></label>`;
+    return panel(`<div class="between"><h3>Estimasi energi Bond</h3>${btn("bondOff", "Lepas analisis", "", "link")}</div>
+      <p>F80 umpan · ${fmt(calc(P).vals[2], 6)} µm</p>
+      <div class="seg">${btn("bondMode:paired", "D80 pembanding", "", manual ? "" : "on")}${btn("bondMode:manual", "P80 manual", "", manual ? "on" : "")}</div>
+      ${manual ? "" : `<p>P80 produk · ${fmt(calc(q).vals[2], 6)} µm · ${esc(q.name)} (${esc(q.source)})</p>`}
+      <div class="bond-grid">
+       ${manual ? field("manual", "P80 (µm)", "100", true) + field("pSource", "Sumber P80", "Uji produk B") : ""}
+       ${field("wi", "Wi (kWh/t)", "12", true)}${field("mass", "Tonase (t) · opsional", "10", true)}
+       <div class="wide">${field("source", "Sumber Wi", "Laporan uji indeks kerja")}</div>
+      </div>
+      <label class="check"><input type="checkbox" data-bond="same" ${b.same ? "checked" : ""}>Umpan dan produk berasal dari operasi yang sama.</label>
+      <div id="bond-error" role="alert" class="bad"></div>
+      ${btn("bondCalc", b.saved ? "Hitung ulang" : "Hitung energi", "", "btn accent")}
+      <div class="bond-result" aria-live="polite">${b.saved ? bondSummary() : ""}</div>`);
+  }
+  function compare() {
+    const m = moduleFor(P),
+      q = refP(),
+      manual = P.bond?.mode === "manual";
+    return `<div class="split"><div class="stack">
+      ${figure(P, manual ? null : q)}
+      ${manual ? "" : panel(`<h3>Perubahan dari ${esc(P.code)} ke ${esc(q.code)}</h3>${comparisonTable(P, q)}`)}
+      ${panel(`<h3>Bahan pembahasan</h3><p>${m.ask}</p>${note("Catatan interpretasi", "note", "Tuliskan temuan dan faktor yang perlu diperiksa…")}${manual ? "" : `<label class="check"><input type="checkbox" data-k="comparison" ${P.comparison ? "checked" : ""} ${P.bond ? "disabled" : ""}>Sertakan perbandingan di laporan</label>`}`)}
+      </div><div class="stack">
+      ${
+        manual
+          ? warning(P)
+          : panel(
+              `<h3>Pilih pembanding</h3><label class="field">Proyek dengan modul sama<select id="tf-ref"><option value="example">Contoh · ${esc(m.other)}</option>${P.snapshot ? '<option value="snapshot" selected>Salinan · ' + esc(q.name) + "</option>" : ""}${refs()
+                .map((p) => `<option value="${p.id}">${esc(p.name)} · ${esc(p.code)}</option>`)
+                .join(
+                  "",
+                )}</select></label><p class="small">${esc(q.source)} · ${esc(q.date)} · ${q.rows.length} baris</p>${warning(P)}${warning(q)}`,
+            )
+      }
+      ${P.k === "sieve" ? bondPanel(q) : ""}</div></div>`;
+  }
+  function bondCalculate() {
+    const b = P.bond;
+    try {
+      if (b.mode === "paired" && P.snapshot && !P.snapshot.demo) {
+        const current = refs().find((t) => t.id === P.snapshot.id);
+        if (!current || sieveRevision(P.snapshot) !== sieveRevision(current))
+          throw new RangeError(
+            "Sumber berubah. Pilih ulang produk yang valid dari daftar pembanding.",
+          );
+      }
+      const values = bondValues();
+      const q = refP();
+      b.saved = {
+        ...values,
+        feed: sieveRevision(P),
+        product: b.mode === "manual" ? "" : sieveRevision(q),
+        at: new Date().toISOString(),
+      };
+      if (b.mode === "paired") P.comparison = true;
+      save();
+      render();
+      Q(".bond-result").scrollIntoView({ block: "nearest" });
+    } catch (error) {
+      Q("#bond-error").textContent = error.message;
+    }
+  }
+  function bondExample() {
+    P = make("sieve");
+    linkCourse();
+    const q = make("sieve", true);
+    for (const [sample, size, title] of [
+      [P, 1600, "Umpan"],
+      [q, 100, "Produk"],
+    ]) {
+      sample.name = title + " · penggerusan Bond";
+      sample.rows = [
+        [size * 2, 25],
+        [size, 75],
+        [size / 2, 250],
+        ["Pan", 150],
+      ];
+    }
+    q.demo = true;
+    P.snapshot = q;
+    P.bond = {
+      version: 1,
+      mode: "paired",
+      wi: "12",
+      source: "Data contoh · Wi simulasi",
+      mass: "10",
+      manual: "",
+      pSource: "",
+      same: true,
+    };
+    P.step = 4;
+    P.comparison = true;
+    navigate("work");
+    bondCalculate();
+  }
+
+  function includeReference() {
+    return P.bond ? P.bond.mode === "paired" : P.comparison;
+  }
+  function revisionLabel(value) {
+    const date = new Date(value);
+    return Number.isFinite(date.getTime())
+      ? date.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
+      : "—";
   }
   function reportSheet(printing = false) {
-    const m = mods[P.k],
+    const m = moduleFor(P),
       d = calc(P),
-      q = P.comparison ? refP() : null;
+      q = includeReference() ? refP() : null;
     return `<article class="sheet stack"><div class="between">${logo}<span class="mono">Laporan praktikum</span></div><div><h1>${esc(P.name)}</h1><p>${esc(P.course)} · ${esc(P.date)} · ${esc(P.code)}</p></div><div class="small">${m.title} · ${esc(P.source)}${m.params.map(([name], i) => " · " + name + " " + fmt(num(P.params[i]), 6)).join("")}</div>
+ <p class="small">${P.curriculum ? esc(P.curriculum.campus) + " " + esc(P.curriculum.code) + " · " : ""}${P.origin ? esc(P.origin) + " · " : ""}${revisionLabel(P.editedAt || P.date)}${P.k === "grade" ? " · Basis kering · " + esc(P.assay?.element || "Unsur tidak tercatat") : ""}${P.imported?.units?.length ? " · Satuan asal " + esc(P.imported.units.filter(Boolean).join(", ")) : ""}</p>
  ${warning(P)}<div class="triple">${m.metrics.map(([l], i) => `<div><div class="mono">${l}</div>${metric(P.k, d.vals[i], i)}</div>`).join("")}</div>
  ${P.chart ? `<figure><h3>Grafik pengujian</h3>${graph(P, q, printing)}${legend(P, q)}</figure>` : ""}
- ${P.method ? `<div><h3>Metode perhitungan</h3><p>${d.method}</p></div>` : ""}
+ ${P.method ? `<div><h3>Metode perhitungan</h3><p>${d.method}</p>${d.traces.map((t, i) => `<p class="small">${m.metrics[i][0]} · ${t}</p>`).join("")}</div>` : ""}
  ${P.table ? `<div class="stack"><h3>Hasil pengujian · ${esc(P.code)}</h3>${table(d.head, d.rows)}</div>` : ""}
  ${
    q
-     ? `<div class="stack"><h3>Pembanding · ${esc(q.name)}</h3><p>${esc(q.code)} · ${esc(q.source)} · ${esc(q.date)}</p>${warning(q)}${table(
-         m.metrics.map(([l, u]) => l + " (" + u + ")"),
-         [calc(q).vals.map((v, i) => val(P.k, v, i))],
-       )}</div>`
+     ? `<div class="stack"><h3>Pembanding · ${esc(q.name)}</h3><p>${esc(q.code)} · ${esc(q.source)} · ${esc(q.date)}</p>${warning(q)}${comparisonTable(P, q)}</div>`
      : ""
  }
+ ${bondSummary()}
  ${P.note.trim() ? `<div><h3>Catatan interpretasi</h3><p>${esc(P.note)}</p></div>` : ""}
  <div class="small">ThermoForge Lab · Analisis pendidikan · Periksa hasil sebelum digunakan.</div></article>`;
   }
@@ -506,7 +786,7 @@ export default function mount({ parentElement, data }) {
         ["chart", "Grafik"],
         ["method", "Metode perhitungan"],
         ["table", "Tabel hasil"],
-        ["comparison", "Perbandingan sampel"],
+        ...(P.bond ? [] : [["comparison", "Perbandingan sampel"]]),
       ]
         .map(
           ([k, l]) =>
@@ -519,7 +799,7 @@ export default function mount({ parentElement, data }) {
   }
   function work() {
     const i = P.step;
-    return `<div class="between toolbar"><div>${btn("projects", "Proyek saya", "back", "link muted")}<h1>${esc(P.name) || "Proyek baru"}</h1></div><div class="cluster"><span class="tag">${mods[P.k].name} · ${esc(P.code)}</span>${data.cloud ? `<small id="tf-cloud-status" class="muted">${esc(statusText)}</small>` : ""}${btn("save", "Simpan", "save", "tool")}</div></div>
+    return `<div class="between toolbar"><div>${btn("projects", "Proyek saya", "back", "link muted")}<h1>${esc(P.name) || "Proyek baru"}</h1></div><div class="cluster"><span class="tag">${moduleFor(P).name} · ${esc(P.code)}</span>${data.cloud ? `<small id="tf-cloud-status" class="muted">${esc(statusText)}</small>` : ""}${btn("save", "Simpan", "save", "tool")}</div></div>
  <nav class="steps" aria-label="Tahap praktikum">${steps.map((s, k) => `<button class="step ${k < i ? "past" : k === i ? "here" : ""}" data-act="step:${k}" ${k === i ? 'aria-current="step"' : ""} aria-label="Tahap ${k + 1} ${s}"><em>${k < i ? ic("ok", 14) : k + 1}</em>${s}</button>`).join("")}</nav>
  ${[setup, dataPage, validation, results, compare, report][i]()}
  <div class="between bottom print-hide">${btn(i ? "step:" + (i - 1) : "home", i ? "Kembali" : "Beranda", "back", "btn plain muted")}<div class="cluster">${i === 3 ? btn("step:5", "Ke laporan", "", "btn aux2") : ""}${btn(i === 5 ? "finish" : "step:" + (i + 1), ["Input data", "Validasi data", "Jalankan analisis", "Bandingkan sampel", "Siapkan laporan", "Selesai"][i], "", "btn accent", i === 5 ? "ok" : "next")}</div></div>${foot()}`;
@@ -535,7 +815,8 @@ export default function mount({ parentElement, data }) {
         ? `<div class="callout orange between"><span>Ada ${legacy.length} proyek lama di browser ini. Salin ke akun Supabase untuk membukanya di perangkat lain.</span>${btn("migrate", "Impor proyek lama", "upload", "btn")}</div>`
         : "";
     page.innerHTML =
-      header() + `<main class="wrap">${prompt}${{ home, projects, library, work }[view]()}</main>`;
+      header() +
+      `<main class="wrap">${prompt}${{ home, projects, library, work, courses }[view]()}</main>`;
   }
   function go(step) {
     let c = check(P);
@@ -558,12 +839,44 @@ export default function mount({ parentElement, data }) {
         : "Perbaiki data sebelum menganalisis.";
       return;
     }
+    if (step === 5 && P.bond && (!P.bond.saved || P.bond.saved.feed !== sieveRevision(P))) {
+      P.step = 4;
+      render();
+      Q("#bond-error").textContent =
+        "Periksa sumber dan hitung ulang energi atau lepas analisis sebelum membuat laporan.";
+      Q("#bond-error").scrollIntoView({ block: "center" });
+      return;
+    }
     P.step = step;
     save();
     navigate("work");
+    if (step === 1) {
+      markErrors();
+      Q('[data-cell][aria-invalid="true"]')?.focus({ preventScroll: true });
+    }
+  }
+  function markErrors(editedCell) {
+    const errors = check(P);
+    const inputs = editedCell && P.k !== "grade" ? [editedCell] : A("[data-cell]");
+    for (const cell of inputs) {
+      const [i, j] = cell.dataset.cell.split(",").map(Number);
+      const n = errors.r[i][j];
+      const invalid =
+        !Number.isFinite(n) ||
+        n < 0 ||
+        n > 1e10 ||
+        (P.k === "grade" &&
+          (j === 1
+            ? n <= 0 || (i === 1 && n >= errors.r[0][1])
+            : n > 100 ||
+              (!i && n <= 0) ||
+              (i === 1 && errors.list.some((x) => x.title === "Konservasi logam" && !x.ok))));
+      cell.setAttribute("aria-invalid", invalid);
+      cell.setAttribute("aria-describedby", "tf-data-info");
+    }
   }
   function mapDialog(hasHeader) {
-    const m = mods[P.k],
+    const m = moduleFor(P),
       a = importData.data,
       h = a[0];
     if (h.length < m.cols.length || h.length > 50 || a.length < 2)
@@ -571,7 +884,7 @@ export default function mount({ parentElement, data }) {
     const opts = hasHeader ? h : h.map((_, i) => "Kolom " + (i + 1));
     const pattern = {
       sieve: [/bukaan|aperture|ukuran|size/i, /massa|mass|berat/i],
-      grade: [/produk|aliran/i, /massa|berat/i, /kadar|grade/i],
+      grade: [/produk|aliran|stream/i, /massa|berat|mass/i, /kadar|grade|assay/i],
       corrosion: [/waktu|durasi|time/i, /massa|berat|loss/i],
       tensile: [/panjang|elong|displ/i, /beban|force|load/i],
     }[P.k];
@@ -581,7 +894,8 @@ export default function mount({ parentElement, data }) {
  ${m.cols
    .map((l, j) => {
      let match = opts.findIndex((x) => pattern[j].test(x));
-     return `<div class="row"><label class="field" style="flex:1;min-width:0">${l}<select data-map="${j}">${opts.map((o, i) => `<option value="${i}" ${i === (match < 0 ? j : match) ? "selected" : ""}>${esc(o)} · ${esc(a[hasHeader ? 1 : 0][i])}</option>`).join("")}</select></label>${m.units[j].length ? `<label class="field">Satuan asal<select id="tf-unit-${j}">${m.units[j].map((u) => "<option>" + u + "</option>").join("")}</select></label>` : ""}</div>`;
+     const unit = headerUnit(opts[match < 0 ? j : match], m.units[j]);
+     return `<div class="row"><label class="field" style="flex:1;min-width:0">${l}<select data-map="${j}">${opts.map((o, i) => `<option value="${i}" ${i === (match < 0 ? j : match) ? "selected" : ""}>${esc(o)} · ${esc(a[hasHeader ? 1 : 0][i])}</option>`).join("")}</select></label>${m.units[j].length ? `<label class="field">Satuan asal<select id="tf-unit-${j}">${P.k === "grade" ? '<option value="">Pilih…</option>' : ""}${m.units[j].map((u) => `<option ${u === unit ? "selected" : ""}>${u}</option>`).join("")}</select></label>` : ""}</div>`;
    })
    .join(
      "",
@@ -627,12 +941,25 @@ export default function mount({ parentElement, data }) {
     }
   }
   function mapped() {
-    const m = mods[P.k],
+    const m = moduleFor(P),
       idx = A("[data-map]").map((x) => +x.value),
       err = Q("#tf-map-err");
     if (new Set(idx).size !== idx.length) {
       err.textContent = "Pilih kolom yang berbeda untuk setiap variabel.";
       return;
+    }
+    const headers = idx.map((col) => (Q("#tf-hdr").checked ? importData.data[0][col] : ""));
+    const units = idx.map((_, j) => Q("#tf-unit-" + j)?.value || "");
+    if (P.k === "grade") {
+      const msg = gradeImportError(headers, P.assay?.element, units[1], units[2]);
+      if (msg) {
+        err.textContent = msg;
+        return;
+      }
+      if (importData.data.some((row) => row.some((v) => /^(wet|basah|wmt)$/i.test(v.trim())))) {
+        err.textContent = "Basis basah tidak dapat digabungkan dengan basis kering.";
+        return;
+      }
     }
     const rows = importData.data.slice(Q("#tf-hdr").checked ? 1 : 0).map((a) =>
       idx.map((col, j) => {
@@ -640,6 +967,7 @@ export default function mount({ parentElement, data }) {
           u = Q("#tf-unit-" + j)?.value,
           base = m.units[j][0];
         if (!u || !isFinite(num(x))) return x;
+        if (P.k === "grade" && j === 2) return percent(x, u);
         let mul =
           u === base
             ? 1
@@ -648,18 +976,22 @@ export default function mount({ parentElement, data }) {
                 mm: 1000,
                 g: base === "mg" ? 1000 : 0.001,
                 kg: 1000,
+                t: 1000,
                 mg: 0.001,
                 menit: 1 / 60,
                 N: 0.001,
               }[u];
-        return +(num(x) * mul).toPrecision(13);
+        const converted = num(x) * mul;
+        return Number.isFinite(converted) ? converted : "Di luar rentang";
       }),
     );
     if (
       rows.length < 2 ||
       rows.length > 1000 ||
       (P.k === "grade" &&
-        (rows.length !== 2 || !/^umpan$/i.test(rows[0][0]) || !/^konsentrat$/i.test(rows[1][0])))
+        (rows.length !== 2 ||
+          !/^umpan$/i.test(rows[0][0]) ||
+          !/^konsentrat$/i.test(rows[1][0])))
     ) {
       err.textContent =
         P.k === "grade"
@@ -674,6 +1006,12 @@ export default function mount({ parentElement, data }) {
       }
       rows.at(-1)[0] = "Pan";
     }
+    P.imported = {
+      version: 1,
+      units,
+      headers: headers.map((h) => String(h).slice(0, 100)),
+      at: new Date().toISOString(),
+    };
     P.rows = rows;
     P.source = importData.name;
     sourceSheet = null;
@@ -683,6 +1021,7 @@ export default function mount({ parentElement, data }) {
     save();
     dlg.close();
     render();
+    markErrors();
     toast("Data diimpor. Periksa satuan dan nilai.");
   }
   function download(blob, filename) {
@@ -701,8 +1040,12 @@ export default function mount({ parentElement, data }) {
         row
           .map((v) =>
             typeof v === "number"
-              ? String(+v.toPrecision(12)).replace(".", ",")
-              : '"' + String(v).replaceAll('"', '""') + '"',
+              ? String(+v.toPrecision(15)).replace(".", ",")
+              : '"' +
+                String(v)
+                  .replace(/^\s*[=+@-]/, "'$&")
+                  .replaceAll('"', '""') +
+                '"',
           )
           .join(";"),
       )
@@ -712,8 +1055,93 @@ export default function mount({ parentElement, data }) {
       filename + ".csv",
     );
   }
+  function exportRows() {
+    const d = calc(P);
+    const rows = [
+      d.head,
+      ...d.rows,
+      [],
+      ["Proyek", P.name],
+      ["Kode", P.code],
+      ["Mata kuliah", P.course],
+      ["Sumber", P.source],
+      ["Revisi", P.editedAt || P.date],
+    ];
+    if (P.origin) rows.push(["Referensi data", P.origin]);
+    if (P.curriculum)
+      rows.push([
+        "Kurikulum",
+        P.curriculum.campus,
+        P.curriculum.year,
+        P.curriculum.code,
+        P.curriculum.name,
+      ]);
+    if (P.imported) rows.push(["Satuan asal", ...P.imported.units]);
+    if (P.k === "grade")
+      rows.push(["Unsur", P.assay?.element || "Tidak tercatat"], ["Basis", "Kering"]);
+    for (const [i, [label, unit]] of moduleFor(P).metrics.entries()) {
+      rows.push([
+        label,
+        d.vals[i] ?? "—",
+        unit,
+        d.traces[i].replaceAll("<br>", " ").replaceAll("<sup>", "^(").replaceAll("</sup>", ")"),
+      ]);
+    }
+    rows.push(["Metode", d.method]);
+    if (d.c.warn) rows.push(["Selisih massa (g)", d.c.diff, P.why]);
+    if (includeReference()) {
+      const q = refP(),
+        e = calc(q);
+      rows.push(
+        [],
+        ["Pembanding", q.name, q.code, q.source, q.editedAt || q.date],
+        e.head,
+        ...e.rows,
+      );
+      if (e.c.warn) rows.push(["Selisih massa (g)", e.c.diff, q.why]);
+      if (P.k === "grade") {
+        const comparison = gradeComparison(P, q);
+        if (comparison.differentFeed) rows.push(["Massa atau kadar umpan berbeda"]);
+        rows.push(
+          ["Parameter", "Awal", "Pembanding", "Selisih", "Satuan selisih"],
+          ...comparison.rows,
+        );
+      }
+    }
+    if (P.bond?.saved) {
+      const b = P.bond;
+      if (staleBond()) rows.push(["Sumber berubah · hasil arsip"]);
+      if (
+        b.saved.feed === sieveRevision(P) &&
+        (b.mode === "manual" || b.saved.product === sieveRevision(refP()))
+      ) {
+        let v;
+        try {
+          v = bondValues();
+        } catch {
+          return '<p class="callout warn">Hitung ulang energi Bond dengan data yang valid.</p>';
+        }
+        rows.push(
+          [],
+          ["Bond", "W = 10 × Wi × (1/√P80 − 1/√F80)", b.saved.at],
+          ["F80 (µm)", v.f, P.name],
+          ["P80 (µm)", v.p, b.mode === "manual" ? b.pSource : refP().name],
+          ["Wi (kWh/t)", v.wi, b.source],
+          ["Energi spesifik (kWh/t)", v.energy],
+        );
+        if (v.total !== null)
+          rows.push(["Tonase (t)", num(b.mass)], ["Energi total (kWh)", v.total]);
+      }
+    }
+    if (P.note.trim()) rows.push(["Interpretasi", P.note]);
+    return rows;
+  }
+
   function png() {
-    const q = P.step === 4 || (P.step === 5 && P.comparison) ? refP() : null;
+    const q =
+      (P.step === 4 && P.bond?.mode !== "manual") || (P.step === 5 && includeReference())
+        ? refP()
+        : null;
     const ar = graph(P, q, true).replace("<svg ", '<svg width="1920" height="888" ');
     const url = URL.createObjectURL(new Blob([ar], { type: "image/svg+xml" })),
       im = new Image(),
@@ -726,7 +1154,7 @@ export default function mount({ parentElement, data }) {
       ctx.fillRect(0, 0, 1920, 1220);
       ctx.fillStyle = "#222733";
       ctx.font = "bold 48px system-ui";
-      ctx.fillText(mods[P.k].title, 80, 82);
+      ctx.fillText(moduleFor(P).title, 80, 82);
       ctx.drawImage(im, 55, 122, 1810, 836);
       ctx.font = "37px system-ui";
       [P, q].forEach((v, i) => {
@@ -778,7 +1206,10 @@ export default function mount({ parentElement, data }) {
       view === "work" &&
       P
     ) {
-      if (paramsOk(P) && (!P.draft || P.source !== "Data contoh" || P.name !== mods[P.k].base))
+      if (
+        paramsOk(P) &&
+        (!P.draft || P.source !== "Data contoh" || P.name !== moduleFor(P).base)
+      )
         save();
       else if (!paramsOk(P) && !dlg.open) {
         confirmBox(
@@ -809,7 +1240,30 @@ export default function mount({ parentElement, data }) {
       case "dismiss":
         dlg.close();
         break;
+      case "course": {
+        const [index, k] = b.split("~");
+        chosen = Number(index);
+        selected = k;
+        navigate("home");
+        break;
+      }
+      case "resetCourses":
+        search = { query: "", school: "", term: "", page: 0 };
+        navigate("courses");
+        break;
+      case "prevCourses":
+      case "nextCourses":
+        search.page += a === "nextCourses" ? 1 : -1;
+        navigate("courses");
+        break;
+      case "courses":
+        navigate("courses");
+        Q("#tf-query").focus({ preventScroll: true });
+        break;
       case "home":
+        chosen = null;
+        navigate(a);
+        break;
       case "projects":
       case "library":
         navigate(a);
@@ -817,18 +1271,64 @@ export default function mount({ parentElement, data }) {
       case "new":
         popup(
           "Pilih modul praktikum",
-          `<div class="stack">${Object.keys(mods)
+          `<div class="stack">${Object.keys(instruments)
             .map(
               (k) =>
-                `<button class="proj" data-act="start:${k}">${art(k)}<span><b>${mods[k].name}</b><small>${mods[k].desc}</small></span>${ic("right")}</button>`,
+                `<button class="proj" data-act="start:${k}">${art(k)}<span><b>${instruments[k].name}</b><small>${instruments[k].desc}</small></span>${ic("right")}</button>`,
             )
             .join("")}</div>`,
         );
+        break;
+      case "bondExample":
+        bondExample();
+        break;
+      case "bondStart":
+        P.bond = {
+          version: 1,
+          mode: !P.snapshot && !P.source.startsWith("Data contoh") ? "manual" : "paired",
+          wi: "",
+          source: "",
+          manual: "",
+          pSource: "",
+          mass: "",
+          same: false,
+        };
+        P.comparison = P.bond.mode === "paired";
+        save();
+        render();
+        break;
+      case "bondMode":
+        if (b !== P.bond.mode) {
+          P.bond.mode = b;
+          P.bond.same = false;
+          delete P.bond.saved;
+          P.comparison = b === "paired";
+          save();
+          render();
+        }
+        break;
+      case "bondOff":
+        confirmBox(
+          "Lepas analisis Bond?",
+          "Hasil dan masukan Bond akan dihapus dari proyek ini. Kurva ayakan tetap tersimpan.",
+          "removeBond",
+          "Lepas",
+        );
+        break;
+      case "removeBond":
+        delete P.bond;
+        dlg.close();
+        save();
+        render();
+        break;
+      case "bondCalc":
+        bondCalculate();
         break;
       case "start":
         start(b);
         break;
       case "select":
+        if (selected !== b) chosen = null;
         selected = b;
         render();
         Q('[data-act="select:' + b + '"]').focus({ preventScroll: true });
@@ -929,16 +1429,17 @@ export default function mount({ parentElement, data }) {
         if (dlg.open) dlg.close();
         P.why = "";
         P.note = "";
-        let orig = make(P.k);
+        delete P.imported;
+        let orig = make(instrument(P));
         if (b === "example") {
           P.source = "Data contoh";
           P.rows = orig.rows;
           P.params = orig.params;
-          if (P.name === mods[P.k].name + " · " + P.code) P.name = orig.name;
+          if (P.name === moduleFor(P).name + " · " + P.code) P.name = orig.name;
         } else {
           P.source = "Manual";
           P.rows = clearRows();
-          if (P.name === orig.name) P.name = mods[P.k].name + " · " + P.code;
+          if (P.name === orig.name) P.name = moduleFor(P).name + " · " + P.code;
         }
         render();
         break;
@@ -962,7 +1463,7 @@ export default function mount({ parentElement, data }) {
       case "paste":
         popup(
           a === "paste" ? "Tempel data dari spreadsheet" : "Unggah data",
-          `<div class="stack"><p>${mods[P.k].cols.join(" · ")}</p>${a === "paste" ? `<label class="field">Salin tabel beserta judul kolom jika ada<textarea id="tf-paste" rows="7" placeholder="Tempel data di sini…"></textarea></label>` : '<label class="field">Berkas Excel (.xlsx), CSV atau TSV<input id="tf-file" type="file" accept=".xlsx,.csv,.tsv,.txt"></label>'}<p class="small">Untuk berkas teks, gunakan tab, titik koma atau koma sebagai pemisah kolom. Untuk desimal koma, gunakan tab atau titik koma. Tulis angka tanpa pemisah ribuan.</p><div class="small bad" id="tf-import-err" role="alert"></div>${a === "paste" ? btn("read", "Petakan kolom", "", "btn accent", "next") : btn("template:" + P.k, "Unduh templat CSV", "download")}</div>`,
+          `<div class="stack"><p>${moduleFor(P).cols.join(" · ")}</p>${a === "paste" ? `<label class="field">Salin tabel beserta judul kolom jika ada<textarea id="tf-paste" rows="7" placeholder="Tempel data di sini…"></textarea></label>` : '<label class="field">Berkas Excel (.xlsx), CSV atau TSV<input id="tf-file" type="file" accept=".xlsx,.csv,.tsv,.txt"></label>'}<p class="small">Untuk berkas teks, gunakan tab, titik koma atau koma sebagai pemisah kolom. Untuk desimal koma, gunakan tab atau titik koma. Tulis angka tanpa pemisah ribuan.</p><div class="small bad" id="tf-import-err" role="alert"></div>${a === "paste" ? btn("read", "Petakan kolom", "", "btn accent", "next") : btn("template:" + instrument(P), "Unduh templat CSV", "download")}</div>`,
         );
         break;
       case "read":
@@ -975,7 +1476,7 @@ export default function mount({ parentElement, data }) {
         mapped();
         break;
       case "template":
-        csv([mods[b].cols, ...mods[b].rows], b + "-contoh");
+        csv([instruments[b].cols, ...instruments[b].rows], b + "-contoh");
         break;
       case "metric":
         P.metric = +b;
@@ -990,8 +1491,7 @@ export default function mount({ parentElement, data }) {
         png();
         break;
       case "csv": {
-        let d = calc(P);
-        csv([d.head, ...d.rows], P.k + "-hasil");
+        csv(exportRows(), instrument(P) + "-hasil");
         break;
       }
       case "pdf":
@@ -1016,7 +1516,7 @@ export default function mount({ parentElement, data }) {
       k = Q("#tf-filter").value;
     Q("#tf-list").innerHTML = projectList(
       db.projects.filter(
-        (x) => (!k || x.k === k) && (x.name + " " + x.code).toLowerCase().includes(q),
+        (x) => (!k || instrument(x) === k) && (x.name + " " + x.code).toLowerCase().includes(q),
       ),
     );
   }
@@ -1042,19 +1542,38 @@ export default function mount({ parentElement, data }) {
   listen("input", (e) => {
     let f = e.target,
       k = f.dataset.k;
+    if (["tf-query", "tf-school", "tf-term"].includes(f.id)) {
+      search = {
+        query: Q("#tf-query").value,
+        school: Q("#tf-school").value,
+        term: Q("#tf-term").value,
+        page: 0,
+      };
+      Q("#tf-courses").innerHTML = courseList();
+      return;
+    }
     if (f.id === "tf-search") {
       filterProjects();
       return;
     }
     if (!P) return;
+    if (f.dataset.bond) {
+      P.bond[f.dataset.bond] = f.type === "checkbox" ? f.checked : f.value;
+      delete P.bond.saved;
+      Q(".bond-result").innerHTML = "";
+      Q("#bond-error").textContent = "";
+      return;
+    }
     if (f.dataset.cell) {
       let [i, j] = f.dataset.cell.split(",");
-      P.rows[i][j] = f.value;
+      P.rows[i][j] =
+        j === "2" && isGold(P) && Number.isFinite(num(f.value))
+          ? percent(f.value, "g/t")
+          : f.value;
       edited();
       Q("#tf-source").textContent = P.source;
       Q("#tf-data-info").innerHTML = dataInfo();
-      let n = num(f.value);
-      f.setAttribute("aria-invalid", !isFinite(n) || n < 0 || n > 1e10);
+      markErrors(f);
     }
     if (k) {
       if (k.startsWith("param")) {
@@ -1062,13 +1581,21 @@ export default function mount({ parentElement, data }) {
         P.why = "";
       } else P[k] = f.type === "checkbox" ? f.checked : f.value;
       if (k === "name") Q(".toolbar h1").textContent = P.name || "Proyek baru";
-      if (k === "code") Q(".toolbar .tag").textContent = mods[P.k].name + " · " + P.code;
+      if (k === "code") Q(".toolbar .tag").textContent = moduleFor(P).name + " · " + P.code;
       if (k === "why") Q("#tf-err").textContent = "";
       if (P.step === 5) Q("#tf-paper").innerHTML = reportSheet();
     }
   });
   listen("change", async (e) => {
     const f = e.target;
+    if (f.dataset.map && Q("#tf-hdr").checked) {
+      const j = +f.dataset.map,
+        unit = Q("#tf-unit-" + j);
+      if (unit)
+        unit.value =
+          headerUnit(importData.data[0][+f.value], moduleFor(P).units[j]) ||
+          (P.k === "grade" ? "" : moduleFor(P).units[j][0]);
+    }
     if (f.id === "tf-filter") filterProjects();
     if (f.id === "tf-hdr") mapDialog(f.checked);
     if (f.id === "tf-file" && f.files[0]) {
@@ -1094,15 +1621,25 @@ export default function mount({ parentElement, data }) {
     }
     if (f.id === "tf-ref") {
       if (f.value === "snapshot") return;
+      if (P.bond) {
+        delete P.bond.saved;
+        P.bond.same = false;
+      }
       if (f.value === "example") delete P.snapshot;
       else {
         const p = clone(db.projects.find((x) => x.id === f.value));
         delete p.snapshot;
+        delete p.bond;
         P.snapshot = p;
       }
       render();
     }
-    if (view === "work" && P && paramsOk(P) && (f.dataset.k || f.dataset.cell || f.id === "tf-ref"))
+    if (
+      view === "work" &&
+      P &&
+      paramsOk(P) &&
+      (f.dataset.k || f.dataset.bond || f.dataset.cell || f.id === "tf-ref")
+    )
       save();
   });
 
@@ -1110,7 +1647,8 @@ export default function mount({ parentElement, data }) {
   function printReport() {
     const frame = document.createElement("iframe");
     frame.title = "Cetak laporan";
-    frame.style.cssText = "position:absolute;left:-10000px;top:0;width:800px;height:1px;border:0";
+    frame.style.cssText =
+      "position:absolute;left:-10000px;top:0;width:800px;height:1px;border:0";
     root.append(frame);
     const doc = frame.contentDocument;
     doc.title = P.name;
@@ -1124,9 +1662,13 @@ export default function mount({ parentElement, data }) {
     sheet.id = "lab-tf";
     sheet.innerHTML = reportSheet(true);
     doc.body.append(sheet);
-    frame.contentWindow.addEventListener("afterprint", () => setTimeout(() => frame.remove(), 0), {
-      once: true,
-    });
+    frame.contentWindow.addEventListener(
+      "afterprint",
+      () => setTimeout(() => frame.remove(), 0),
+      {
+        once: true,
+      },
+    );
     frame.contentWindow.print();
   }
   let small = root.clientWidth < 580;
@@ -1169,7 +1711,9 @@ export default function mount({ parentElement, data }) {
         render();
       },
       conflict(pid, remote, copy) {
-        db.projects = [copy, remote, ...db.projects.filter((x) => x.id !== pid)].filter(Boolean);
+        db.projects = [copy, remote, ...db.projects.filter((x) => x.id !== pid)].filter(
+          Boolean,
+        );
         if (P?.id === pid && copy) {
           P.id = copy.id;
           P.name = copy.name;
@@ -1192,7 +1736,15 @@ export default function mount({ parentElement, data }) {
   root.labWorkspace = {
     account: data.account,
     dispose,
-    state: () => ({ view, project: P, selected, projects: db.projects, canSave }),
+    state: () => ({
+      view,
+      search,
+      chosen,
+      project: P,
+      selected,
+      projects: db.projects,
+      canSave,
+    }),
   };
   return dispose;
 }

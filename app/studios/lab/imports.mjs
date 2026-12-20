@@ -88,7 +88,10 @@ async function readBook(file) {
   );
   const sheets = all(book, "sheet")
     .filter((x) => !["hidden", "veryHidden"].includes(x.getAttribute("state")))
-    .map((x) => ({ label: x.getAttribute("name"), file: refs.get(x.getAttribute("r:id")) || "" }))
+    .map((x) => ({
+      label: x.getAttribute("name"),
+      file: refs.get(x.getAttribute("r:id")) || "",
+    }))
     .filter((x) => x.file.includes("worksheets/"));
   if (!sheets.length) throw Error("Tidak ada lembar yang didukung.");
   const ss = files.has("xl/sharedStrings.xml")
@@ -130,3 +133,31 @@ async function readBook(file) {
 }
 
 export { splitCSV, readBook };
+// Column headers can declare source units. Never silently reinterpret a
+// gold assay as a percent, or a wet sample as a dry mass balance.
+function headerUnit(label, choices) {
+  const tokens = String(label)
+    .replaceAll("μ", "µ")
+    .replace(/\bg\s*\/\s*t\b/gi, "g/t")
+    .replace(/\bmg\s*\/\s*kg\b/gi, "g/t")
+    .replace(/\bum\b/gi, "µm")
+    .split(/[^a-zA-Zµ%/]+/);
+  return choices.find((u) => tokens.includes(u)) || "";
+}
+function gradeImportError(headers, element, massUnit, gradeUnit) {
+  if (!massUnit || !gradeUnit) return "Konfirmasi satuan massa dan kadar sebelum mengimpor.";
+  if (headers.some((x) => /\b(wet|basah|wmt)\b/i.test(x)))
+    return "Gunakan massa kering untuk kedua aliran.";
+  if (headers.some((x) => /\b(Au|emas|gold)\b/i.test(x)) && element !== "Au")
+    return "Buka proyek neraca emas untuk data Au.";
+  if (headers.some((x) => /\b(Cu|tembaga|copper)\b/i.test(x)) && element !== "Cu")
+    return "Buka proyek neraca tembaga untuk data Cu.";
+  const expected = [
+    headerUnit(headers[1], ["kg", "g", "t"]),
+    headerUnit(headers[2], ["g/t", "%"]),
+  ];
+  if (expected.some((u, i) => u && u !== [massUnit, gradeUnit][i]))
+    return "Satuan asal berbeda dari judul kolom. Periksa pemetaan.";
+  return "";
+}
+export { headerUnit, gradeImportError };
