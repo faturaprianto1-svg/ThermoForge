@@ -160,7 +160,7 @@ export default function mount({ parentElement, data }) {
     return `<div class="stack">
       <div class="between"><h1>Cari mata kuliah</h1>${btn("home", "Semua praktikum", "grid", "link")}</div>
       <div class="lookup">
-        <label class="field">Nama, kode, atau topik<input id="tf-query" type="search" maxlength="100" value="${esc(search.query)}" placeholder="Neraca pabrik, NPV, MG2213, uji tarik…"></label>
+        <label class="field">Nama, kode, atau topik<input id="tf-query" type="search" maxlength="100" value="${esc(search.query)}" placeholder="Baterai, paduan, NPV, MG2213…"></label>
         <label class="field">Kampus<select id="tf-school">${options(
           [
             ["", "Semua kampus"],
@@ -190,7 +190,7 @@ export default function mount({ parentElement, data }) {
       .slice(start, start + 6)
       .map(({ school, semester, code, name, topic, tools, index }) => {
         const [stage, title, now, next] = data.catalog.topics[topic];
-        const future = ["R1", "R2", "R3"].includes(stage)
+        const future = ["R1", "R2", "R3", "R4"].includes(stage)
           ? ""
           : `<p class="small">${stage === "Di luar cakupan" ? "Di luar cakupan" : "Usulan · " + esc(stage)} · ${esc(next)}</p>`;
         return `<div class="course-match">
@@ -343,6 +343,9 @@ export default function mount({ parentElement, data }) {
     production: ["Manufaktur", ["casting", "forming", "welding", "coating"]],
     quality: ["Inspeksi & sampel", ["inspection", "fracture", "sampling", "mineralogy"]],
     impact: ["Lingkungan & biaya", ["footprint", "recycle", "finance", "safety"]],
+    advanced: ["Paduan & serbuk", ["alloy", "critical", "powder", "scale"]],
+    energy: ["Energi & listrik", ["battery", "engine", "resistivity", "magnetic"]],
+    special: ["Material & mutu", ["composite", "ceramic", "creep", "xbar"]],
   };
   function home() {
     const active = Object.keys(families).find((k) => families[k][1].includes(selected));
@@ -447,7 +450,12 @@ export default function mount({ parentElement, data }) {
         Q("#photo-error").textContent = "Gunakan PNG atau JPEG valid hingga 1 MB.";
     }
   }
-  function nistSources(p) {
+  function methodSources(p) {
+    if (specialtyCatalog[p.k]) {
+      const url =
+        "https://github.com/faturaprianto1-svg/ThermoForge/blob/main/docs/lab-r4.md#" + p.k;
+      return `<p class="small"><a href="${url}" target="_blank" rel="noopener noreferrer">Rujukan dan contoh hitungan ↗</a></p>`;
+    }
     if (!["furnace", "thermo"].includes(p.k)) return "";
     const ids = [
       ["CO", "630080"],
@@ -484,7 +492,7 @@ export default function mount({ parentElement, data }) {
           )
           .join("") +
         (P.k === "inspection" ? inspectionField() : "") +
-        nistSources(P) +
+        methodSources(P) +
         (P.k === "stats"
           ? field("Satuan pengukuran", "unit", P.unit || "")
           : P.k === "arrhenius"
@@ -546,7 +554,7 @@ export default function mount({ parentElement, data }) {
     return `<span class="number">${val(k, v, i)} <small>${esc(moduleFor(P).metrics[i][1] || P.unit || "")}</small></span>`;
   }
   function table(head, rows) {
-    return `<div class="table-box"><table><thead><tr>${head.map((x) => "<th>" + x + "</th>").join("")}</tr></thead><tbody>${rows.map((row) => "<tr>" + row.map((x) => "<td>" + (typeof x === "number" ? fmt(x, 6) : esc(x)) + "</td>").join("") + "</tr>").join("")}</tbody></table></div>`;
+    return `<div class="table-box"><table><thead><tr>${head.map((x) => "<th>" + x + "</th>").join("")}</tr></thead><tbody>${rows.map((row) => "<tr>" + row.map((x) => "<td>" + (typeof x === "number" ? fmt(x, 6) : esc(x ?? "—")) + "</td>").join("") + "</tr>").join("")}</tbody></table></div>`;
   }
   function refs() {
     return db.projects.filter((p) => {
@@ -601,7 +609,7 @@ export default function mount({ parentElement, data }) {
     }
     const floor = Math.min(...ys),
       ceil = Math.max(...ys);
-    const auto = ["arrhenius", "stats", "vickers"].includes(p.k);
+    const auto = m.autoRange || ["arrhenius", "stats", "vickers"].includes(p.k);
     const extra = (ceil - floor || Math.abs(ceil) || 1) * 0.09;
     const ymin = auto || floor < 0 ? floor - extra : 0;
     const ymax = s || p.k === "phase" ? 100 : ceil + extra;
@@ -628,7 +636,7 @@ export default function mount({ parentElement, data }) {
     }
     let ticks = g
       ? [0, 1, 2]
-      : log || p.k === "finance" || m.axis[0] === "Nomor unit"
+      : log || m.discrete || p.k === "finance" || m.axis[0] === "Nomor unit"
         ? [...new Set(xs)].sort((a, b) => a - b)
         : Array.from({ length: 6 }, (_, i) => min + ((max - min) * i) / 5);
     let last = -100;
@@ -735,7 +743,7 @@ export default function mount({ parentElement, data }) {
       : "";
   }
   function legend(p, q = null) {
-    return `<div class="row"><span class="legend"><i></i>${esc(p.code)} · ${esc(p.name)}${{ thermo: " · CO", coal: " · diterima", safety: " · awal", thermal: " · terukur", finance: " · dasar" }[p.k] || ""}${p.k === "phase" ? " · α" : ""}${p.k === "stats" ? " · " + esc(p.unit) : ""}</span>${!q ? (calc(p).lines || []).map((l, i) => `<span class="legend ref"><i style="background:${i ? "#189683" : "var(--alt)"}"></i>${esc(l.label)}</span>`).join("") : ""}${q ? `<span class="legend ref"><i></i>${esc(q.code)} · ${esc(q.name)}${p.k === "phase" ? " · α" : ""}</span>` : ""}</div>`;
+    return `<div class="row"><span class="legend"><i></i>${esc(p.code)} · ${esc(p.name)}${{ thermo: " · CO", coal: " · diterima", safety: " · awal", thermal: " · terukur", finance: " · dasar", composite: " · Voigt" }[p.k] || ""}${p.k === "phase" ? " · α" : ""}${p.k === "stats" ? " · " + esc(p.unit) : ""}</span>${!q ? (calc(p).lines || []).map((l, i) => `<span class="legend ref"><i style="background:${i ? "#189683" : "var(--alt)"}"></i>${esc(l.label)}</span>`).join("") : ""}${q ? `<span class="legend ref"><i></i>${esc(q.code)} · ${esc(q.name)}${p.k === "phase" ? " · α" : ""}</span>` : ""}</div>`;
   }
   function figure(p, q = null) {
     return panel(`<div class="between"><h3>${q ? "Perbandingan sampel" : { sieve: "Distribusi ukuran partikel", grade: "Distribusi logam", corrosion: "Laju korosi rata-rata", tensile: "Kurva tegangan–regangan" }[p.k] || moduleFor(p).title}</h3><div class="cluster">${p.k === "sieve" ? `<div class="seg">${btn("log", "Log", "", p.log ? "on" : "")}${btn("linear", "Linear", "", !p.log ? "on" : "")}</div>` : ""}${btn("png", "PNG", "download", "tool")}</div></div><figure id="tf-graph">${graph(p, q)}</figure>${legend(p, q)}
@@ -746,6 +754,8 @@ export default function mount({ parentElement, data }) {
       label,
       p.context?.[key] || "",
     ]);
+    if (specialtyCatalog[p.k])
+      details.push(["Acuan metode", "ThermoForge Lab R4 · " + p.k + " · v1"]);
     if (p.evidence) details.push(["Berkas foto asli", p.evidence.name]);
     if (p.k === "stats")
       details.push(["Satuan", p.unit], ["Kelompok pada ringkasan", d.additional.rows[0][0]]);
@@ -790,7 +800,7 @@ export default function mount({ parentElement, data }) {
         : "") +
       streamList(p, d) +
       showPhoto(p) +
-      nistSources(p) +
+      methodSources(p) +
       (summary
         ? `<h3>${summary.title}${p.unit ? " · " + esc(p.unit) : ""}</h3>${table(summary.head, summary.rows)}`
         : "")
@@ -1497,7 +1507,12 @@ export default function mount({ parentElement, data }) {
         ctx.fillStyle = i ? "#3176b9" : "#eb5a14";
         ctx.fillRect(87, 1022 + i * 68, 54, 9);
         ctx.fillStyle = "#222733";
-        ctx.fillText(v.code + " · " + v.name, 164, 1039 + i * 68, 1660);
+        ctx.fillText(
+          v.code + " · " + v.name + (v.k === "composite" ? " · Voigt" : ""),
+          164,
+          1039 + i * 68,
+          1660,
+        );
       });
       if (!q) {
         (calc(P).lines || []).forEach((l, i) => {

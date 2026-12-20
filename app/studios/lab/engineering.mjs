@@ -847,7 +847,7 @@ function solveProcess(m, p, r, params) {
       ),
     ),
   );
-  const result = solvers[p.k](r, params, p);
+  const result = (m.solve ?? solvers[p.k])(r, params, p);
   const values = [
     result.vals,
     ...result.rows,
@@ -865,4 +865,14 @@ function solveProcess(m, p, r, params) {
     insight: () => result.interpretation,
   };
 }
-export { solveProcess, gasState, oxidation };
+export {
+  atRow,
+  requireData,
+  compact,
+  pairsOf,
+  byIndex,
+  increasing,
+  solveProcess,
+  gasState,
+  oxidation,
+};

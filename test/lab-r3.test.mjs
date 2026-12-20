@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { make, calc, check, paramsOk, instruments } from "../app/studios/lab/analysis.mjs";
 import { comparisonIssue } from "../app/studios/lab/experiments.mjs";
+import { specialtyCatalog } from "../app/studios/lab/specialties.mjs";
 import { processCatalog } from "../app/studios/lab/processCatalog.mjs";
 import { findCourses } from "../app/studios/lab/directory.mjs";
 import { splitCSV } from "../app/studios/lab/imports.mjs";
@@ -23,15 +24,16 @@ test("Every R3 course has a real exercise, and each exercise has artwork, refere
   );
   const courses = findCourses(catalog).filter((x) => catalog.topics[x.topic][0] === "R3");
   assert.equal(courses.length, 79);
-  assert.equal(Object.keys(processCatalog).length, 20);
-  assert.equal(Object.keys(instruments).length, 34);
+  const legacy = Object.keys(instruments).filter((k) => !specialtyCatalog[k]);
+  assert.equal(legacy.filter((k) => processCatalog[k]).length, 20);
+  assert.equal(legacy.length, 34);
   for (const hit of courses)
     assert.ok(hit.tools.length && hit.tools.every((k) => instruments[k]));
   const migration = readFileSync(
     new URL("../supabase/migrations/20261220054143_lab_r3_processes.sql", import.meta.url),
     "utf-8",
   );
-  for (const k of Object.keys(instruments)) {
+  for (const k of legacy) {
     assert.ok(migration.includes(`'${make(k).k}'`));
     if (!processCatalog[k]) continue;
     assert.ok(

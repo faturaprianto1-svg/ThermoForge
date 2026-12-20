@@ -1,5 +1,17 @@
 // A match indicates an available exercise, never completion of a whole course.
 const activities = {
+  alloy: ["alloy"],
+  rare: ["critical"],
+  energy: ["battery"],
+  engine: ["engine"],
+  powder: ["powder"],
+  high: ["scale"],
+  electronic: ["resistivity"],
+  magnetic: ["magnetic"],
+  composite: ["composite"],
+  ceramic: ["ceramic"],
+  polymer: ["creep"],
+  topics: ["xbar"],
   sieve: ["sieve", "gold", "grade"],
   ops: ["sieve"],
   intro: ["gold", "sieve", "grade", "corrosion", "tensile"],
@@ -42,6 +54,18 @@ const activities = {
   surface: ["coating"],
 };
 const aliases = {
+  alloy: "alloy baja cr screening seleksi paduan krom",
+  rare: "rare earth pemisahan logam kritis tanah jarang nd neodimium",
+  energy: "baterai battery siklus kapasitas retensi coulombic sel mah",
+  engine: "carnot mesin kalor panas konversi energi efisiensi termal",
+  powder: "powder sinter serbuk penyusutan densitas relatif porositas",
+  high: "oksidasi temperatur tinggi pengelupasan kerak corrosion oxidation",
+  electronic: "resistivitas konduktivitas listrik hambatan empat terminal probe",
+  magnetic: "magnetisasi permeabilitas toroid magnetik kurva b-h",
+  composite: "komposit serat fraksi volume voigt reuss modulus composite",
+  ceramic: "archimedes porositas keramik refraktori serapan air",
+  polymer: "rayapan mulur creep polimer modulus",
+  topics: "kendali mutu kualitas xbar shewhart spc",
   compute: "interpolasi numerik galat lagrange",
   mineral: "liberasi mineral butir hitung titik",
   eco: "lingkungan energi emisi air limbah jejak per ton karbon",
@@ -123,7 +147,7 @@ function findCourses(catalog, query = "", campus = "", term = "") {
             : active;
       const score =
         (words.every((w) => direct.includes(w)) ? 4 : 0) +
-        (["R1", "R2", "R3"].includes(phase) ? 2 : 0) +
+        (["R1", "R2", "R3", "R4"].includes(phase) ? 2 : 0) +
         (active.length ? 1 : 0);
       return [{ school, semester, code, name, topic, index, tools, score }];
     })

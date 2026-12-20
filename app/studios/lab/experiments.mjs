@@ -905,7 +905,22 @@ function comparisonIssue(p, q) {
         ". Pilih proyek lain atau periksa parameter."
       );
   }
-  if (p.k === "footprint" && !sameParam(0)) return "Gunakan faktor emisi jaringan yang sama.";
+  const m = processCatalog[p.k];
+  if (m?.lockParams?.some((i) => !sameParam(i)))
+    return "Samakan parameter acuan sebelum membandingkan kedua percobaan.";
+  if (
+    m?.alignTime &&
+    [0, -1].some((i) => real(p.rows.at(i)?.[0]) !== real(q.rows.at(i)?.[0]))
+  )
+    return "Samakan titik awal dan akhir pengamatan untuk membandingkan ringkasan.";
+  if (p.k === "magnetic") {
+    const field = (s, i) =>
+      (real(s.rows.at(i)?.[0]) * real(s.params[0])) / real(s.params[1]);
+    if ([0, -1].some((i) => field(p, i) !== field(q, i)))
+      return "Samakan rentang medan H untuk membandingkan permeabilitas.";
+  }
+  if (p.k === "footprint" && !sameParam(0))
+    return "Gunakan faktor emisi jaringan yang sama.";
   if (p.k === "finance" && (![1, 2, 3].every(sameParam) || p.rows.length !== q.rows.length))
     return "Samakan diskonto, skenario harga, tahun dasar dan horizon proyek.";
   if (p.k === "welding" && !sameParam(1)) return "Samakan beban Vickers.";

@@ -19,6 +19,8 @@ def _source(name: str) -> str:
     # Streamlit ships a single inline ES module. Resolve the engine's
     # local dependency here while keeping normal imports for Node tests.
     for dependency in {
+        "specialties.mjs": ("engineering",),
+        "processCatalog.mjs": ("specialties",),
         "analysis.mjs": ("experiments",),
         "experiments.mjs": ("processCatalog", "engineering"),
     }.get(name, ()):
@@ -39,6 +41,8 @@ def storage_namespace(email: str) -> str:
 _images = {
     name: b64encode((_ASSETS / f"{name}.webp").read_bytes()).decode("ascii")
     for name in (
+        "alloy", "critical", "powder", "scale", "battery", "engine",
+        "resistivity", "magnetic", "composite", "ceramic", "creep", "xbar",
         "logo", "sieve", "gold", "grade", "corrosion", "tensile",
         "leach", "electro", "phase", "heat", "vickers",
         "stats", "calibration", "kinetics", "arrhenius",
@@ -55,7 +59,7 @@ _workspace = st.components.v2.component(
     js="\n".join(
         _source(name)
         for name in (
-            "processCatalog.mjs", "engineering.mjs",
+            "engineering.mjs", "specialties.mjs", "processCatalog.mjs",
             "experiments.mjs", "analysis.mjs", "imports.mjs",
             "directory.mjs", "cloud.mjs", "workspace.mjs",
         )

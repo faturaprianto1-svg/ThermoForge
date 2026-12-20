@@ -36,7 +36,7 @@ test("course catalog retains the campus, year, title and code, including UPN's r
     ).size,
     217,
   );
-  assert.equal(new Set(catalog.rows.map((r) => r[4])).size, 54);
+  assert.equal(new Set(catalog.rows.map((r) => r[4])).size, 60);
   assert.equal(findCourses(catalog, "1160732", "UPN").length, 2);
   assert.equal(findCourses(catalog, "MG2213", "ITB", "4")[0].tools[0], "sieve");
   assert.deepEqual(

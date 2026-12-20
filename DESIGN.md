@@ -4,7 +4,7 @@
 
 ## 1. Visual theme and atmosphere
 
-Treat the screen as a laboratory notebook beside a set of instruments. Students can arrive through a course search, resume a saved project or start with one of 34 exercises in nine subject areas. Selecting one changes its illustration, sample and calculated quantities together. The three numbers in the preview open the worked results. Keep sample data visibly marked **Data contoh** and reserve the project list for the signed-in student's work.
+Treat the screen as a laboratory notebook beside a set of instruments. Students can arrive through a course search, resume a saved project or start with one of 46 exercises in 12 subject areas. Selecting one changes its illustration, sample and calculated quantities together. The three numbers in the preview open the worked results. Keep sample data visibly marked **Data contoh** and reserve the project list for the signed-in student's work.
 
 Use the bilingual boundary already visible in the app. English workspace names and URL slugs stay stable. Inside Lab, Indonesian labels describe actions, with standard engineering symbols and units alongside them. Use the account and theme controls in the host.
 
@@ -45,7 +45,7 @@ The workflow moves through project, readings, validation, analysis, comparison a
 
 Use the copper anvil with a flame cutout as the common ThermoForge mark. The 48 px icon is the Streamlit favicon. Keep 16 and 32 px variants for small surfaces. Show the wordmark on sign-in, Overview and Lab. The Lab header uses its own compact WebP. Preserve text labels when the illustration is decorative. The gold-in-quartz image belongs to Au and the copper ingot to Cu. The two share the grade solver and have distinct input units. Use generated illustrations only in project selection and orientation. Render curves from readings.
 
-Show the nine subject areas in two rows on desktop. At 820 px or narrower, switch to a labeled subject selector above the instruments. Shorten the visible instrument labels and retain full accessible names. The comparison shows the parameter name above its three values. Use percentage points for recovery or mass yield differences. Label simulated work indices and distinguish sample data from measured readings. Retain the 80% intersections and signed mass-balance warnings in the comparison and report.
+Show the 12 subject areas in two rows of six on wide desktops, and three rows of four at intermediate widths. At 820 px or narrower, switch to a labeled subject selector above the instruments. Shorten the visible instrument labels and retain full accessible names. The comparison shows the parameter name above its three values. Use percentage points for recovery or mass yield differences. Label simulated work indices and distinguish sample data from measured readings. Retain the 80% intersections and signed mass-balance warnings in the comparison and report.
 
 
 ## 7. Experiment charts and reports
@@ -60,3 +60,8 @@ Expose the elastic interval beside its results. Show a reason whenever the modul
 Display each dry stream with a source and destination. Scale the bars to the largest flow in the current project and repeat the quantities in text. Show both signs of a local imbalance, even if they cancel in the overall balance. Keep the original values in the report. Use labeled warnings for any result withheld outside its model range.
 
 Keep generated instrument artwork in navigation. Only the original image attached by the user may appear as inspection evidence. Preserve the file caption, source and hypothesis in the report. Name the basis and the comparison sample whenever presenting per-tonne values or economic scenarios.
+
+
+## 9. Specialized materials and quality
+
+Each of the 12 additional instruments has its own transparent illustration and course entry. Place the methods link beside the required test conditions. Preserve those conditions when exporting a report. Use discrete positions for candidates, subgroups and cycles. In the X-bar chart, scale the vertical axis to include both limits and all observations, and repeat each signal in text. Mark each failing candidate in the alloy table. Withhold the maximum strength when no candidate qualifies. Label both bounds for the composite exercise.

@@ -24,13 +24,13 @@ ThermoForge separates deterministic scientific computation (`thermoforge/`) from
    - **3D Studio & Explorer:** Interactive Three.js cutaway model (`12` selectable furnace zones/components, cross-section toggles, particle streams) plus the standalone `8`-stage conceptual Blast Furnace 3D explorer (`app/visualizations/blast_furnace_3d.py`).
    - **NIST-JANAF Reaction Workbench:** Evaluates standard reaction enthalpy, entropy, Gibbs energy, `log10(K)`, non-standard `dG = dG0 + RT ln(Q)`, and Fe-C-O Baur-Glaessner equilibrium curves inside verified single-phase temperature bounds (`16` NIST-JANAF SRD 13 species tables; missing species such as `CaSiO3(cr)` remain explicitly blocked rather than fabricated).
    - **Mass Balance, First-Law Heat Balance & 3-Mode Sankey Suite:** Solves closed elemental conservation (`Fe`, `Si`, `Ca`, `Al`, `C`, `O`, `N`, `H2O`) per `1,000 kg (1 tHM)` hot metal and `298.15 K` reference heat input/output accounting, coupled to three interactive Plotly Sankey modes (Creative & Playful, Professional Ledger, and Flexible Custom Builder with CSV export).
-7. **ThermoForge Lab** connects course search to 34 exercises across nine subject areas, from mineral processing to plant balances, inspection and project finance.
+7. **ThermoForge Lab** connects course search to 46 exercises across 12 subject areas, from mineral processing to plant balances, inspection and project finance.
 
 ### Using ThermoForge Lab
 
 Sign in and choose **Open Lab** on Overview or **Calculation → ThermoForge Lab**. The deep link is `?page=calculation&module=thermoforge-lab`. The thermal cycle simulator remains under **Simulation Lab**.
 
-From Overview, enter a course code, name or topic and select **Cari mata kuliah**. Try **MG4113**, **NPV**, **Biot**, **Vickers**, **flotasi** or **Arrhenius**. Filter by campus and semester in Lab. **Lanjutkan proyek** opens your own projects. The directory contains 217 entries grouped into 54 topics. It covers [ITB Metallurgical Engineering 2024](https://six.itb.ac.id/pub/kur2024/125), [UPN Veteran Yogyakarta Metallurgical Engineering 2023](https://metalurgi.upnyk.ac.id/page/kurikulum-2023) and [ITS Materials Engineering 2023–2028](https://www.its.ac.id/tmaterial/program-sarjana/). Each match links to the available exercises. Other topics are labeled as proposals. Course codes can repeat, even within one curriculum.
+From Overview, enter a course code, name or topic and select **Cari mata kuliah**. Try **MG5048**, **MG4113**, **NPV**, **Biot**, **Vickers**, **flotasi** or **Arrhenius**. Filter by campus and semester in Lab. **Lanjutkan proyek** opens your own projects. The directory contains 217 entries grouped into 60 topics. It covers [ITB Metallurgical Engineering 2024](https://six.itb.ac.id/pub/kur2024/125), [UPN Veteran Yogyakarta Metallurgical Engineering 2023](https://metalurgi.upnyk.ac.id/page/kurikulum-2023) and [ITS Materials Engineering 2023–2028](https://www.its.ac.id/tmaterial/program-sarjana/). Each match links to the available exercises. Other topics are labeled as proposals. Course codes can repeat, even within one curriculum.
 
 1. Choose a module. **Mulai contoh** loads a worked example. **Data sendiri** starts a blank measurement table. Confirm the sample code, date and specimen parameters.
 2. Type readings, paste a table or import CSV/TSV (600 KB) or a simple XLSX workbook (2.5 MB). Select the sheet and map columns and source units. Use up to 1,000 readings and 50 source columns. Spreadsheet formulas use cached values. For decimal commas, separate columns with tabs or semicolons.
@@ -71,6 +71,18 @@ From **Praktikum**, pick a subject area or use **Cari mata kuliah**. The 79 R3 c
 **Thermodynamic data.** Compare 2 CO + O₂ → 2 CO₂ and 2 H₂ + O₂ → 2 H₂O(g) per mole O₂, 1 bar, 500–6,000 K. The gas-phase Shomate fits use their individual temperature intervals. The integrated enthalpy includes the 298.15 K formation term once. NIST Chemistry WebBook SRD 69, Chase (1998), provides the values for [CO](https://webbook.nist.gov/cgi/cbook.cgi?ID=C630080&Units=SI&Mask=1#Thermo-Gas), [CO₂](https://webbook.nist.gov/cgi/cbook.cgi?ID=C124389&Units=SI&Mask=1#Thermo-Gas), [O₂](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7782447&Units=SI&Mask=1#Thermo-Gas), [H₂](https://webbook.nist.gov/cgi/cbook.cgi?ID=C1333740&Units=SI&Mask=1#Thermo-Gas) and [H₂O](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7732185&Units=SI&Mask=1#Thermo-Gas).
 
 For a self-hosted deployment, apply [the R3 project migration](supabase/migrations/20261220054143_lab_r3_processes.sql) after R2 and before publishing the app. It retains all prior project types, 1,000 rows per project, the 4 MiB JSON limit and per-owner policies. No change to Auth or SMTP is required.
+
+### R4 materials, energy and quality
+
+[Worked examples, methods and limits in Indonesian](docs/lab-r4.md) cover 12 exercises across 19 course entries. Eight course entries remain research topics. A special-topics match covers only the quality control option. Course identities and semester filters stay unchanged.
+
+- **Paduan & serbuk** includes alloy screening with explicit source permissions, a multistage element balance, sintered density and mass change during oxidation.
+- **Energi & listrik** includes battery cycling, heat engine efficiency, four-terminal resistivity and toroidal magnetization.
+- **Material & mutu** includes composite modulus bounds, accessible ceramic pores, polymer creep and an X-bar chart with known process parameters.
+
+Try **MG5048 → Siklus baterai**. For A at cycle 50, discharge capacity is 162 mAh/g, coulombic efficiency is 98.18% and capacity retention is 90%. Reference B retains 95%. The comparison checks test conditions and observation endpoints. All examples are educational simulations.
+
+For self-hosting, apply [the R4 migration](supabase/migrations/20261220094750_lab_r4_specialties.sql) after R3. It validates the expanded list of 45 project types before dropping the previous constraint. Gold and copper still share the grade project type. Ownership rules, payload limits and authentication are unchanged.
 
 **Measurement assumptions**
 

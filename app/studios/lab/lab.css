@@ -1622,22 +1622,23 @@
   }
   & .families {
     display: grid;
-    grid-template-columns: repeat(20, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-auto-flow: row;
     gap: 2px 8px;
     margin: 4px 0 18px;
     border-bottom: 1px solid var(--line);
   }
   & .families button {
-    grid-column: span 4;
     color: var(--mut);
     font-weight: 600;
     padding: 9px 3px;
     border-radius: 5px 5px 0 0;
     border-bottom: 2px solid transparent;
   }
-  & .families button:nth-child(-n + 4) {
-    grid-column: span 5;
+  @container (min-width:821px) and (max-width:1040px) {
+    & .families {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
   & .families button[aria-pressed="true"] {
     background: var(--hint);

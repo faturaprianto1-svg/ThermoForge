@@ -294,16 +294,16 @@
       "Hitung pertambahan massa per luas dan ketebalan rata-rata dengan densitas lapisan."
     ],
     "rare": [
-      "Riset",
+      "R4",
       "Logam kritis",
-      "Belum ada modul khusus",
-      "Bandingkan neraca unsur multi-tahap ketika tersedia data pemisahan yang terverifikasi."
+      "Telusuri kadar, perolehan dan selisih massa unsur di tiap tahap.",
+      "Telusuri kadar, perolehan dan selisih massa unsur di tiap tahap."
     ],
     "energy": [
-      "Riset",
-      "Konversi dan penyimpanan energi",
-      "P–V dan siklus gas",
-      "Pisahkan efisiensi termal mesin dari kapasitas spesifik dan efisiensi coulombic sel."
+      "R4",
+      "Penyimpanan energi",
+      "Bandingkan kapasitas spesifik, efisiensi coulombic dan retensi antar siklus.",
+      "Bandingkan kapasitas spesifik, efisiensi coulombic dan retensi antar siklus."
     ],
     "bio": [
       "Riset",
@@ -312,22 +312,22 @@
       "Bandingkan grafik hasil publik dan batas interpretasi dari literatur."
     ],
     "alloy": [
-      "Riset",
+      "R4",
       "Desain paduan",
-      "Belum ada modul khusus",
-      "Saring paduan menurut data komposisi dan sifat yang berlisensi. Nyatakan kondisi perlakuan."
+      "Saring kandidat menurut komposisi, luluh dan perpanjangan pada kondisi yang sama.",
+      "Saring kandidat menurut komposisi, luluh dan perpanjangan pada kondisi yang sama."
     ],
     "high": [
-      "Riset",
+      "R4",
       "Oksidasi suhu tinggi",
-      "Data suhu dan massa",
-      "Tinjau perubahan massa per luas terhadap waktu. Bedakan pertumbuhan oksida dari pengelupasan."
+      "Amati perubahan massa per luas dan interval penurunan massa kupon.",
+      "Amati perubahan massa per luas dan interval penurunan massa kupon."
     ],
     "powder": [
-      "Riset",
+      "R4",
       "Metalurgi serbuk",
-      "Distribusi ukuran",
-      "Bandingkan densitas relatif, porositas dan penyusutan dari dimensi serta massa terukur."
+      "Hitung densitas relatif, porositas dan susut volume benda sinter.",
+      "Hitung densitas relatif, porositas dan susut volume benda sinter."
     ],
     "broad": [
       "Riset",
@@ -336,10 +336,46 @@
       "Validasi dahulu tugas praktikum dan sumber data untuk perluasan di luar logam."
     ],
     "topics": [
-      "Riset",
-      "Topik khusus",
-      "Tergantung topik",
-      "Pisahkan topik sesuai kelas yang ditawarkan dosen sebelum mengembangkan alat."
+      "R4",
+      "Kontrol kualitas",
+      "Pilihan kontrol kualitas saja · peta kendali rerata diameter subgrup.",
+      "Pilihan kontrol kualitas saja · peta kendali rerata diameter subgrup."
+    ],
+    "engine": [
+      "R4",
+      "Konversi energi",
+      "Periksa kerja siklus dan batas efisiensi termal dua reservoir.",
+      "Periksa kerja siklus dan batas efisiensi termal dua reservoir."
+    ],
+    "electronic": [
+      "R4",
+      "Material elektronik",
+      "Ukur resistivitas dan konduktivitas batang dari empat terminal.",
+      "Ukur resistivitas dan konduktivitas batang dari empat terminal."
+    ],
+    "magnetic": [
+      "R4",
+      "Material magnetik",
+      "Baca kurva B–H dan permeabilitas sekan pada inti toroid.",
+      "Baca kurva B–H dan permeabilitas sekan pada inti toroid."
+    ],
+    "composite": [
+      "R4",
+      "Material komposit",
+      "Hitung batas modulus Voigt dan Reuss untuk lamina ideal searah.",
+      "Hitung batas modulus Voigt dan Reuss untuk lamina ideal searah."
+    ],
+    "ceramic": [
+      "R4",
+      "Keramik",
+      "Bandingkan densitas curah, serapan air dan porositas terbuka.",
+      "Bandingkan densitas curah, serapan air dan porositas terbuka."
+    ],
+    "polymer": [
+      "R4",
+      "Material polimer",
+      "Pisahkan regangan seketika dari tambahan rayapan tarik.",
+      "Pisahkan regangan seketika dari tambahan rayapan tarik."
     ]
   },
   "rows": [
@@ -503,7 +539,7 @@
     ["ITS", "2", "TL234205", "Metalurgi I", "intro"],
     ["ITS", "2", "TL234206", "Diagram Fasa dan Transformasi", "phase"],
     ["ITS", "2", "TL234207", "Perilaku Mekanik Material", "strength"],
-    ["ITS", "2", "TL234208", "Mesin Konversi Energi", "energy"],
+    ["ITS", "2", "TL234208", "Mesin Konversi Energi", "engine"],
     ["ITS", "3", "TL234309", "Kalkulus 3", "math"],
     ["ITS", "3", "TL234310", "Fisika 3", "physics"],
     ["ITS", "3", "TL234311", "Kimia 2", "chem"],
@@ -517,8 +553,8 @@
     ["ITS", "4", "TL234419", "Biomaterial", "broad"],
     ["ITS", "4", "TL234420", "Perlakuan Panas", "heat"],
     ["ITS", "4", "TL234421", "Proses Manufaktur 1", "making"],
-    ["ITS", "4", "TL234422", "Material Keramik dan Gelas", "broad"],
-    ["ITS", "4", "TL234423", "Material Polimer", "broad"],
+    ["ITS", "4", "TL234422", "Material Keramik dan Gelas", "ceramic"],
+    ["ITS", "4", "TL234423", "Material Polimer", "polymer"],
     ["ITS", "5", "TL234524", "Proses Pembuatan Besi dan Baja", "steel"],
     ["ITS", "5", "TL234525", "Teknologi Pengelasan", "weld"],
     ["ITS", "5", "TL234526", "Korosi dan Pengendalian", "rust"],
@@ -531,7 +567,7 @@
     ["ITS", "6", "TL234630", "Ekstraksi Metalurgi dan Proses Pemurnian", "hydro"],
     ["ITS", "6", "TL234631", "Metode Elemen Hingga", "compute"],
     ["ITS", "6", "TL234632", "Proses Manufaktur 2", "making"],
-    ["ITS", "6", "TL234633", "Material Komposit", "broad"],
+    ["ITS", "6", "TL234633", "Material Komposit", "composite"],
     ["ITS", "6", "TL234634", "Manajemen Produksi", "industry"],
     ["ITS", "7", "UG234914", "Bahasa Inggris", "essay"],
     ["ITS", "7", "UG184915", "Kewirausahaan Berbasis Teknologi", "money"],
@@ -543,16 +579,16 @@
     ["ITS", "8", "TL234838", "Tugas Akhir", "thesis"],
     ["ITS", "Pilihan", "TL234540", "Inspeksi Tanpa Merusak dan Berbasis Resiko", "failure"],
     ["ITS", "Pilihan", "TL234541", "Korosi Temperatur Tinggi", "high"],
-    ["ITS", "Pilihan", "TL234542", "Material Elektronik", "broad"],
+    ["ITS", "Pilihan", "TL234542", "Material Elektronik", "electronic"],
     ["ITS", "Pilihan", "TL234543", "Material Konversi dan Penyimpanan Energi", "energy"],
-    ["ITS", "Pilihan", "TL234544", "Material Magnetik", "broad"],
-    ["ITS", "Pilihan", "TL234545", "Teknologi Polimer", "broad"],
-    ["ITS", "Pilihan", "TL234546", "Komposit Kayu", "broad"],
+    ["ITS", "Pilihan", "TL234544", "Material Magnetik", "magnetic"],
+    ["ITS", "Pilihan", "TL234545", "Teknologi Polimer", "polymer"],
+    ["ITS", "Pilihan", "TL234546", "Komposit Kayu", "composite"],
     ["ITS", "Pilihan", "TL234547", "Deformasi dan Proses Pembentukan", "forming"],
     ["ITS", "Pilihan", "TL234548", "Keselamatan dan Kesehatan Kerja", "safety"],
     ["ITS", "Pilihan", "TL234849", "Kekuatan Material Lanjut", "strength"],
     ["ITS", "Pilihan", "TL234850", "Komputasi Dinamika Fluida", "transport"],
-    ["ITS", "Pilihan", "TL234851", "Mekanika Komposit", "broad"],
+    ["ITS", "Pilihan", "TL234851", "Mekanika Komposit", "composite"],
     ["ITS", "Pilihan", "TL234852", "Teknologi Pelapisan", "surface"],
     ["ITS", "Pilihan", "TL234853", "Teknologi Daur Ulang", "recycle"],
     ["ITS", "Pilihan", "TL234854", "Material untuk Maritim", "broad"],
