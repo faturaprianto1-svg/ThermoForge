@@ -143,6 +143,7 @@ test("Pipe loss avoids transition and out-of-range values", () => {
   near(d.rows[0][3], 0.064);
   near(d.rows[0][4], 320000);
   assert.equal(d.rows[1][2], "Transisi");
+  assert.deepEqual(d.rows[1].slice(3), ["Tidak dihitung", "Tidak dihitung"]);
   near(d.rows[2][3], 0.3164 / 4000 ** 0.25);
   assert.equal(d.vals[1], null);
   assert.equal(d.vals[2], null);
@@ -155,6 +156,7 @@ test("Heat transfer withholds the lumped approximation at Bi ≥ 0.1", () => {
   p.params[7] = 900;
   const d = calc(p);
   near(d.vals[0], 0.1);
+  assert.deepEqual(d.rows[0].slice(2), ["Tidak dihitung", "Tidak dihitung"]);
   assert.equal(d.vals[1], null);
   assert.equal(d.lines.length, 0);
   assert.ok(d.notice);

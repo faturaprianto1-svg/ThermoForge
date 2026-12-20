@@ -140,7 +140,7 @@ test("Heat history preserves gaps in measured hardness and never synthesizes HV"
   const d = calc(p);
   assert.deepEqual(d.vals, [600, 245, 95]);
   assert.equal(d.markers.length, 2);
-  assert.equal(d.rows[1][2], "—");
+  assert.equal(d.rows[1][2], "Belum diukur");
   p.rows[0][2] = "";
   invalid(p);
 });

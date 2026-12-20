@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import py_compile
+import re
 
 from app.main import _load_visual_asset_uri, get_simulation_catalog
 from app.studios.founder_page import _load_portrait_data_uri
@@ -63,10 +64,22 @@ def test_active_source_and_docs_contain_no_em_dash():
         PROJECT_ROOT / "docs" / "13_THERMOFORGE_V1_ENHANCEMENTS.md",
         PROJECT_ROOT / "docs" / "14_SUPABASE_AUTH_SETUP.md",
         PROJECT_ROOT / "docs" / "15_BLAST_FURNACE_RESEARCH_SIMULATOR.md",
+        *(PROJECT_ROOT / "app").rglob("*.mjs"),
+        *(PROJECT_ROOT / "app" / "studios" / "lab").glob("*.html"),
+        PROJECT_ROOT / "app" / "studios" / "lab" / "courses.json",
+        PROJECT_ROOT / "app" / "studios" / "lab" / "lab.css",
+        *(PROJECT_ROOT / "docs").glob("lab-*.md"),
     ]
     for path in checked_files:
         content = path.read_text(encoding="utf-8")
-        assert "\u2014" not in content, f"Forbidden U+2014 em dash found in {path}"
+        assert not re.search(r"\u2014|\\u2014|&(?:mdash|#8212|#x2014);", content, re.I), path
+
+
+def test_lab_copy_avoids_underscore_separators():
+    # Match standalone separators, leaving identifiers, file names and subscripts intact.
+    lab = PROJECT_ROOT / "app" / "studios" / "lab"
+    for path in [*lab.glob("*.mjs"), lab / "courses.json", lab / "lab.html"]:
+        assert not re.search(r"[ \t]+\\?_+[ \t]+", path.read_text(encoding="utf-8")), path
 
 
 def test_founder_portrait_asset_present_and_loadable():

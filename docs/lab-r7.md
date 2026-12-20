@@ -9,9 +9,9 @@ Katalog aktif berfokus pada mata kuliah teknik dan penunjangnya. Untuk membuka a
 | [Studi kasus Pancasila](#values) | WI1101 | 1000072 | UG234911 |
 | [Forum warga](#civic) | WI2006 | 1000082 | UG234913 |
 | [Refleksi etika](#ethics) | WI201X | 1000012 | UG23490X |
-| [Rencana bela negara](#stewardship) | — | 1000092 | — |
-| [Capaian KKN](#outreach) | — | 1000143 | — |
-| [Jurnal olahraga](#activity) | WI2003 | 1000101, 1000111 | — |
+| [Rencana bela negara](#stewardship) | Tidak ada | 1000092 | Tidak ada |
+| [Capaian KKN](#outreach) | Tidak ada | 1000143 | Tidak ada |
+| [Jurnal olahraga](#activity) | WI2003 | 1000101, 1000111 | Tidak ada |
 
 Pemetaan ini mengikuti kurikulum [ITB 2024](https://six.itb.ac.id/pub/kur2024/125), [UPN 2023](https://metalurgi.upnyk.ac.id/page/kurikulum-2023) dan [ITS 2023–2028](https://www.its.ac.id/tmaterial/program-sarjana/).
 

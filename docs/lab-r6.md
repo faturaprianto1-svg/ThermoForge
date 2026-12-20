@@ -8,7 +8,7 @@ R6 menghubungkan 26 entri kurikulum dengan 12 latihan baru dan latihan interpola
 | --- | --- | --- | --- | ---: |
 | Matematika | MA1101, MA1201, MG2113 | 1100013, 1160043, 1160712 | SM234101, SM234202, TL234309 | 9 |
 | Fisika | FI1101, FI1201 | 1100023, 1160052 | SF234102, TL234310 | 6 |
-| Penulisan ilmiah | — | 1160252 | — | 1 |
+| Penulisan ilmiah | Tidak ada | 1160252 | Tidak ada | 1 |
 | Kerja praktik dan ekskursi | MG3090 | 1160081, 1160181, 1160522 | TL234737, TL234856, TL234857 | 7 |
 | Gambar teknik | MG2115 | 1160722 | TL234102 | 3 |
 

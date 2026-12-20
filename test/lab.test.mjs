@@ -11,6 +11,7 @@ test("sieving uses log interpolation on recovered mass, including the pan", () =
   const sample = make("sieve");
   const result = calc(sample);
   near(result.vals[2], 500 * 2 ** 0.75);
+  assert.equal(result.rows.at(-1)[3], "Tidak berlaku");
   assert.deepEqual(result.pts, [
     [63, 4],
     [125, 12],

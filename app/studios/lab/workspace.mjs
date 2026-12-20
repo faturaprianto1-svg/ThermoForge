@@ -726,9 +726,8 @@ export default function mount({ parentElement, data }) {
       lines.push("", m.entry + " " + (i + 1));
       d.rows[i].forEach((v, j) =>
         lines.push(
-          d.head[j] +
-            " — " +
-            (v === "-" ? "Belum dicatat" : typeof v === "number" ? compact(v) : v),
+          d.head[j],
+          "  " + (v === "-" ? "Belum dicatat" : typeof v === "number" ? compact(v) : v),
         ),
       );
     }
@@ -777,11 +776,13 @@ export default function mount({ parentElement, data }) {
     return `<div class="split">${panel(intro("Pemeriksaan data", esc(P.name) + " · " + esc(P.code)) + line + c.list.map((v) => `<div class="tick ${v.ok ? (v.warn ? "maybe" : "") : "no"}">${ic(v.ok && !v.warn ? "check" : "warn", 20)}<div><b>${v.title}</b><p>${v.txt}</p></div></div>`).join("") + line + btn("step:1", "Perbaiki data", "edit", "btn"))}
  ${panel(`<h3>Hasil validasi</h3><div class="callout ${c.ok && !c.warn && !c.result?.notice ? "ok" : "warn"}"><b>${!c.ok ? "Perlu perbaikan" : c.warn ? "Perlu konfirmasi" : c.result?.notice ? "Perhatikan batas interpretasi" : "Semua pemeriksaan lolos"}</b><br>${!c.ok ? "Kembali ke tabel data untuk memperbaiki kesalahan." : c.warn ? "Perbaiki data atau masukkan catatan sebelum melanjutkan. Selisih tidak dikoreksi otomatis." : "Kamu bisa menjalankan analisis sekarang."}</div>${P.k === "sieve" ? '<p class="small">Persen lolos dihitung dari massa terkumpul, termasuk pan. Batas toleransi mengikuti modul laboratorium kamu.</p>' : ""}${c.result?.notice ? `<p>${esc(c.result.notice)}</p>` : ""}${c.warn && c.ok ? note("Catatan selisih (wajib)", "why", "Contoh: Sudah ditimbang ulang, selisih masih ada.") : `<p class="small">${scope}</p>`}<div class="bad small" id="tf-err" role="alert"></div>`)}</div>`;
   }
+  const unavailable = "Tidak tersedia";
   function metric(k, v, i) {
+    if (v == null) return `<span class="number"><small>${unavailable}</small></span>`;
     return `<span class="number">${val(k, v, i)} <small>${esc(moduleFor(P).metrics[i][1] || P.unit || "")}</small></span>`;
   }
   function table(head, rows) {
-    return `<div class="table-box"><table><thead><tr>${head.map((x) => "<th>" + x + "</th>").join("")}</tr></thead><tbody>${rows.map((row) => "<tr>" + row.map((x) => "<td>" + (typeof x === "number" ? fmt(x, 6) : esc(x ?? "—")) + "</td>").join("") + "</tr>").join("")}</tbody></table></div>`;
+    return `<div class="table-box"><table><thead><tr>${head.map((x) => "<th>" + x + "</th>").join("")}</tr></thead><tbody>${rows.map((row) => "<tr>" + row.map((x) => "<td>" + (typeof x === "number" ? fmt(x, 6) : esc(x ?? unavailable)) + "</td>").join("") + "</tr>").join("")}</tbody></table></div>`;
   }
   function refs() {
     return db.projects.filter((p) => {
@@ -1022,10 +1023,10 @@ export default function mount({ parentElement, data }) {
       const { modulus, r2, yieldStress, yieldStrain, reason } = d.elastic;
       details.push(
         ["Rentang elastis", `Baris ${p.elasticStart ?? 1} hingga ${p.elasticEnd ?? 3}`],
-        ["Modulus Young (GPa)", modulus ?? "—"],
-        ["R² elastis", r2 ?? "—"],
-        ["Rp0,2 (MPa)", yieldStress ?? "—"],
-        ["Regangan saat Rp0,2 (%)", yieldStrain ?? "—"],
+        ["Modulus Young (GPa)", modulus ?? unavailable],
+        ["R² elastis", r2 ?? unavailable],
+        ["Rp0,2 (MPa)", yieldStress ?? unavailable],
+        ["Regangan saat Rp0,2 (%)", yieldStrain ?? unavailable],
         [
           "Metode elastis",
           "E dari kemiringan regresi tegangan terhadap regangan fraksional (R² ≥ 0,99). Rp0,2 dari perpotongan terinterpolasi dengan garis sejajar yang digeser 0,2% regangan.",
@@ -1042,7 +1043,7 @@ export default function mount({ parentElement, data }) {
     const peak = d.vals[1];
     const cells = Array.from({length: height * width}, (_, i) => {
       const row = points.get(i + 1);
-      if (!row) return '<span class="void" title="Belum diukur">—</span>';
+      if (!row) return '<span class="void" role="img" aria-label="Belum diukur" title="Belum diukur"></span>';
       const [y, x, start, end, point, loss, , status] = row;
       const note = `Titik ${point} · baris ${y}, kolom ${x} · ${fmt(start, 5)} → ${fmt(end, 5)} mm · Δ ${fmt(loss, 5)} mm · ${status}`;
       const color = status === "Dalam batas galat" ? "faint" : loss < 0 ? "gain" :
@@ -1051,7 +1052,7 @@ export default function mount({ parentElement, data }) {
     });
     return `<section class="survey"><h3>Peta tebal akhir · mm</h3>
       <div class="survey-wrap"><div class="survey-cells" style="--width:${width}" role="group" aria-label="Ketebalan akhir, ${height} baris dan ${width} kolom">${cells.join("")}</div></div>
-      <div class="survey-key small"><span class="mild">Susut kecil</span><span class="strong">Susut besar</span><span class="faint">Dalam galat</span><span class="gain">Bertambah</span><span>— Tanpa data</span></div>
+      <div class="survey-key small"><span class="mild">Susut kecil</span><span class="strong">Susut besar</span><span class="faint">Dalam galat</span><span class="gain">Bertambah</span><span class="void">Belum diukur</span></div>
       <p class="small">Baca dari kiri atas. Warna menunjukkan susut relatif terhadap maksimum pada peta ini. Angka menunjukkan tebal akhir.</p>
       <output aria-live="polite">Pilih titik untuk melihat pasangan bacaan dan selisihnya.</output></section>`;
   }
@@ -1098,7 +1099,7 @@ export default function mount({ parentElement, data }) {
       v = P.metric,
       more = extraResults(P, d);
     return `<div class="stack">${warning(P)}${staleBond() ? '<p class="callout warn">Sumber berubah. Periksa kembali estimasi Bond di Bandingkan.</p>' : ""}<div class="triple">${m.metrics.map(([l, u], i) => `<button class="metric ${i === v ? "sel" : ""}" data-act="metric:${i}" aria-pressed="${v === i}"><span class="between" style="width:100%"><span class="mono">${l}</span>${ic("corner", 14)}</span>${metric(P.k, d.vals[i], i)}<small>${i === v ? "Rincian ditampilkan" : "Lihat perhitungan"}</small></button>`).join("")}</div>
- <div class="split"><div id="tf-plot">${figure(P)}</div>${panel(`<h3 class="row">${ic("book")} ${m.textCols ? "Pemeriksaan" : "Perhitungan"} ${m.metrics[v][0]}</h3><p class="small">${d.method}</p><div class="equation">${d.traces[v]}<br><b class="highlight">${m.metrics[v][0]} = ${val(P.k, d.vals[v], v)} ${esc(m.metrics[v][1] || P.unit || "")}</b></div><p>${d.insight(v)}</p>`)}</div>
+ <div class="split"><div id="tf-plot">${figure(P)}</div>${panel(`<h3 class="row">${ic("book")} ${m.textCols ? "Pemeriksaan" : "Perhitungan"} ${m.metrics[v][0]}</h3><p class="small">${d.method}</p><div class="equation">${d.traces[v]}<br><b class="highlight">${m.metrics[v][0]} = ${d.vals[v] == null ? unavailable : val(P.k, d.vals[v], v) + " " + esc(m.metrics[v][1] || P.unit || "")}</b></div><p>${d.insight(v)}</p>`)}</div>
  ${P.k === "tensile" ? `<div class="split">${elasticFields()}${panel(`<div id="tf-elastic">${more}</div>`)}</div>` : more ? panel(more) : ""}
  <details class="panel" id="tf-result-rows" ${supportCatalog[P.k] || ["arrhenius", "kinetics", "calibration", "heat"].includes(P.k) ? "open" : ""}><summary><b>Tabel hasil · ${d.rows.length} baris</b></summary><div style="margin-top:14px">${table(d.head, d.rows)}</div></details></div>`;
   }
@@ -1139,13 +1140,13 @@ export default function mount({ parentElement, data }) {
           const unit = u === "%" ? "poin %" : u;
           return [
             l + (u ? " (" + u + ")" : ""),
-            v ?? "—",
-            w ?? "—",
-            v == null || w == null ? "—" : fmt(w - v, 5) + " " + unit,
+            v ?? unavailable,
+            w ?? unavailable,
+            v == null || w == null ? "Tidak dihitung" : fmt(w - v, 5) + " " + unit,
           ];
         }),
       ) +
-      '<p class="small">Selisih = pembanding dikurangi nilai awal. Tanda — berarti hasil belum tersedia.</p>'
+      '<p class="small">Selisih adalah nilai pembanding dikurangi nilai awal.</p>'
     );
   }
   function comparisonTable(p, q) {
@@ -1164,11 +1165,11 @@ export default function mount({ parentElement, data }) {
             l + (u || p.unit ? " (" + esc(u || p.unit) + ")" : ""),
             val(p.k, v, i),
             val(p.k, w, i),
-            diff === null ? "—" : (diff > 0 ? "+" : "") + fmt(diff) + "%",
+            diff === null ? "Tidak dihitung" : (diff > 0 ? "+" : "") + fmt(diff) + "%",
           ];
         }),
       ) +
-      '<p class="small">Persentase relatif terhadap nilai awal. Tanda — berarti perubahan tidak dapat dihitung.</p>'
+      '<p class="small">Persentase menunjukkan perubahan terhadap nilai awal.</p>'
     );
   }
   function bondValues() {
@@ -1324,7 +1325,7 @@ export default function mount({ parentElement, data }) {
     const date = new Date(value);
     return Number.isFinite(date.getTime())
       ? date.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
-      : "—";
+      : unavailable;
   }
   function reportSheet(printing = false) {
     const m = moduleFor(P),
@@ -1692,7 +1693,7 @@ export default function mount({ parentElement, data }) {
     for (const [i, [label, unit]] of moduleFor(P).metrics.entries()) {
       rows.push([
         label,
-        d.vals[i] ?? "—",
+        d.vals[i] ?? unavailable,
         unit || P.unit || "",
         d.traces[i].replaceAll("<br>", " ").replaceAll("<sup>", "^(").replaceAll("</sup>", ")"),
       ]);
@@ -1714,7 +1715,7 @@ export default function mount({ parentElement, data }) {
         ["Pembanding", q.name, q.code, q.source, q.editedAt || q.date],
         ...(q.origin ? [["Referensi pembanding", q.origin]] : []),
         ...moduleFor(q).params.map(([l], i) => [l, num(q.params[i])]),
-        ...moduleFor(q).metrics.map(([l, u], i) => [l, e.vals[i] ?? "—", u || q.unit || ""]),
+        ...moduleFor(q).metrics.map(([l, u], i) => [l, e.vals[i] ?? unavailable, u || q.unit || ""]),
         ...detailsFor(q, e),
         ...(e.notice ? [["Peringatan pembanding", e.notice]] : []),
         e.head,

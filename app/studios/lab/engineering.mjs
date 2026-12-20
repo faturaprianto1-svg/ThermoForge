@@ -328,8 +328,8 @@ function pipeFlow(r, [diam, L, rho, mu]) {
       v,
       re,
       lam ? "Laminar" : transition ? "Transisi" : "Turbulen",
-      f ?? "—",
-      f === null ? "—" : (((f * L) / d) * rho * v * v) / 2,
+      f ?? "Tidak dihitung",
+      f === null ? "Tidak dihitung" : (((f * L) / d) * rho * v * v) / 2,
     ];
   });
   const [, re, , f, dp] = rows.at(-1);
@@ -347,8 +347,8 @@ function pipeFlow(r, [diam, L, rho, mu]) {
       "Darcy–Weisbach pada pipa halus, tanpa rugi lokal. Laminar Re < 2.300, transisi 2.300 hingga di bawah 4.000, turbulen mulai 4.000. Blasius dibatasi hingga 100.000.",
     interpretation:
       "Periksa panjang masuk, kekasaran dan suhu fluida sebelum menerapkan korelasi.",
-    notice: rows.some((x) => x[3] === "—")
-      ? "Tanda — menandai transisi atau Re di luar batas korelasi. Faktor gesek dan Δp ditahan."
+    notice: rows.some((x) => typeof x[3] !== "number")
+      ? "Lab tidak menghitung faktor gesek dan Δp untuk aliran transisi atau nilai Re di luar batas korelasi."
       : "",
   };
 }
@@ -359,7 +359,7 @@ function heatTransfer(r, [lc, k, rho, cp, start, ambient, thick, h]) {
   const rows = r.map(([time, T], i) => {
     atRow(T > -273.15, i, "Suhu harus di atas nol mutlak.");
     const ideal = ambient + (start - ambient) * Math.exp(-time / tau);
-    return [time, T, bi < 0.1 ? ideal : "—", bi < 0.1 ? T - ideal : "—"];
+    return [time, T, bi < 0.1 ? ideal : "Tidak dihitung", bi < 0.1 ? T - ideal : "Tidak dihitung"];
   });
   const flux = (start - ambient) / (thick / 1000 / k + 1 / h);
   return {

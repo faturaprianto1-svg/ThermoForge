@@ -15,7 +15,7 @@ const dateStr = () => {
 };
 const fmt = (v, d = 2) =>
   !Number.isFinite(v)
-    ? "—"
+    ? "Tidak tersedia"
     : v !== 0 && Math.abs(v) < 10 ** -d
       ? v.toExponential(2).replace(".", ",")
       : v.toLocaleString("id-ID", { maximumFractionDigits: d });
@@ -520,7 +520,7 @@ function calc(p) {
         i === r.length - 1 ? "Pan" : x,
         y,
         (100 * y) / c.total,
-        i === r.length - 1 ? "—" : pass,
+        i === r.length - 1 ? "Tidak berlaku" : pass,
       ];
     });
     pts.reverse();

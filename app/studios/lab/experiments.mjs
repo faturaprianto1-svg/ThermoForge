@@ -331,7 +331,7 @@ const sampleSD = (a) => {
 };
 const formatReading = (x) =>
   x === null
-    ? "—"
+    ? "Tidak tersedia"
     : x !== 0 && Math.abs(x) < 1e-6
       ? x.toExponential(4).replace(".", ",")
       : x.toLocaleString("id-ID", { maximumFractionDigits: 6 });
@@ -589,7 +589,7 @@ function measureExperiment(p, r, params) {
       vals = [Math.max(...r.map((x) => x[1])), last[2], last[2] - first[2]];
       pts = r.map(([x, y]) => [x, y]);
       markers = observed.map(([x, y, h]) => [x, y, `${f(h)} HV`]);
-      rows = r.map(([t, T, h]) => [t, T, h ?? "—"]);
+      rows = r.map(([t, T, h]) => [t, T, h ?? "Belum diukur"]);
       traces = [
         `Maksimum dari ${n} pembacaan suhu`,
         `${f(last[2])} HV pada ${f(last[0])} min dan ${f(last[1])} °C`,
