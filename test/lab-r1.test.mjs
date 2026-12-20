@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  instruments,
   make,
   check,
   calc,
@@ -20,12 +21,34 @@ import {
   sourceChanged,
   bondValid,
 } from "../app/studios/lab/analysis.mjs";
-import { findCourses } from "../app/studios/lab/directory.mjs";
+import { findCourses, findModules } from "../app/studios/lab/directory.mjs";
 import { headerUnit, gradeImportError } from "../app/studios/lab/imports.mjs";
 const catalog = JSON.parse(
   readFileSync(new URL("../app/studios/lab/courses.json", import.meta.url)),
 );
 const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-8, `${x} vs ${y}`);
+test("module search covers each name and the linked exercises for every course code", () => {
+  const search = (query, members) => findModules(catalog, instruments, query, members);
+  assert.deepEqual(search("  "), Object.keys(instruments));
+  for (const [key, module] of Object.entries(instruments))
+    assert.ok(search(module.name).includes(key), module.name);
+  for (const { code, tools } of findCourses(catalog)) {
+    const results = search(code);
+    for (const key of tools) assert.ok(results.includes(key), `${code} / ${key}`);
+  }
+  assert.deepEqual(search(" Flotasi ", ["sieve", "gold", "grade"]), ["gold", "grade"]);
+  assert.ok(search("flotasi").includes("selectivity"));
+  assert.deepEqual(search("1160332", ["grade", "sieve"]), ["grade"]);
+  assert.deepEqual(search("Vickers", ["sieve", "gold"]), []);
+  assert.deepEqual(search("UJI  tarik"), ["tensile"]);
+  assert.deepEqual(search("P80"), ["sieve"]);
+  assert.deepEqual(search("magang"), ["fieldbook"]);
+  assert.deepEqual(search("Au"), ["gold"]);
+  assert.deepEqual(search("Cu"), ["grade"]);
+  assert.deepEqual(search("agama"), []);
+  assert.deepEqual(search("", []), []);
+});
+
 test("course catalog retains the campus, year, title and code, including UPN's repeated codes", () => {
   assert.equal(catalog.rows.length, 197);
   assert.equal(

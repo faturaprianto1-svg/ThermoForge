@@ -185,7 +185,10 @@ export default function mount({ parentElement, data }) {
     const matches = findCourses(data.catalog, search.query, search.school, search.term),
       start = search.page * 6;
     if (!matches.length)
-      return `<div role="status"><h3>Belum ada yang cocok</h3><p>Coba topik tanpa kode kampus atau pilih salah satu praktikum.</p></div>${modules()}`;
+      return `<div class="course-empty"><h3 role="status">Belum ada yang cocok</h3>
+        <p>Coba nama topik yang lebih singkat atau periksa kampus dan semester.</p>
+        <div class="row">${btn("resetCourses", "Atur ulang pencarian", "", "btn")}
+          ${btn("library", "Jelajahi modul lab", "grid", "link")}</div></div>`;
     const list = matches
       .slice(start, start + 6)
       .map(({ school, semester, code, name, topic, tools, index }) => {
@@ -321,18 +324,6 @@ export default function mount({ parentElement, data }) {
       ? `<div class="project-list">${arr.map((p) => `<div class="project-row"><button class="project" data-act="open:${p.id}"><span class="name"><span class="tile">${art(instrument(p))}</span><span><b>${esc(p.name)}</b><small>${esc(p.code)} · ${esc(p.source)}</small></span></span><span class="type muted">${moduleFor(p).name}</span>${tag(p)}<span class="date muted">${new Date(p.date + "T12:00:00").toLocaleDateString("id-ID", { year: "numeric", month: "short", day: "numeric" })}</span>${ic("right", 16)}</button>${sq("more:" + p.id, "Opsi proyek", "more", "plain muted")}</div>`).join("")}</div>`
       : `<div class="panel end">Belum ada proyek yang sesuai.</div>`;
   }
-  function modules() {
-    return (
-      '<div class="grid">' +
-      Object.entries(instruments)
-        .map(
-          ([k, m]) =>
-            `<button data-act="start:${k}" class="proj">${art(k)}<span><b>${m.name}</b><small>${m.desc}</small></span>${ic("right")}</button>`,
-        )
-        .join("") +
-      "</div>"
-    );
-  }
   const families = {
     mineral: ["Pengolahan mineral", ["sieve", "gold", "grade"]],
     extraction: ["Ekstraksi", ["leach", "electro"]],
@@ -387,21 +378,85 @@ export default function mount({ parentElement, data }) {
  <div class="sample-copy">
  <div class="mono">Data contoh · ${sample.code}</div><h2>${m.title}</h2><p>${sample.name}</p><p class="small">${selected === "sieve" ? "Berapa energi penggerusan dari dua kurva ayakan?" : m.ask}</p>
  <button class="sample-preview" title="Lihat hasil" data-act="quick" aria-label="Buka hasil contoh ${m.name}">${m.metrics.map(([l, u], i) => `<span><small>${l}</small><b>${val(sample.k, result.vals[i], i)} <small>${esc(u || sample.unit || "")}</small></b></span>`).join("")}${ic("corner", 16)}</button>
- <div class="row">${btn("start:" + selected, "Mulai contoh", "", "btn accent", "next")}${btn("own:" + selected, "Data sendiri", "upload", "btn")}</div>${selected === "sieve" ? btn("bondExample", "Coba estimasi energi Bond", "scale", "link") : ""}
+ <div class="row">${btn("start:" + selected, "Mulai contoh", "", "btn accent", "next")}${btn("own:" + selected, "Data sendiri", "upload", "btn")}${templateButton(selected)}</div>${selected === "sieve" ? btn("bondExample", "Coba estimasi energi Bond", "scale", "link") : ""}
  </div></section>
  </div>
  ${processGuide()}<div class="between section-head"><h2>Proyek terbaru</h2>${btn("projects", "Lihat semua", "", "link", "next")}</div>
  ${recent.length ? projectList(recent) : "<p>Belum ada proyek teknik. Pilih modul lalu mulai dengan data contoh atau hasil pengukuranmu.</p>"}${foot()}`;
   }
+  let moduleFilter = resume?.moduleFilter || { query: "", family: "" };
+  function moduleFinder(compact = false) {
+    const filter = compact ? { query: "", family: "" } : moduleFilter;
+    const keys = Object.keys(instruments);
+    const matches = findModules(data.catalog, instruments, filter.query, families[filter.family]?.[1]);
+    return `<section class="module-finder" aria-label="Pencarian modul">
+      <div class="module-controls">
+        <label class="field">Cari modul
+          <span class="search">${ic("search", 18)}<input type="search" data-find="query" maxlength="100"
+            value="${esc(filter.query)}" placeholder="Nama, topik, atau kode mata kuliah"></span>
+        </label>
+        <label class="field">Bidang praktikum
+          <select data-find="family"><option value="">Semua bidang</option>
+            ${Object.entries(families).map(([key, [label]]) =>
+              `<option value="${key}" ${filter.family === key ? "selected" : ""}>${esc(label)}</option>`
+            ).join("")}
+          </select>
+        </label>
+      </div>
+      <div class="between module-summary">
+        <span role="status">${moduleCount(matches.length)}</span>
+        <button class="link" data-act="resetModules" ${filter.query || filter.family ? "" : "hidden"}>Atur ulang</button>
+      </div>
+      <div class="module-list">
+        <p class="module-empty" ${matches.length ? "hidden" : ""}>Tidak ada modul yang cocok. Coba kata lain atau pilih semua bidang.</p>
+        ${keys.map((k) => {
+          const m = instruments[k];
+          return `<div class="module-row" data-module="${k}" ${matches.includes(k) ? "" : "hidden"}>
+            <button class="module-open" data-act="start:${k}" aria-label="Mulai contoh ${esc(m.name)}">
+              ${art(k)}<span><b>${esc(m.name)}</b><small>${esc(m.desc)}</small></span>
+              <span class="module-go">${compact ? "" : "Mulai contoh"}${ic("right", 15)}</span>
+            </button>
+            ${compact ? "" : `<div class="module-files">
+              <details><summary>Kolom data</summary><p>${templateModel(k).cols.map(esc).join(" · ")}</p></details>
+              ${templateButton(k)}
+            </div>`}
+          </div>`;
+        }).join("")}
+      </div>
+    </section>`;
+  }
+  function templateModel(k) {
+    if (k !== "convert") return projectModels[k];
+    // Only the active worksheet should inherit its chosen source unit.
+    return moduleFor(view === "work" && P?.k === k ? P : make(k));
+  }
+  function templateButton(k) {
+    return `<button class="tool" data-act="template:${k}" aria-label="Unduh templat CSV ${esc(instruments[k].name)}">${ic("download", 16)}Templat CSV</button>`;
+  }
+  function moduleCount(count) {
+    const total = Object.keys(instruments).length;
+    return count === total ? `${total} modul` : `${count} dari ${total} modul`;
+  }
+  function filterModules(finder, reset = false) {
+    const input = finder.querySelector('[data-find="query"]');
+    const select = finder.querySelector('[data-find="family"]');
+    if (reset) {
+      input.value = select.value = "";
+      input.focus({ preventScroll: true });
+    }
+    const query = input.value, family = select.value;
+    if (!dlg.contains(finder)) moduleFilter = { query, family };
+    const matches = new Set(findModules(data.catalog, instruments, query, families[family]?.[1]));
+    for (const row of finder.querySelectorAll("[data-module]"))
+      row.hidden = !matches.has(row.dataset.module);
+    finder.querySelector('[role="status"]').textContent = moduleCount(matches.size);
+    finder.querySelector('[data-act="resetModules"]').hidden = !query && !family;
+    finder.querySelector(".module-empty").hidden = matches.size > 0;
+    finder.querySelector(".module-list").scrollTop = 0;
+  }
   function library() {
-    return `<div class="welcome"><h1>Modul lab</h1><p>Pilih jenis praktikum untuk menyiapkan data, rumus, dan grafik yang sesuai.</p></div>${modules()}<div class="section-head"><h2>Templat data</h2></div><div class="panel stack">${Object.keys(
-      instruments,
-    )
-      .map(
-        (k) =>
-          `<div class="between"><div><b>${instruments[k].name}</b><p class="small">${instruments[k].cols.join(" · ")}</p></div>${btn("template:" + k, "CSV", "download", "tool")}</div>`,
-      )
-      .join("")}</div>`;
+    return `<div class="between course-bar"><h1>Modul lab</h1>${btn("courses", "Cari mata kuliah", "search", "btn")}</div>
+      ${moduleFinder()}`;
   }
   function projects() {
     return `<div class="between welcome"><div><h1>Proyek saya</h1><p>${db.projects.length} proyek ${data.cloud ? "di akun ini" : "di perangkat ini"}</p></div>${btn("new", "Proyek baru", "plus", "btn accent lg")}</div><div class="stack"><div class="row"><label class="search">${ic("search")}<input id="tf-search" placeholder="Cari nama proyek atau kode sampel" aria-label="Cari proyek"></label><div><select id="tf-filter" aria-label="Pilih modul"><option value="">Semua modul</option>${Object.entries(
@@ -1922,15 +1977,11 @@ export default function mount({ parentElement, data }) {
         navigate(a);
         break;
       case "new":
-        popup(
-          "Pilih modul praktikum",
-          `<div class="stack">${Object.keys(instruments)
-            .map(
-              (k) =>
-                `<button class="proj" data-act="start:${k}">${art(k)}<span><b>${instruments[k].name}</b><small>${instruments[k].desc}</small></span>${ic("right")}</button>`,
-            )
-            .join("")}</div>`,
-        );
+        popup("Pilih modul praktikum", moduleFinder(true));
+        dlg.querySelector('[data-find="query"]').focus({ preventScroll: true });
+        break;
+      case "resetModules":
+        filterModules((dlg.open ? dlg : page).querySelector(".module-finder"), true);
         break;
       case "bondExample":
         bondExample();
@@ -2167,7 +2218,7 @@ export default function mount({ parentElement, data }) {
         mapped();
         break;
       case "template":
-        const model = b === "convert" ? moduleFor(P?.k === b ? P : make(b)) : projectModels[b];
+        const model = templateModel(b);
         csv([model.cols, ...model.rows], b + "-contoh");
         break;
       case "metric":
@@ -2238,6 +2289,10 @@ export default function mount({ parentElement, data }) {
   listen("input", (e) => {
     let f = e.target,
       k = f.dataset.k;
+    if (f.dataset.find) {
+      filterModules(f.closest(".module-finder"));
+      return;
+    }
     if (["tf-query", "tf-school", "tf-term"].includes(f.id)) {
       search = {
         query: Q("#tf-query").value,
@@ -2492,6 +2547,7 @@ export default function mount({ parentElement, data }) {
     state: () => ({
       view,
       search,
+      moduleFilter,
       chosen,
       project: P,
       selected,

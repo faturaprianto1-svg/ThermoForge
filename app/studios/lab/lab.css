@@ -16,6 +16,7 @@
   --warning: #fff3d9;
   --alt: #3176b9;
   --shadow: 0 2px 4px #1d253005;
+  --art-tone: contrast(0.95) saturate(0.88);
   background: var(--bg);
   color: var(--fg);
   font:
@@ -331,7 +332,6 @@
     min-height: 34px;
   }
   & .panel,
-  .proj,
   .metric,
   .sheet {
     background: var(--paper);
@@ -344,14 +344,13 @@
     flex-shrink: 0;
     aspect-ratio: 1;
     object-fit: contain;
-    filter: drop-shadow(1px 5px 4px #171f2e20);
+    filter: var(--art-tone) drop-shadow(0 2px 3px #171f2e12);
     transition: transform 0.2s;
   }
   & .instruments button:hover .art {
-    transform: translateY(-3px) rotate(-4deg);
+    transform: translateY(-2px);
   }
-  & .proj:hover,
-  .metric:hover {
+  & .metric:hover {
     border-color: #ee691b99;
     box-shadow: 0 5px 13px #1b2d4810;
     transform: translateY(-2px);
@@ -471,34 +470,8 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
   }
-  & .proj b {
-    display: block;
-    font-size: 17px;
-  }
-  & .proj small {
-    display: block;
-    color: var(--mut);
-    font-weight: 500;
-  }
-  & .proj:hover,
-  .metric:hover {
+  & .metric:hover {
     border-color: var(--orange);
-  }
-  & .proj {
-    padding: 20px;
-    display: flex;
-    justify-content: start;
-    text-align: left;
-    gap: 18px;
-  }
-  & .proj b {
-    font-size: 17px;
-  }
-  & .proj small {
-    font-size: 13px;
-  }
-  & .proj .icon {
-    margin-left: auto;
   }
   & label.field {
     display: grid;
@@ -970,9 +943,6 @@
     & .name {
       gap: 8px;
     }
-    & .proj {
-      padding: 13px;
-    }
     & .data td {
       padding: 4px;
     }
@@ -1163,15 +1133,16 @@
     position: relative;
     background-color: var(--wash);
     background-image:
-      linear-gradient(color-mix(in srgb, var(--mut) 12%, transparent) 1px, transparent 1px),
+      linear-gradient(color-mix(in srgb, var(--mut) 9%, transparent) 1px, transparent 1px),
       linear-gradient(
         90deg,
-        color-mix(in srgb, var(--mut) 12%, transparent) 1px,
+        color-mix(in srgb, var(--mut) 9%, transparent) 1px,
         transparent 1px
       );
     background-size: 24px 24px;
   }
   & .instrument img {
+    filter: var(--art-tone);
     width: 100%;
     height: 100%;
     object-fit: contain;
@@ -1943,5 +1914,191 @@
   @container (max-width: 480px) {
     & .worksheet fieldset, & .record { padding: 12px; }
     & .record dl > div { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  }
+}
+
+#lab-tf {
+  & .module-finder {
+    container: catalog / inline-size;
+    min-width: 0;
+  }
+  & .module-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 32%);
+    gap: 14px;
+    align-items: end;
+  }
+  & .module-controls .search:focus-within {
+    outline: 2px solid var(--orange);
+    outline-offset: 2px;
+  }
+  & .module-controls .search input {
+    outline: none;
+    padding-left: 0;
+  }
+  & .module-controls :is(.search, select) {
+    height: 46px;
+  }
+  & .module-summary {
+    min-height: 46px;
+    color: var(--mut);
+    font-variant-numeric: tabular-nums;
+  }
+  & .module-list {
+    border-top: 1px solid var(--line);
+  }
+  & .module-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(236px, 26%);
+    column-gap: 24px;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+  }
+  & .module-open {
+    width: 100%;
+    padding: 14px 6px;
+    gap: 17px;
+    text-align: left;
+    justify-content: start;
+  }
+  & .module-open .art {
+    width: 60px;
+  }
+  & .module-open b {
+    display: block;
+    font-size: 17px;
+    line-height: 1.3;
+  }
+  & .module-open small {
+    display: block;
+    font-size: 14px;
+    font-weight: 400;
+    margin-top: 2px;
+    color: var(--mut);
+  }
+  & .module-go {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 6px;
+    color: var(--orange);
+    margin-left: auto;
+  }
+  & .module-open:is(:hover, :focus-visible) b {
+    color: var(--orange);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  & .module-open:focus-visible {
+    outline-offset: -3px;
+  }
+  & .module-files {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-block: 8px;
+  }
+  & .module-files details {
+    flex: 1;
+    min-width: 100px;
+  }
+  & .module-files summary {
+    padding-block: 10px;
+    color: var(--mut);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  & .module-files details[open] {
+    flex-basis: 100%;
+  }
+  & .module-files .tool, & .sample-copy .tool {
+    min-height: 42px;
+    font-size: 13px;
+    white-space: nowrap;
+    box-shadow: none;
+  }
+  & .sample-copy .tool {
+    border-color: transparent;
+    background: none;
+    color: var(--orange);
+    padding-inline: 4px;
+  }
+  & .sample-copy .tool:hover {
+    text-decoration: underline;
+  }
+  & .course-empty, & .module-empty {
+    padding: 24px 0;
+    display: grid;
+    gap: 12px;
+  }
+  & dialog:has(.module-finder) {
+    width: min(600px, 94%);
+  }
+  & dialog .module-row {
+    grid-template-columns: 1fr;
+  }
+  & dialog .module-list {
+    max-height: min(52dvh, 490px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  & dialog .module-open .art {
+    width: 46px;
+  }
+  @container catalog (max-width: 750px) {
+    & .module-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .module-open {
+      gap: 12px;
+      padding-inline: 2px;
+    }
+    & .module-open .art {
+      width: 48px;
+    }
+    & .module-files {
+      padding: 0 2px 12px 62px;
+      justify-content: flex-start;
+    }
+    & .module-files details {
+      flex: 0 0 auto;
+    }
+    & .module-files details[open] {
+      flex-basis: 100%;
+    }
+  }
+  @container catalog (max-width: 540px) {
+    & .module-controls {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+    & .module-open {
+      align-items: start;
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr);
+      row-gap: 6px;
+    }
+    & .module-go {
+      grid-column: 2;
+      margin-left: 0;
+      font-size: 13px;
+    }
+    & dialog .module-go {
+      display: none;
+    }
+    & .module-files .tool {
+      font-size: 13px;
+      padding-inline: 9px;
+    }
+    & .module-files {
+      justify-content: space-between;
+    }
+  }
+  @container catalog (max-width: 310px) {
+    & .module-files {
+      padding-left: 0;
+    }
   }
 }

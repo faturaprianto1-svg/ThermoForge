@@ -2189,6 +2189,12 @@ def get_workstation_css(theme_mode: str = "dark", logo_uri: str | None = None) -
         box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
     }}
 
+    .tf-founder-photo,
+    .tf-ov-hero-photo img {{
+        filter: contrast(0.97) saturate(0.94);
+        image-rendering: auto;
+    }}
+
     .tf-founder-photo {{
         display: block;
         width: 100%;

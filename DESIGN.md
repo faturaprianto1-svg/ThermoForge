@@ -30,7 +30,7 @@ Set experiment and report headings in STIX Two Text at weight 600 with slightly 
 
 - **Module selector** · A slim copper edge and pressed state identify the active instrument. Render the actual laboratory object against a quiet 24 px engineering grid.
 - **Data and controls** · Use subtly rounded 9 px inputs and buttons. Give the next step a solid copper surface, secondary controls an outline, and destructive actions an explicit confirmation. Keep a visible keyboard focus ring.
-- **Results** · A thin outline links the chosen metric to its derivation. Show the formula, substituted observations and interpretation. Mark unmeasured or ambiguous percentiles with a dash and give the reason.
+- **Results** · A thin outline links the chosen metric to its derivation. Show the formula, substituted observations and interpretation. Label unavailable percentiles in words and give the reason.
 - **Depth** · Keep ordinary panels almost flat, with a 1 px border and a faint 2 px shadow. Reserve the deeper shadow and dimmed backdrop for dialogs.
 - **Print** · Use dark type on white paper. Print the report alone with sample metadata, selected sections and mandatory validation notes.
 
@@ -44,6 +44,10 @@ The workflow moves through project, readings, validation, analysis, comparison a
 ## 6. Course search, brand and samples
 
 Use the copper anvil with a flame cutout as the common ThermoForge mark. The 48 px icon is the Streamlit favicon. Keep 16 and 32 px variants for small surfaces. Show the wordmark on sign-in, Overview and Lab. The Lab header uses its own compact WebP. Preserve text labels when the illustration is decorative. The gold-in-quartz image belongs to Au and the copper ingot to Cu. The two share the grade solver and have distinct input units. Use generated illustrations only in project selection and orientation. Render curves from readings.
+
+Use soft, even lighting, moderate contrast and natural material colors. Retain detail in dark ore and reflective metals. Avoid sharpening halos, clipped highlights and excessive saturation. Limit display adjustments to decorative artwork and editorial photos. Preserve the original appearance of inspection evidence, charts and brand marks.
+
+Keep each module’s example, input columns and CSV template together. Support the same name, topic and course code search in the library and project chooser. Preserve library filters when the chooser closes.
 
 Show the 17 subject areas in three rows of up to six on wide desktops. Use five columns at intermediate widths. At 820 px or narrower, switch to a labeled subject selector above the instruments. Shorten the visible instrument labels and retain full accessible names. The comparison shows the parameter name above its three values. Use percentage points for recovery or mass yield differences. Label simulated work indices and distinguish sample data from measured readings. Retain the 80% intersections and signed mass-balance warnings in the comparison and report.
 

@@ -190,4 +190,35 @@ function findCourses(catalog, query = "", campus = "", term = "") {
     })
     .sort((a, b) => b.score - a.score);
 }
-export { findCourses };
+
+// A module can be more specific than the course that includes it.
+const moduleTerms = {
+  sieve: aliases.sieve,
+  gold: "flotasi flotation gold recovery perolehan yield",
+  grade: "flotasi flotation copper recovery perolehan yield",
+  fieldbook: aliases.intern,
+  xbar: aliases.topics,
+};
+function findModules(catalog, instruments, query = "", members = Object.keys(instruments)) {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const keys = members.filter((k) => Object.hasOwn(instruments, k));
+  if (!words.length) return keys;
+  const matches = new Set();
+  for (const [k, m] of Object.entries(instruments)) {
+    const text = [m.name, m.title, m.short, m.course, m.desc, ...m.cols, moduleKeywords[k], moduleTerms[k]]
+      .join(" ")
+      .toLowerCase();
+    const match = (word) =>
+      word.length <= 2 || word === "agama"
+        ? text.split(/[^\p{L}\p{N}\p{M}]+/u).includes(word)
+        : text.includes(word);
+    if (words.every(match)) matches.add(k);
+  }
+  // Resolve course codes and aliases before applying the subject filter.
+  if (!matches.size) {
+    for (const course of findCourses(catalog, query))
+      for (const key of course.tools) matches.add(key);
+  }
+  return keys.filter((k) => matches.has(k));
+}
+export { findCourses, findModules };
