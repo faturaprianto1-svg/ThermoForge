@@ -222,7 +222,8 @@ const goldModule = {
   tip: "Gunakan massa kering dan kadar Au. Satu g/t setara dengan 1 mg/kg atau 0,0001% massa.",
   ask: "Apakah konsentrat yang lebih kaya juga membawa lebih banyak emas?",
 };
-const instruments = {
+// Keep older projects readable and exportable without offering their modules for new work.
+const projectModels = {
   sieve: mods.sieve,
   gold: goldModule,
   grade: mods.grade,
@@ -230,6 +231,9 @@ const instruments = {
   tensile: mods.tensile,
   ...experiments,
 };
+const instruments = Object.fromEntries(
+  Object.entries(projectModels).filter(([, m]) => !m.legacyOnly),
+);
 const isGold = (p) => p.k === "grade" && p.assay?.element === "Au";
 const instrument = (p) => (isGold(p) ? "gold" : p.k);
 const moduleFor = (p) => {
@@ -240,7 +244,7 @@ const moduleFor = (p) => {
       title: "Neraca logam",
       cols: ["Produk", "Massa kering (kg)", "Kadar (%)"],
     };
-  const m = instruments[instrument(p)];
+  const m = projectModels[instrument(p)];
   if (p.k === "convert" && m.fields[0][4].includes(p.context?.pair)) {
     const [a, b] = p.context.pair.split(" → ");
     return { ...m, metrics: m.metrics.map(([l]) => [l, b]),
@@ -292,7 +296,7 @@ const id = () =>
     x.toString(16).padStart(8, "0"),
   ).join("");
 function make(k, ref = false) {
-  const m = instruments[k];
+  const m = projectModels[k];
   const rows = clone(ref ? m.ref : m.rows);
   if (k === "gold") for (const row of rows) row[2] = percent(row[2], "g/t");
   return {
@@ -645,6 +649,7 @@ const val = (k, x, i) =>
 
 export {
   isGold,
+  projectModels,
   instruments,
   instrument,
   moduleFor,

@@ -2,17 +2,17 @@
 
 Di [ThermoForge Lab](https://thermoforge-v1.streamlit.app/?page=calculation&module=thermoforge-lab), buka **Cari mata kuliah**, ketik kode seperti **MG2115** lalu pilih **Sketsa spesimen**. Pilih **Mulai contoh** untuk mengikuti contoh di bawah atau **Data sendiri** untuk mengisi tabel kosong. Jalur melalui katalog menyertakan asal kampus dan kode mata kuliah dalam laporan.
 
-R6 menghubungkan 32 entri kurikulum dengan 12 latihan baru dan latihan interpolasi yang sudah tersedia. Satu mata kuliah dapat memakai beberapa latihan. Cakupan setiap latihan terbatas pada tugas yang disebutkan di sini. Contoh memakai data simulasi.
+R6 menghubungkan 26 entri kurikulum dengan 12 latihan baru dan latihan interpolasi yang sudah tersedia. Satu mata kuliah dapat memakai beberapa latihan. Cakupan setiap latihan terbatas pada tugas yang disebutkan di sini. Contoh memakai data simulasi.
 
 | Bidang | ITB | UPN Veteran Yogyakarta | ITS | Jumlah |
 | --- | --- | --- | --- | ---: |
 | Matematika | MA1101, MA1201, MG2113 | 1100013, 1160043, 1160712 | SM234101, SM234202, TL234309 | 9 |
 | Fisika | FI1101, FI1201 | 1100023, 1160052 | SF234102, TL234310 | 6 |
-| Penulisan ilmiah | WI2004, WI2005 | 1000132, 1000122, 1160252 | UG234912, UG234914 | 7 |
+| Penulisan ilmiah | — | 1160252 | — | 1 |
 | Kerja praktik dan ekskursi | MG3090 | 1160081, 1160181, 1160522 | TL234737, TL234856, TL234857 | 7 |
 | Gambar teknik | MG2115 | 1160722 | TL234102 | 3 |
 
-Kode, semester dan tautan kurikulum tersimpan di [katalog](../app/studios/lab/courses.json). Empat belas entri yang saat itu di luar cakupan kini terhubung ke [latihan R7](lab-r7.md).
+Kode, semester dan tautan kurikulum tersimpan di [katalog](../app/studios/lab/courses.json).
 
 ## Hitungan teknik
 
@@ -75,7 +75,7 @@ Pilih kondisi operasi di bawah bagian analisis. Panah masuk membawa umpan F, lin
 Kolom teks menerima satu baris hingga 240 karakter per sel. Pakai tanda minus tunggal untuk informasi opsional yang belum tersedia. Periksa pemetaan judul kolom sebelum impor CSV, TSV atau XLSX. Hasil pemeriksaan membantu penyuntingan. Penulis tetap memeriksa substansi, atribusi dan aturan kampus.
 
 <a id="glossary"></a>
-### Glosarium dua bahasa
+### Glosarium metalurgi
 
 Cari “feed” atau “umpan” pada hasil analisis. Glosarium mencocokkan padanan Indonesia dan Inggris serta menandai istilah berulang di setiap bahasa. Spasi berlebih dan kapital diabaikan. Contoh memiliki tiga pasangan unik dan dua entri lengkap. Istilah “kadar” masih memerlukan sumber. Penyaringan hanya memengaruhi tampilan tabel. Ekspor tetap memuat semua entri.
 

@@ -993,7 +993,7 @@ if active_view == "Overview":
                 with st.container(horizontal=True, vertical_alignment="bottom"):
                     st.text_input(
                         "Cari mata kuliah", key="ov_lab_search", max_chars=100,
-                        placeholder="KKN, Pancasila, kalor, MG2115…",
+                        placeholder="Flotasi, korosi, kalor, MG2115…",
                         label_visibility="collapsed",
                     )
                     st.form_submit_button(

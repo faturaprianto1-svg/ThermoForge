@@ -1,6 +1,6 @@
-# ThermoForge Lab R7 · Mata kuliah umum dan kegiatan kampus
+# ThermoForge Lab R7 · Panduan proyek lama
 
-Masuk ke [ThermoForge Lab](https://thermoforge-v1.streamlit.app/?page=calculation&module=thermoforge-lab), buka **Cari mata kuliah** lalu ketik **KKN** atau **1000143**. Pilih **Capaian KKN** dan **Mulai contoh**. Di tahap Analisis, aktifkan **Hanya yang perlu ditinjau**. Pilih **Sunting keluaran 3**, isi kode bukti simulasi, lalu jalankan analisis lagi. Jumlah keluaran tanpa bukti berubah dari satu menjadi nol. Jumlah target tercapai tetap dua.
+Katalog aktif berfokus pada mata kuliah teknik dan penunjangnya. Untuk membuka atau mengekspor proyek lama dari enam modul di bawah ini, masuk ke [ThermoForge Lab](https://thermoforge-v1.streamlit.app/?page=calculation&module=thermoforge-lab) lalu pilih **Proyek saya**. Modul ini sudah tidak tersedia untuk proyek baru.
 
 ## Peta mata kuliah
 
@@ -13,7 +13,7 @@ Masuk ke [ThermoForge Lab](https://thermoforge-v1.streamlit.app/?page=calculatio
 | [Capaian KKN](#outreach) | — | 1000143 | — |
 | [Jurnal olahraga](#activity) | WI2003 | 1000101, 1000111 | — |
 
-Keempat belas entri mengikuti nama, kode dan semester pada [katalog ThermoForge](../app/studios/lab/courses.json). Katalog menggunakan kurikulum [ITB 2024](https://six.itb.ac.id/pub/kur2024/125), [UPN 2023](https://metalurgi.upnyk.ac.id/page/kurikulum-2023) dan [ITS 2023–2028](https://www.its.ac.id/tmaterial/program-sarjana/). Seluruh 217 entri kini memiliki sedikitnya satu latihan. Setiap latihan mendukung tugas tertentu dalam perkuliahan. Ikuti silabus dan rubrik dosen untuk penilaian.
+Pemetaan ini mengikuti kurikulum [ITB 2024](https://six.itb.ac.id/pub/kur2024/125), [UPN 2023](https://metalurgi.upnyk.ac.id/page/kurikulum-2023) dan [ITS 2023–2028](https://www.its.ac.id/tmaterial/program-sarjana/).
 
 ## Cara menggunakan lembar kerja
 

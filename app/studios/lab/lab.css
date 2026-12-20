@@ -1622,7 +1622,7 @@
   }
   & .families {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-auto-flow: row;
     gap: 2px 8px;
     margin: 4px 0 18px;

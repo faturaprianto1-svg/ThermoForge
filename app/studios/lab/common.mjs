@@ -494,6 +494,7 @@ const commonCatalog = {
 };
 for (const m of Object.values(commonCatalog)) {
   m.release = "R7";
+  m.legacyOnly = true;
   m.discrete = true;
   m.scatter = true;
 }

@@ -27,9 +27,9 @@ function invalid(...args) {
 }
 test("R6 links every supporting course with campus and semester preserved", () => {
   const all = findCourses(courses);
-  assert.equal(all.length, 217);
+  assert.equal(all.length, 197);
   const r6 = all.filter((c) => courses.topics[c.topic][0] === "R6");
-  assert.equal(r6.length, 32);
+  assert.equal(r6.length, 26);
   assert.equal(all.filter((c) => !c.tools.length).length, 0);
   assert.equal(Object.keys(supportCatalog).length, 12);
   assert.deepEqual(
@@ -39,7 +39,7 @@ test("R6 links every supporting course with campus and semester preserved", () =
   for (const [topic, keys] of Object.entries({
     math: "MA1101 MA1201 MG2113 1100013 1160043 1160712 SM234101 SM234202 TL234309",
     physics: "FI1101 FI1201 1100023 1160052 SF234102 TL234310",
-    essay: "WI2004 WI2005 1000132 1000122 1160252 UG234912 UG234914",
+    essay: "1160252",
     intern: "MG3090 1160081 1160181 1160522 TL234737 TL234856 TL234857",
     drawing: "MG2115 1160722 TL234102",
   })) {

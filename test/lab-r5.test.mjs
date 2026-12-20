@@ -57,7 +57,7 @@ test("R5 makes all eight previous research course entries searchable without cha
   const count = (stage) => hits.filter((x) => catalog.topics[x.topic][0] === stage).length;
   assert.deepEqual(
     ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "Riset", "Pendukung", "Di luar cakupan"].map(count),
-    [15, 50, 79, 19, 8, 32, 14, 0, 0, 0],
+    [15, 50, 79, 19, 8, 26, 0, 0, 0, 0],
   );
   for (const [code, modules] of Object.entries({
     MG4025: ["water"],

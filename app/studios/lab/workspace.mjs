@@ -28,7 +28,7 @@ export default function mount({ parentElement, data }) {
     return (
       p &&
       typeof p.k === "string" &&
-      Object.hasOwn(instruments, p.k) &&
+      Object.hasOwn(projectModels, p.k) &&
       p.k !== "gold" &&
       (!p.evidence || (p.k === "inspection" && validPhoto(p.evidence))) &&
       (!experiments[p.k] || p.modelVersion === 1) &&
@@ -41,7 +41,7 @@ export default function mount({ parentElement, data }) {
       (!p.imported ||
         (p.imported.version === 1 &&
           Array.isArray(p.imported.units) &&
-          p.imported.units.length === instruments[p.k].cols.length &&
+          p.imported.units.length === projectModels[p.k].cols.length &&
           p.imported.units.every((u) => typeof u === "string"))) &&
       typeof p.id === "string" &&
       /^[0-9a-f]{32}$/.test(p.id) &&
@@ -50,11 +50,11 @@ export default function mount({ parentElement, data }) {
       p.rows.every(
         (r) =>
           Array.isArray(r) &&
-          r.length === instruments[p.k].cols.length &&
+          r.length === projectModels[p.k].cols.length &&
           r.every((cell) => ["string", "number"].includes(typeof cell)),
       ) &&
       Array.isArray(p.params) &&
-      p.params.length === instruments[p.k].params.length &&
+      p.params.length === projectModels[p.k].params.length &&
       p.params.every((cell) => ["string", "number"].includes(typeof cell)) &&
       Number.isInteger(p.step) &&
       steps[p.step] &&
@@ -136,7 +136,7 @@ export default function mount({ parentElement, data }) {
   if (resume) {
     view = resume.view;
     P = resume.project;
-    selected = resume.selected;
+    if (Object.hasOwn(instruments, resume.selected)) selected = resume.selected;
     db.projects = resume.projects;
     canSave = resume.canSave;
     if (dlg.open) dlg.close();
@@ -160,7 +160,7 @@ export default function mount({ parentElement, data }) {
     return `<div class="stack">
       <div class="between"><h1>Cari mata kuliah</h1>${btn("home", "Semua praktikum", "grid", "link")}</div>
       <div class="lookup">
-        <label class="field">Nama, kode, atau topik<input id="tf-query" type="search" maxlength="100" value="${esc(search.query)}" placeholder="KKN, Pancasila, kalor, MG2115…"></label>
+        <label class="field">Nama, kode, atau topik<input id="tf-query" type="search" maxlength="100" value="${esc(search.query)}" placeholder="Flotasi, korosi, kalor, MG2115…"></label>
         <label class="field">Kampus<select id="tf-school">${options(
           [
             ["", "Semua kampus"],
@@ -351,12 +351,11 @@ export default function mount({ parentElement, data }) {
     basics: ["Hitungan teknik", ["convert", "calculus", "regression", "work"]],
     physical: ["Fisika & gambar", ["gas", "calorimetry", "drawing", "symbols"]],
     writing: ["Laporan & praktik", ["glossary", "references", "figures", "fieldbook"]],
-    society: ["Etika & warga", ["values", "civic", "ethics"]],
-    campus: ["Kegiatan kampus", ["stewardship", "outreach", "activity"]],
   };
   function home() {
     const active = Object.keys(families).find((k) => families[k][1].includes(selected));
     const members = families[active][1];
+    const recent = db.projects.filter((p) => !moduleFor(p).legacyOnly).slice(0, 3);
     const sample = make(selected),
       m = moduleFor(sample),
       result = calc(sample);
@@ -392,7 +391,7 @@ export default function mount({ parentElement, data }) {
  </div></section>
  </div>
  ${processGuide()}<div class="between section-head"><h2>Proyek terbaru</h2>${btn("projects", "Lihat semua", "", "link", "next")}</div>
- ${db.projects.length ? projectList(db.projects.slice(0, 3)) : "<p>Belum ada proyek. Pilih modul lalu mulai dengan data contoh atau hasil pengukuranmu.</p>"}${foot()}`;
+ ${recent.length ? projectList(recent) : "<p>Belum ada proyek teknik. Pilih modul lalu mulai dengan data contoh atau hasil pengukuranmu.</p>"}${foot()}`;
   }
   function library() {
     return `<div class="welcome"><h1>Modul lab</h1><p>Pilih jenis praktikum untuk menyiapkan data, rumus, dan grafik yang sesuai.</p></div>${modules()}<div class="section-head"><h2>Templat data</h2></div><div class="panel stack">${Object.keys(
@@ -484,7 +483,7 @@ export default function mount({ parentElement, data }) {
     const m = moduleFor(P);
     return `<div class="split">${panel(
       intro("Identitas praktikum", "Lengkapi informasi yang akan muncul di laporan.") +
-        (P.k === "fieldbook" || commonCatalog[P.k] ? '<p class="callout warn">Gunakan alias dan data yang diizinkan saja. Identitas, catatan dan tabel tersimpan bersama proyek. Hapus identitas orang, keyakinan pribadi, informasi medis dan rahasia industri sebelum mengisi.</p>' : "") +
+        (P.k === "fieldbook" || commonCatalog[P.k] ? '<p class="callout warn">Gunakan alias dan data yang diizinkan saja. Identitas, catatan dan tabel tersimpan bersama proyek. Hapus informasi pribadi dan rahasia industri sebelum mengisi.</p>' : "") +
         field("Nama proyek", "name", P.name) +
         `<div class="grid">${field(m.textCols ? "Kode dokumen" : "Kode sampel", "code", P.code)}${field(m.textCols ? "Tanggal catatan" : "Tanggal pengujian", "date", P.date, "date")}</div>` +
         field("Mata kuliah", "course", P.course) +
@@ -2022,12 +2021,13 @@ export default function mount({ parentElement, data }) {
         const p = db.projects.find((x) => x.id === b);
         popup(
           esc(p.name),
-          `<div class="stack">${btn("open:" + b, "Buka proyek", "folder")}${btn("dup:" + b, "Duplikat proyek", "copy")}${btn("delete:" + b, data.cloud ? "Hapus dari akun" : "Hapus dari perangkat", "bin", "btn bad")}</div>`,
+          `<div class="stack">${btn("open:" + b, "Buka proyek", "folder")}${moduleFor(p).legacyOnly ? "" : btn("dup:" + b, "Duplikat proyek", "copy")}${btn("delete:" + b, data.cloud ? "Hapus dari akun" : "Hapus dari perangkat", "bin", "btn bad")}</div>`,
         );
         break;
       }
       case "dup": {
         const p = clone(db.projects.find((x) => x.id === b));
+        if (moduleFor(p).legacyOnly) break;
         p.id = id();
         p.name = p.name + " (salinan)";
         p.step = 0;
@@ -2166,7 +2166,7 @@ export default function mount({ parentElement, data }) {
         mapped();
         break;
       case "template":
-        const model = b === "convert" ? moduleFor(P?.k === b ? P : make(b)) : instruments[b];
+        const model = b === "convert" ? moduleFor(P?.k === b ? P : make(b)) : projectModels[b];
         csv([model.cols, ...model.rows], b + "-contoh");
         break;
       case "metric":

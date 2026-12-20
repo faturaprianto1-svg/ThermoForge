@@ -140,7 +140,7 @@
     "essay": [
       "R6",
       "Penulisan ilmiah",
-      "Susun glosarium dan daftar sumber, lalu periksa keterangan grafik.",
+      "Susun glosarium metalurgi dan daftar sumber, lalu periksa keterangan grafik.",
       ""
     ],
     "intern": [
@@ -400,49 +400,12 @@
       "Material untuk Maritim",
       "Petakan perubahan ketebalan pelat dan tandai titik tanpa data pada dua survei.",
       ""
-    ],
-    "values": [
-      "R7",
-      "Pancasila",
-      "Bahas hubungan sila dengan fakta, alasan, tindakan dan bukti dalam kasus kampus.",
-      ""
-    ],
-    "civic": [
-      "R7",
-      "Kewarganegaraan",
-      "Susun agenda musyawarah dari hak, kewajiban dan tanggapan per pihak.",
-      ""
-    ],
-    "ethics": [
-      "R7",
-      "Pendidikan Agama",
-      "Bandingkan pilihan etis dalam pelaporan hasil praktikum dan refleksikan sumber dari kelas.",
-      ""
-    ],
-    "stewardship": [
-      "R7",
-      "Bela Negara",
-      "Rencanakan aksi pengabdian sipil, bagi peran dan tinjau tenggat serta bukti.",
-      ""
-    ],
-    "outreach": [
-      "R7",
-      "Kuliah Kerja Nyata",
-      "Bandingkan target dengan keluaran program KKN dan tandai bukti yang masih dibutuhkan.",
-      ""
-    ],
-    "activity": [
-      "R7",
-      "Olahraga",
-      "Rekap durasi dan refleksi sesi olahraga dalam satu pekan.",
-      ""
     ]
   },
   "rows": [
     ["ITB", "1", "MA1101", "Matematika I", "math"],
     ["ITB", "1", "FI1101", "Fisika Dasar I", "physics"],
     ["ITB", "1", "KI1101", "Kimia Dasar I", "chem"],
-    ["ITB", "1", "WI1101", "Pancasila", "values"],
     ["ITB", "1", "WI1102", "Berpikir Komputasional", "compute"],
     ["ITB", "1", "WI1103", "Pengantar Prinsip Keberlanjutan", "eco"],
     ["ITB", "1", "WI1111", "Laboratorium Fisika Dasar", "basic"],
@@ -452,9 +415,6 @@
     ["ITB", "2", "FI1201", "Fisika Dasar IIA", "physics"],
     ["ITB", "2", "KI1201", "Kimia Dasar 2A", "chem"],
     ["ITB", "2", "WI2001", "Pengenalan Rekayasa dan Desain", "industry"],
-    ["ITB", "2", "WI2003", "Olah Raga", "activity"],
-    ["ITB", "2", "WI2004", "Bahasa Inggris", "essay"],
-    ["ITB", "2", "WI2005", "Bahasa Indonesia", "essay"],
     ["ITB", "3", "MG2111", "Operasi Teknik Metalurgi", "ops"],
     ["ITB", "3", "MG2112", "Termodinamika Metalurgi", "thermo"],
     ["ITB", "3", "MG2113", "Matematika III", "math"],
@@ -473,8 +433,6 @@
     ["ITB", "5", "MG3112", "Pengolahan dan Pemanfaatan Batubara", "coal"],
     ["ITB", "5", "MG3113", "Transformasi Fasa dan Perlakuan Panas", "heat"],
     ["ITB", "5", "TI3004", "Ekonomi Teknik", "money"],
-    ["ITB", "5", "WI2006", "Kewarganegaraan", "civic"],
-    ["ITB", "5", "WI201X", "Agama", "ethics"],
     ["ITB", "6", "MG3211", "Karakterisasi Bahan", "character"],
     ["ITB", "6", "MG3212", "Flotasi", "float"],
     ["ITB", "6", "MG3213", "Metalurgi Besi dan Baja", "steel"],
@@ -511,18 +469,12 @@
     ["ITB", "PBG", "MG4012", "Pemercontohan Mineral dan Batubara", "sampling"],
     ["ITB", "PBG", "MG4013", "Preparasi dan Pencucian Batubara", "coal"],
     ["ITB", "PBG", "MG4014", "Konversi Batubara", "coal"],
-    ["UPN", "1", "1000012", "Pendidikan Agama", "ethics"],
-    ["UPN", "1", "1000092", "Bela Negara & Widya Mwat Yasa", "stewardship"],
-    ["UPN", "1", "1000101", "Olahraga I", "activity"],
     ["UPN", "1", "1100013", "Matematika Dasar", "math"],
     ["UPN", "1", "1100023", "Fisika Dasar", "physics"],
     ["UPN", "1", "1100033", "Kimia Dasar", "chem"],
     ["UPN", "1", "1100053", "Geologi Dasar", "mineral"],
     ["UPN", "1", "1160011", "Praktikum Fisika Dasar", "basic"],
     ["UPN", "1", "1160021", "Praktikum Kimia Dasar", "basic"],
-    ["UPN", "1", "1000132", "Bahasa Inggris", "essay"],
-    ["UPN", "2", "1000111", "Olah Raga II", "activity"],
-    ["UPN", "2", "1000122", "Bahasa Indonesia", "essay"],
     ["UPN", "2", "1160032", "Pengantar Teknologi Mineral dan Batubara", "mineral"],
     ["UPN", "2", "1160043", "Matematika Lanjut-1", "math"],
     ["UPN", "2", "1160052", "Fisika Lanjut", "physics"],
@@ -532,7 +484,6 @@
     ["UPN", "2", "1160252", "Metodologi & Tata Tulis Karya Ilmiah", "essay"],
     ["UPN", "2", "1160111", "Praktikum Kimia Analit", "analytical"],
     ["UPN", "2", "1160081", "Ekskursi Industri I", "intern"],
-    ["UPN", "3", "1000072", "Pendidikan Pancasila", "values"],
     ["UPN", "3", "1160123", "Termodinamika Metalurgi", "thermo"],
     ["UPN", "3", "1160712", "Matematika Lanjut-2", "math"],
     ["UPN", "3", "1160143", "Pengolahan Mineral dan Batubara", "sieve"],
@@ -559,7 +510,6 @@
     ["UPN", "5", "1160341", "Praktikum Hidrometalurgi", "hydro"],
     ["UPN", "5", "1160351", "Praktikum Pirometalurgi", "pyro"],
     ["UPN", "5", "1160473", "K3 dan Lingkungan Industri Metalurgi", "safety"],
-    ["UPN", "6", "1000082", "Pendidikan Kewarganegaraan", "civic"],
     ["UPN", "6", "1160463", "Korosi & Pengendaliannya", "rust"],
     ["UPN", "6", "1160392", "Teknik Pengecoran Logam", "casting"],
     ["UPN", "6", "1160792", "Pengujian & Karakterisasi Bahan", "character"],
@@ -567,7 +517,6 @@
     ["UPN", "6", "1160432", "Transformasi Fasa & Perlakuan Panas", "heat"],
     ["UPN", "6", "1160491", "Praktikum Korosi", "rust"],
     ["UPN", "6", "1160522", "Kerja Praktik", "intern"],
-    ["UPN", "7", "1000143", "KKN", "outreach"],
     ["UPN", "7", "1160312", "Pemanfaatan Mineral Industri", "mineral"],
     ["UPN", "7", "1160763", "Metalurgi Besi Baja", "steel"],
     ["UPN", "7", "1160383", "Kewirausahaan", "money"],
@@ -622,17 +571,12 @@
     ["ITS", "5", "TL234528", "Mekanika Patahan dan Analisis Kegagalan", "fracture"],
     ["ITS", "5", "TL234529", "Teknologi Pengecoran", "casting"],
     ["ITS", "6", "UG234916", "Aplikasi Teknologi & Transformasi Digital", "compute"],
-    ["ITS", "6", "UG234912", "Bahasa Indonesia", "essay"],
-    ["ITS", "6", "UG234913", "Kewarganegaraan", "civic"],
     ["ITS", "6", "TL234630", "Ekstraksi Metalurgi dan Proses Pemurnian", "hydro"],
     ["ITS", "6", "TL234631", "Metode Elemen Hingga", "compute"],
     ["ITS", "6", "TL234632", "Proses Manufaktur 2", "making"],
     ["ITS", "6", "TL234633", "Material Komposit", "composite"],
     ["ITS", "6", "TL234634", "Manajemen Produksi", "industry"],
-    ["ITS", "7", "UG234914", "Bahasa Inggris", "essay"],
     ["ITS", "7", "UG184915", "Kewirausahaan Berbasis Teknologi", "money"],
-    ["ITS", "7", "UG23490X", "Agama Islam", "ethics"],
-    ["ITS", "7", "UG234911", "Pancasila", "values"],
     ["ITS", "7", "TL234735", "Desain Proses Industri", "plant"],
     ["ITS", "7", "TL234736", "Metodologi Penelitian", "thesis"],
     ["ITS", "7", "TL234737", "Kerja Praktek", "intern"],

@@ -1,11 +1,5 @@
 // A match indicates an available exercise, never completion of a whole course.
 const activities = {
-  values: ["values"],
-  civic: ["civic"],
-  ethics: ["ethics"],
-  stewardship: ["stewardship"],
-  outreach: ["outreach"],
-  activity: ["activity"],
   math: ["convert", "calculus", "regression", "compute"],
   physics: ["work", "gas", "calorimetry", "convert"],
   essay: ["glossary", "references", "figures"],
@@ -72,17 +66,11 @@ const activities = {
   surface: ["coating"],
 };
 const aliases = {
-  values: "sila argumen studi kasus nilai keadilan",
-  civic: "pkn ppkn forum warga musyawarah hak kewajiban kewarganegaraan",
-  ethics: "refleksi nilai etika kejujuran integritas agama",
-  stewardship: "widya mwat yasa pengabdian sipil aksi tanggung jawab bela negara",
-  outreach: "kkn kuliah kerja nyata indikator capaian program warga pengabdian masyarakat target",
-  activity: "olah raga olahraga jurnal aktivitas fisik mingguan sesi",
   math: "konversi satuan gradien turunan integral trapesium kalkulus regresi linear residu interpolasi",
   physics:
     "usaha gaya mekanika perpindahan gas ideal isoterm tekanan volume kalor sensibel kalorimetri",
   essay:
-    "glosarium glossary istilah terjemahan bilingual referensi sitasi pustaka sumber grafik keterangan gambar sumbu",
+    "glosarium glossary istilah metalurgi referensi sitasi pustaka sumber grafik keterangan gambar sumbu",
   intern:
     "catatan lapangan observasi logbook ekskursi magang bukti berkas kerja praktik praktek",
   drawing: "skala sketsa dimensi diameter spesimen simbol diagram alir pembagi cabang pfd",
@@ -178,7 +166,10 @@ function findCourses(catalog, query = "", campus = "", term = "") {
       const direct = (name + " " + code).toLowerCase(),
         tags = (direct + " " + title + " " + (aliases[topic] || "")).toLowerCase();
       const match = (word) =>
-        word.length <= 2 ? tags.split(/[^a-z0-9]+/).includes(word) : tags.includes(word);
+        // Avoid matching "agama" inside "keragaman" in the ecology exercise.
+        word.length <= 2 || word === "agama"
+          ? tags.split(/[^a-z0-9]+/).includes(word)
+          : tags.includes(word);
       if (!words.every(match)) return [];
       const active = activities[topic] || [];
       const priority = active.find((k) =>

@@ -493,11 +493,11 @@ function writingCatalog() {
   return {
     glossary: {
       ...shared,
-      name: "Glosarium dua bahasa",
+      name: "Glosarium metalurgi",
       short: "Glosarium",
-      course: "Bahasa Inggris",
+      course: "Metodologi & Tata Tulis Karya Ilmiah",
       base: "Istilah pengolahan mineral",
-      ask: "Apakah setiap istilah punya padanan, konteks, dan sumber yang konsisten?",
+      ask: "Apakah setiap istilah metalurgi punya padanan, konteks, dan sumber yang konsisten?",
       tip: "Isi istilah Indonesia, padanan Inggris, contoh penggunaan dan sumber. Tulis tanda minus untuk konteks atau sumber yang belum ada. Istilah dengan beberapa makna perlu diberi pembeda.",
       cols: ["Indonesia", "Inggris", "Konteks", "Sumber"],
       textCols: [0, 1, 2, 3],
@@ -648,7 +648,7 @@ function writingCatalog() {
       ...shared,
       name: "Pemeriksaan gambar",
       short: "Gambar",
-      course: "Bahasa Indonesia",
+      course: "Metodologi & Tata Tulis Karya Ilmiah",
       base: "Gambar dalam laporan",
       ask: "Grafik mana yang belum memiliki keterangan, sumber, nama sumbu atau satuan?",
       tip: "Untuk grafik dua sumbu, isi besaran dan satuan masing-masing, misalnya Gaya (N). Gunakan (1) untuk besaran tanpa dimensi. Isi tanda minus untuk unsur yang belum tersedia. Mulai nomor dari 1.",

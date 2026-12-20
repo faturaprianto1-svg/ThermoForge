@@ -27,21 +27,21 @@ const catalog = JSON.parse(
 );
 const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-8, `${x} vs ${y}`);
 test("course catalog retains the campus, year, title and code, including UPN's repeated codes", () => {
-  assert.equal(catalog.rows.length, 217);
+  assert.equal(catalog.rows.length, 197);
   assert.equal(
     new Set(
       catalog.rows.map(([s, , code, name]) =>
         [s, catalog.campuses[s][1], code, name].join("|"),
       ),
     ).size,
-    217,
+    197,
   );
-  assert.equal(new Set(catalog.rows.map((r) => r[4])).size, 70);
+  assert.equal(new Set(catalog.rows.map((r) => r[4])).size, 64);
   assert.equal(findCourses(catalog, "1160732", "UPN").length, 2);
   assert.equal(findCourses(catalog, "MG2213", "ITB", "4")[0].tools[0], "sieve");
   assert.deepEqual(
     ["ITB", "UPN", "ITS"].map((k) => findCourses(catalog, "", k).length),
-    [72, 76, 69],
+    [66, 67, 64],
   );
   assert.equal(findCourses(catalog, "", "ITS", "Pilihan").length, 19);
   for (const [query, tool] of [

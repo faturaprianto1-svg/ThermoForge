@@ -68,7 +68,7 @@ const cases = {
     [0, 19.85, 20.15],
   ],
 };
-test("R4 keeps the 217 original identities, separates two energy tasks and scopes special topics", () => {
+test("R4 keeps the original course identities, separates two energy tasks and scopes special topics", () => {
   const all = findCourses(entries);
   const active = all.filter((x) => entries.topics[x.topic][0] === "R4");
   assert.equal(active.length, 19);

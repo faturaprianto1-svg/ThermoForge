@@ -7,6 +7,7 @@ import {
   make,
   moduleFor,
   instruments,
+  projectModels,
   paramsOk,
 } from "../app/studios/lab/analysis.mjs";
 import { comparisonIssue } from "../app/studios/lab/experiments.mjs";
@@ -22,47 +23,34 @@ function invalid(k, rows) {
   assert.equal(check(p).ok, false, k);
   assert.throws(() => calc(p), RangeError);
 }
-test("R7 routes all 14 formerly general courses to a relevant exercise and retains campus filters", () => {
+test("The engineering directory offers only active modules across all three campuses", () => {
   const all = findCourses(courses);
-  assert.equal(all.length, 217);
-  assert.equal(all.filter((c) => courses.topics[c.topic][0] === "R7").length, 14);
-  assert.equal(new Set(all.map((c) => c.topic)).size, 70);
-  assert.ok(
-    all.every((c) => c.tools.length && c.tools.every((k) => Object.hasOwn(instruments, k))),
-  );
-  const targets = {
-    values: "ITB/1/WI1101 UPN/3/1000072 ITS/7/UG234911",
-    civic: "ITB/5/WI2006 UPN/6/1000082 ITS/6/UG234913",
-    ethics: "ITB/5/WI201X UPN/1/1000012 ITS/7/UG23490X",
-    activity: "ITB/2/WI2003 UPN/1/1000101 UPN/2/1000111",
-    stewardship: "UPN/1/1000092",
-    outreach: "UPN/7/1000143",
-  };
-  assert.deepEqual(new Set(Object.keys(targets)), new Set(Object.keys(commonCatalog)));
-  for (const [k, ids] of Object.entries(targets)) {
-    for (const id of ids.split(" ")) {
-      const [school, semester, code] = id.split("/");
-      const matched = findCourses(courses, code, school, semester);
-      assert.equal(matched.length, 1, code);
-      assert.equal(courses.topics[matched[0].topic][0], "R7");
-      assert.deepEqual(matched[0].tools, [k]);
-    }
+  assert.equal(all.length, 197);
+  assert.equal(new Set(all.map((c) => c.topic)).size, 64);
+  assert.ok(all.every((c) => c.tools.length));
+  assert.deepEqual(new Set(all.flatMap((c) => c.tools)), new Set(Object.keys(instruments)));
+  assert.equal(Object.keys(instruments).length, 66);
+  for (const k of Object.keys(commonCatalog)) {
+    assert.ok(!Object.hasOwn(instruments, k));
+    assert.ok(moduleFor(make(k)).legacyOnly);
   }
-  for (const [q, k] of Object.entries({
-    "studi kasus pancasila": "values",
-    musyawarah: "civic",
-    "refleksi etika": "ethics",
-    "widya mwat yasa": "stewardship",
-    "kuliah kerja nyata": "outreach",
-    olahraga: "activity",
-    "olah raga": "activity",
-  }))
-    assert.equal(findCourses(courses, q)[0].tools[0], k, q);
+  const retired = [
+    "WI1101", "1000072", "UG234911", "WI2006", "1000082", "UG234913",
+    "WI201X", "1000012", "UG23490X", "WI2003", "1000101", "1000111",
+    "1000092", "1000143", "WI2004", "WI2005", "1000132", "1000122",
+    "UG234912", "UG234914",
+  ];
+  for (const q of [
+    ...retired, "Pancasila", "Kewarganegaraan", "Agama", "Bahasa", "Bela Negara",
+    "Widya Mwat Yasa", "KKN", "Kuliah kerja nyata", "Olahraga", "Olah raga",
+  ]) assert.deepEqual(findCourses(courses, q), [], q);
+  assert.ok(findCourses(courses, "keragaman").some((c) => c.tools.includes("diversity")));
+  assert.deepEqual(findCourses(courses, "1160252")[0].tools, ["glossary", "references", "figures"]);
 });
 test("R7 accepts the complete project set and retains owner policies and limits", () => {
   const sql = read("supabase/migrations/20261220111221_lab_r7_common.sql").toString();
-  const keys = new Set(Object.keys(instruments).map((k) => make(k).k));
-  assert.equal(Object.keys(instruments).length, 72);
+  const keys = new Set(Object.keys(projectModels).map((k) => make(k).k));
+  assert.equal(Object.keys(projectModels).length, 72);
   assert.equal(keys.size, 71);
   const list = sql.match(/payload->>'k' in \(([\s\S]+?)\)/)[1];
   assert.deepEqual(new Set([...list.matchAll(/'([a-z]+)'/g)].map((m) => m[1])), keys);
