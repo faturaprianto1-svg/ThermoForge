@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { check, calc, instruments, make, paramsOk } from "../app/studios/lab/analysis.mjs";
+import { evidenceCatalog } from "../app/studios/lab/evidence.mjs";
 import { specialtyCatalog } from "../app/studios/lab/specialties.mjs";
 import { comparisonIssue } from "../app/studios/lab/experiments.mjs";
 import { findCourses } from "../app/studios/lab/directory.mjs";
@@ -72,8 +73,8 @@ test("R4 keeps the 217 original identities, separates two energy tasks and scope
   const all = findCourses(entries);
   const active = all.filter((x) => entries.topics[x.topic][0] === "R4");
   assert.equal(active.length, 19);
-  assert.equal(all.filter((x) => entries.topics[x.topic][0] === "Riset").length, 8);
-  assert.equal(Object.keys(instruments).length, 46);
+  assert.equal(all.filter((x) => entries.topics[x.topic][0] === "R5").length, 8);
+  assert.equal(Object.keys(instruments).filter(k=>!evidenceCatalog[k]).length, 46);
   assert.deepEqual(new Set(active.flatMap((x) => x.tools)), new Set(Object.keys(cases)));
   for (const [q, tool] of Object.entries({
     MG5048: "battery",
@@ -91,13 +92,11 @@ test("R4 keeps the 217 original identities, separates two energy tasks and scope
     coulombic: "battery",
   }))
     assert.ok(findCourses(entries, q)[0].tools.includes(tool), q);
-  assert.deepEqual(findCourses(entries, "TL234312")[0].tools, []);
-  assert.deepEqual(findCourses(entries, "MG4025")[0].tools, []);
   assert.ok(active.every((x) => x.tools.length > 0));
 });
 test("R4 extends the project allowlist and retains row, size and ownership checks", () => {
   const sql = read("supabase/migrations/20261220094750_lab_r4_specialties.sql").toString();
-  const types = new Set(Object.keys(instruments).map((k) => make(k).k));
+  const types = new Set(Object.keys(instruments).filter(k=>!evidenceCatalog[k]).map((k) => make(k).k));
   assert.equal(types.size, 45);
   for (const kind of types) assert.ok(sql.includes("'" + kind + "'"), kind);
   assert.match(sql, /jsonb_array_length\(payload->'rows'\) <= 1000/);

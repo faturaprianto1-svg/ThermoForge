@@ -1,5 +1,12 @@
 // A match indicates an available exercise, never completion of a whole course.
 const activities = {
+  water: ["water"],
+  pitting: ["pitting"],
+  fractions: ["fractions"],
+  selectivity: ["selectivity"],
+  biomaterial: ["sharing", "wear"],
+  diversity: ["diversity"],
+  marine: ["marine"],
   alloy: ["alloy"],
   rare: ["critical"],
   energy: ["battery"],
@@ -54,6 +61,13 @@ const activities = {
   surface: ["coating"],
 };
 const aliases = {
+  water: "remediasi beban air terlarut konsentrasi pengenceran cu biometalurgi",
+  pitting: "faktor sumuran pitting biometalurgi korosi lokal kupon",
+  fractions: "fraksi terlarut distribusi unsur neraca logam massa biometalurgi",
+  selectivity: "selektivitas pemisahan flotasi pengotor perolehan mineral gangue biometalurgi",
+  biomaterial: "pembagian beban kekakuan aksial modulus pelat aus keausan pin cakram geser wear biomaterial",
+  diversity: "keragaman keanekaragaman hayati shannon pielou pohon indeks ekologi kemerataan",
+  marine: "pelat kapal maritim ultrasonik ut korosi laut peta ketebalan penipisan",
   alloy: "alloy baja cr screening seleksi paduan krom",
   rare: "rare earth pemisahan logam kritis tanah jarang nd neodimium",
   energy: "baterai battery siklus kapasitas retensi coulombic sel mah",
@@ -123,6 +137,9 @@ function findCourses(catalog, query = "", campus = "", term = "") {
         word.length <= 2 ? tags.split(/[^a-z0-9]+/).includes(word) : tags.includes(word);
       if (!words.every(match)) return [];
       const active = activities[topic] || [];
+      const wearQuery = words.some((w) =>
+        ["aus", "keausan", "wear", "geser", "pin", "cakram"].includes(w),
+      );
       const priority = words.some((w) => ["biot", "panas", "konduksi", "konveksi"].includes(w))
         ? "thermal"
         : words.some((w) => ["npv", "investasi"].includes(w))
@@ -137,7 +154,7 @@ function findCourses(catalog, query = "", campus = "", term = "") {
                   ? "electro"
                   : words.some((w) => ["kalibrasi", "pengenceran"].includes(w))
                     ? "calibration"
-                    : null;
+                    : wearQuery ? "wear" : null;
       const tools =
         priority && active.includes(priority)
           ? [priority, ...active.filter((k) => k !== priority)]
@@ -147,7 +164,7 @@ function findCourses(catalog, query = "", campus = "", term = "") {
             : active;
       const score =
         (words.every((w) => direct.includes(w)) ? 4 : 0) +
-        (["R1", "R2", "R3", "R4"].includes(phase) ? 2 : 0) +
+        (["R1", "R2", "R3", "R4", "R5"].includes(phase) ? 2 : 0) +
         (active.length ? 1 : 0);
       return [{ school, semester, code, name, topic, index, tools, score }];
     })

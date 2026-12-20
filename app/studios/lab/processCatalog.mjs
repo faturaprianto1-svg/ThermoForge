@@ -1,4 +1,5 @@
 import { specialtyCatalog } from "./specialties.mjs";
+import { evidenceCatalog } from "./evidence.mjs";
 // Canonical input units are also used by the CSV templates and import mapper.
 // Each field includes a demonstration value. The fourth entry locks the basis of a comparison.
 const boundary = [
@@ -15,6 +16,7 @@ const sourceField = [
 ];
 const processCatalog = {
   ...specialtyCatalog,
+  ...evidenceCatalog,
   plant: {
     name: "Neraca antarunit",
     short: "Neraca",

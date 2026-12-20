@@ -160,7 +160,7 @@ export default function mount({ parentElement, data }) {
     return `<div class="stack">
       <div class="between"><h1>Cari mata kuliah</h1>${btn("home", "Semua praktikum", "grid", "link")}</div>
       <div class="lookup">
-        <label class="field">Nama, kode, atau topik<input id="tf-query" type="search" maxlength="100" value="${esc(search.query)}" placeholder="Baterai, paduan, NPV, MG2213…"></label>
+        <label class="field">Nama, kode, atau topik<input id="tf-query" type="search" maxlength="100" value="${esc(search.query)}" placeholder="Bioflotasi, maritim, baterai, MG4025…"></label>
         <label class="field">Kampus<select id="tf-school">${options(
           [
             ["", "Semua kampus"],
@@ -190,7 +190,7 @@ export default function mount({ parentElement, data }) {
       .slice(start, start + 6)
       .map(({ school, semester, code, name, topic, tools, index }) => {
         const [stage, title, now, next] = data.catalog.topics[topic];
-        const future = ["R1", "R2", "R3", "R4"].includes(stage)
+        const future = ["R1", "R2", "R3", "R4", "R5"].includes(stage)
           ? ""
           : `<p class="small">${stage === "Di luar cakupan" ? "Di luar cakupan" : "Usulan · " + esc(stage)} · ${esc(next)}</p>`;
         return `<div class="course-match">
@@ -346,6 +346,8 @@ export default function mount({ parentElement, data }) {
     advanced: ["Paduan & serbuk", ["alloy", "critical", "powder", "scale"]],
     energy: ["Energi & listrik", ["battery", "engine", "resistivity", "magnetic"]],
     special: ["Material & mutu", ["composite", "ceramic", "creep", "xbar"]],
+    records: ["Biometalurgi", ["water", "pitting", "fractions", "selectivity"]],
+    service: ["Bahan & lingkungan", ["sharing", "wear", "diversity", "marine"]],
   };
   function home() {
     const active = Object.keys(families).find((k) => families[k][1].includes(selected));
@@ -451,9 +453,9 @@ export default function mount({ parentElement, data }) {
     }
   }
   function methodSources(p) {
-    if (specialtyCatalog[p.k]) {
+    if (specialtyCatalog[p.k] || evidenceCatalog[p.k]) {
       const url =
-        "https://github.com/faturaprianto1-svg/ThermoForge/blob/main/docs/lab-r4.md#" + p.k;
+        `https://github.com/faturaprianto1-svg/ThermoForge/blob/main/docs/lab-${evidenceCatalog[p.k] ? "r5" : "r4"}.md#${p.k}`;
       return `<p class="small"><a href="${url}" target="_blank" rel="noopener noreferrer">Rujukan dan contoh hitungan ↗</a></p>`;
     }
     if (!["furnace", "thermo"].includes(p.k)) return "";
@@ -681,6 +683,11 @@ export default function mount({ parentElement, data }) {
         );
     }
     overlays.forEach((line, i) => {
+      if (m.series && m.scatter) {
+        for (const [x, y] of line.pts)
+          svg += `<rect x="${X(x)-3.5}" y="${Y(y)-3.5}" width="7" height="7" fill="${blue}"><title>${esc(line.label)} · ${fmt(y, 5)}</title></rect>`;
+        return;
+      }
       svg += path(
         line.pts.map(([x, y], j) => (j ? "L" : "M") + X(x) + " " + Y(y)).join(" "),
         i ? "#189683" : blue,
@@ -742,8 +749,12 @@ export default function mount({ parentElement, data }) {
       ? `<div class="callout warn"><b>Selisih massa ${esc(p.code)} · ${fmt(c.diff, 5)} g</b><br>${esc(p.why)}</div>`
       : "";
   }
+  function seriesSuffix(p) {
+    const name = moduleFor(p).series;
+    return name ? " · " + name : "";
+  }
   function legend(p, q = null) {
-    return `<div class="row"><span class="legend"><i></i>${esc(p.code)} · ${esc(p.name)}${{ thermo: " · CO", coal: " · diterima", safety: " · awal", thermal: " · terukur", finance: " · dasar", composite: " · Voigt" }[p.k] || ""}${p.k === "phase" ? " · α" : ""}${p.k === "stats" ? " · " + esc(p.unit) : ""}</span>${!q ? (calc(p).lines || []).map((l, i) => `<span class="legend ref"><i style="background:${i ? "#189683" : "var(--alt)"}"></i>${esc(l.label)}</span>`).join("") : ""}${q ? `<span class="legend ref"><i></i>${esc(q.code)} · ${esc(q.name)}${p.k === "phase" ? " · α" : ""}</span>` : ""}</div>`;
+    return `<div class="row"><span class="legend"><i></i>${esc(p.code)} · ${esc(p.name)}${seriesSuffix(p)}${{ thermo: " · CO", coal: " · diterima", safety: " · awal", thermal: " · terukur", finance: " · dasar", composite: " · Voigt" }[p.k] || ""}${p.k === "phase" ? " · α" : ""}${p.k === "stats" ? " · " + esc(p.unit) : ""}</span>${!q ? (calc(p).lines || []).map((l, i) => `<span class="legend ref"><i style="background:${i ? "#189683" : "var(--alt)"}"></i>${esc(l.label)}</span>`).join("") : ""}${q ? `<span class="legend ref"><i></i>${esc(q.code)} · ${esc(q.name)}${seriesSuffix(q)}${p.k === "phase" ? " · α" : ""}</span>` : ""}</div>`;
   }
   function figure(p, q = null) {
     return panel(`<div class="between"><h3>${q ? "Perbandingan sampel" : { sieve: "Distribusi ukuran partikel", grade: "Distribusi logam", corrosion: "Laju korosi rata-rata", tensile: "Kurva tegangan–regangan" }[p.k] || moduleFor(p).title}</h3><div class="cluster">${p.k === "sieve" ? `<div class="seg">${btn("log", "Log", "", p.log ? "on" : "")}${btn("linear", "Linear", "", !p.log ? "on" : "")}</div>` : ""}${btn("png", "PNG", "download", "tool")}</div></div><figure id="tf-graph">${graph(p, q)}</figure>${legend(p, q)}
@@ -756,6 +767,8 @@ export default function mount({ parentElement, data }) {
     ]);
     if (specialtyCatalog[p.k])
       details.push(["Acuan metode", "ThermoForge Lab R4 · " + p.k + " · v1"]);
+    if (evidenceCatalog[p.k])
+      details.push(["Acuan metode", "ThermoForge Lab R5 · " + p.k + " · v1"]);
     if (p.evidence) details.push(["Berkas foto asli", p.evidence.name]);
     if (p.k === "stats")
       details.push(["Satuan", p.unit], ["Kelompok pada ringkasan", d.additional.rows[0][0]]);
@@ -783,6 +796,32 @@ export default function mount({ parentElement, data }) {
     }
     return details;
   }
+  function surveyMap(p, d) {
+    if (p.k !== "marine") return "";
+    const height = num(p.params[0]), width = num(p.params[1]);
+    const points = new Map(d.rows.map(row => [row[4], row]));
+    const peak = d.vals[1];
+    const cells = Array.from({length: height * width}, (_, i) => {
+      const row = points.get(i + 1);
+      if (!row) return '<span class="void" title="Belum diukur">—</span>';
+      const [y, x, start, end, point, loss, , status] = row;
+      const note = `Titik ${point} · baris ${y}, kolom ${x} · ${fmt(start, 5)} → ${fmt(end, 5)} mm · Δ ${fmt(loss, 5)} mm · ${status}`;
+      const color = status === "Dalam batas galat" ? "faint" : loss < 0 ? "gain" :
+        loss >= 0.75 * peak ? "strong" : loss >= 0.4 * peak ? "middle" : "mild";
+      return `<button type="button" class="${color}" aria-label="${note}" data-reading="${note}" title="${note}" aria-pressed="false">${fmt(end, 4)}</button>`;
+    });
+    return `<section class="survey"><h3>Peta tebal akhir · mm</h3>
+      <div class="survey-wrap"><div class="survey-cells" style="--width:${width}" role="group" aria-label="Ketebalan akhir, ${height} baris dan ${width} kolom">${cells.join("")}</div></div>
+      <div class="survey-key small"><span class="mild">Susut kecil</span><span class="strong">Susut besar</span><span class="faint">Dalam galat</span><span class="gain">Bertambah</span><span>— Tanpa data</span></div>
+      <p class="small">Baca dari kiri atas. Warna menunjukkan susut relatif terhadap maksimum pada peta ini. Angka menunjukkan tebal akhir.</p>
+      <output aria-live="polite">Pilih titik untuk melihat pasangan bacaan dan selisihnya.</output></section>`;
+  }
+  function highlightReading(el) {
+    const group = el.closest(".survey");
+    group.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+    el.setAttribute("aria-pressed", "true");
+    group.querySelector("output").textContent = el.dataset.reading;
+  }
   function streamList(p, d) {
     if (p.k !== "plant") return "";
     const maximum = Math.max(...d.rows.map((row) => row[2]));
@@ -798,6 +837,7 @@ export default function mount({ parentElement, data }) {
       (rows.length
         ? `<div class="stack">${rows.map(([k, v]) => pair(k, typeof v === "number" ? fmt(v, 5) : esc(v))).join("")}</div>`
         : "") +
+      surveyMap(p, d) +
       streamList(p, d) +
       showPhoto(p) +
       methodSources(p) +
@@ -1508,7 +1548,7 @@ export default function mount({ parentElement, data }) {
         ctx.fillRect(87, 1022 + i * 68, 54, 9);
         ctx.fillStyle = "#222733";
         ctx.fillText(
-          v.code + " · " + v.name + (v.k === "composite" ? " · Voigt" : ""),
+          v.code + " · " + v.name + seriesSuffix(v) + (v.k === "composite" ? " · Voigt" : ""),
           164,
           1039 + i * 68,
           1660,
@@ -1924,7 +1964,11 @@ export default function mount({ parentElement, data }) {
   function listen(type, handler) {
     root.addEventListener(type, handler, { signal: controller.signal });
   }
+  listen("focusin", (e) => {
+    if (e.target.matches("[data-reading]")) highlightReading(e.target);
+  });
   listen("click", (e) => {
+    if (e.target.matches("[data-reading]")) highlightReading(e.target);
     let el = e.target.closest("[data-act]");
     if (el && !el.disabled && root.contains(el)) {
       actions(el.dataset.act);

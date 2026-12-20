@@ -1622,7 +1622,7 @@
   }
   & .families {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     grid-auto-flow: row;
     gap: 2px 8px;
     margin: 4px 0 18px;
@@ -1635,9 +1635,9 @@
     border-radius: 5px 5px 0 0;
     border-bottom: 2px solid transparent;
   }
-  @container (min-width:821px) and (max-width:1040px) {
+  @container (min-width:821px) and (max-width:1060px) {
     & .families {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
     }
   }
   & .families button[aria-pressed="true"] {
@@ -1818,5 +1818,49 @@
     & .stream > span {
       font-size: 12px;
     }
+  }
+}
+
+#lab-tf .survey {
+  margin: 12px 0;
+  min-width: 0;
+  & .survey-wrap {
+    overflow: auto;
+    padding: 4px;
+  }
+  & .survey-cells {
+    display: grid;
+    grid-template-columns: repeat(var(--width), minmax(56px, 1fr));
+    gap: 4px;
+    max-width: calc(var(--width) * 128px);
+  }
+  & .survey-cells > * {
+    display: grid;
+    place-items: center;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    padding: 8px 3px;
+    min-height: 42px;
+    border-radius: 5px;
+    overflow-wrap: anywhere;
+  }
+  & .survey-cells button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+    outline: 2px solid var(--fg);
+    outline-offset: 1px;
+  }
+  & .void { border: 1px dashed var(--line); color: var(--mut); }
+  & .mild { background: #f4ddba; color: #3b2718; }
+  & .middle { background: #d8965a; color: #29170a; }
+  & .strong { background: #903f24; color: #fff8ef; }
+  & .gain { background: #245a64; color: #fff; }
+  & .faint { background: #dad8d1; color: #343330; }
+  & .survey-key { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  & .survey-key span { padding: 3px 7px; border-radius: 4px; }
+  & output { display: block; font-weight: 600; margin-top: 6px; }
+  @media print {
+    break-inside: avoid;
+    & output { display: none; }
+    & .survey-cells { grid-template-columns: repeat(var(--width), minmax(0, 1fr)); gap: 1px; }
+    & .survey-cells > * { font-size: 8pt; min-width: 0; padding: 2px 0; min-height: 0; border: 1px solid #777; }
   }
 }

@@ -24,7 +24,7 @@ test("Every R3 course has a real exercise, and each exercise has artwork, refere
   );
   const courses = findCourses(catalog).filter((x) => catalog.topics[x.topic][0] === "R3");
   assert.equal(courses.length, 79);
-  const legacy = Object.keys(instruments).filter((k) => !specialtyCatalog[k]);
+  const legacy = Object.keys(instruments).filter((k) => !specialtyCatalog[k] && !processCatalog[k]?.release);
   assert.equal(legacy.filter((k) => processCatalog[k]).length, 20);
   assert.equal(legacy.length, 34);
   for (const hit of courses)

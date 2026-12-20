@@ -305,12 +305,6 @@
       "Bandingkan kapasitas spesifik, efisiensi coulombic dan retensi antar siklus.",
       "Bandingkan kapasitas spesifik, efisiensi coulombic dan retensi antar siklus."
     ],
-    "bio": [
-      "Riset",
-      "Data biometalurgi",
-      "Belum ada modul khusus",
-      "Bandingkan grafik hasil publik dan batas interpretasi dari literatur."
-    ],
     "alloy": [
       "R4",
       "Desain paduan",
@@ -328,12 +322,6 @@
       "Metalurgi serbuk",
       "Hitung densitas relatif, porositas dan susut volume benda sinter.",
       "Hitung densitas relatif, porositas dan susut volume benda sinter."
-    ],
-    "broad": [
-      "Riset",
-      "Material noninti",
-      "Belum ada modul khusus",
-      "Validasi dahulu tugas praktikum dan sumber data untuk perluasan di luar logam."
     ],
     "topics": [
       "R4",
@@ -376,6 +364,48 @@
       "Material polimer",
       "Pisahkan regangan seketika dari tambahan rayapan tarik.",
       "Pisahkan regangan seketika dari tambahan rayapan tarik."
+    ],
+    "water": [
+      "R5",
+      "Biohidrometalurgi",
+      "Bandingkan beban logam masuk dan keluar dari data volume dan kadar terlarut.",
+      ""
+    ],
+    "pitting": [
+      "R5",
+      "Biokorosi",
+      "Tinjau kedalaman sumuran terukur bersama penetrasi rata-rata dari kehilangan massa.",
+      ""
+    ],
+    "fractions": [
+      "R5",
+      "Biometalurgi",
+      "Periksa neraca unsur pada fraksi cair, residu dan fraksi lain yang dilaporkan.",
+      ""
+    ],
+    "selectivity": [
+      "R5",
+      "Bioflotasi",
+      "Bandingkan perolehan target dan pengotor pada campuran dua mineral.",
+      ""
+    ],
+    "biomaterial": [
+      "R5",
+      "Biomaterial",
+      "Bandingkan pembagian gaya pada batang sejajar atau keausan spesimen dari data uji geser.",
+      ""
+    ],
+    "diversity": [
+      "R5",
+      "Biologi",
+      "Tinjau keragaman dan kemerataan jenis dari inventaris pohon.",
+      ""
+    ],
+    "marine": [
+      "R5",
+      "Material untuk Maritim",
+      "Petakan perubahan ketebalan pelat dan tandai titik tanpa data pada dua survei.",
+      ""
     ]
   },
   "rows": [
@@ -434,7 +464,7 @@
     ["ITB", "Ekstraksi", "MG4022", "Metalurgi Logam Tanah Jarang", "rare"],
     ["ITB", "Ekstraksi · PBG", "MG4023", "Metalurgi Daur Ulang", "recycle"],
     ["ITB", "Ekstraksi", "MG4024", "Metalurgi Pemurnian Baja", "steel"],
-    ["ITB", "Ekstraksi", "MG4025", "Biohidrometalurgi dan Bioremediasi", "bio"],
+    ["ITB", "Ekstraksi", "MG4025", "Biohidrometalurgi dan Bioremediasi", "water"],
     ["ITB", "Ekstraksi", "MG4026", "Simulasi Proses Metalurgi", "plant"],
     ["ITB", "Ekstraksi · PBG", "MG4027", "Metalurgi Proses Berkelanjutan", "eco"],
     ["ITB", "Ekstraksi", "MG5048", "Metalurgi Penyimpanan dan Konversi Energi", "energy"],
@@ -444,7 +474,7 @@
     ["ITB", "Fisik", "MG4034", "Analisis Kegagalan Logam", "failure"],
     ["ITB", "Fisik", "MG4035", "Mekanika Retakan", "fracture"],
     ["ITB", "Fisik", "MG4036", "Degradasi Logam Pada Temperatur Tinggi", "high"],
-    ["ITB", "Fisik", "MG4037", "Biokorosi dan Biodeteriorasi", "bio"],
+    ["ITB", "Fisik", "MG4037", "Biokorosi dan Biodeteriorasi", "pitting"],
     ["ITB", "Fisik", "MG4038", "Metode Komputasi Desain Paduan Logam", "alloy"],
     ["ITB", "PBG", "MG4015", "Pemanfaatan Mineral Industri", "mineral"],
     ["ITB", "PBG", "MG4011", "Mineralogi Proses", "mineral"],
@@ -516,8 +546,8 @@
     ["UPN", "7", "1160821", "Proposal Tugas Akhir", "thesis"],
     ["UPN", "8", "1160834", "Tugas Akhir", "thesis"],
     ["UPN", "8", "1160841", "Seminar Tugas Akhir", "thesis"],
-    ["UPN", "Pilihan", "1160513", "Biometalurgi", "bio"],
-    ["UPN", "Pilihan", "1160523", "Bioflotasi", "bio"],
+    ["UPN", "Pilihan", "1160513", "Biometalurgi", "fractions"],
+    ["UPN", "Pilihan", "1160523", "Bioflotasi", "selectivity"],
     ["UPN", "Pilihan", "1160533", "Metalurgi Logam Jarang", "rare"],
     ["UPN", "Pilihan", "1160543", "Teknologi Konsentrasi", "float"],
     ["UPN", "Pilihan", "1160553", "Teknologi Pemurnian", "hydro"],
@@ -525,7 +555,7 @@
     ["UPN", "Pilihan", "1160583", "Teknologi Kominusi dan Klasifikasi", "sieve"],
     ["UPN", "Pilihan", "1160853", "Geometalurgi", "mineral"],
     ["UPN", "Pilihan", "1160633", "Perancangan Paduan Logam", "alloy"],
-    ["UPN", "Pilihan", "1160863", "Biomaterial", "broad"],
+    ["UPN", "Pilihan", "1160863", "Biomaterial", "biomaterial"],
     ["UPN", "Pilihan", "1160653", "Modifikasi Permukaan", "surface"],
     ["ITS", "1", "SM234101", "Kalkulus 1", "math"],
     ["ITS", "1", "SF234102", "Fisika Mekanika", "physics"],
@@ -543,14 +573,14 @@
     ["ITS", "3", "TL234309", "Kalkulus 3", "math"],
     ["ITS", "3", "TL234310", "Fisika 3", "physics"],
     ["ITS", "3", "TL234311", "Kimia 2", "chem"],
-    ["ITS", "3", "TL234312", "Biologi", "broad"],
+    ["ITS", "3", "TL234312", "Biologi", "diversity"],
     ["ITS", "3", "TL234313", "Metalurgi 2", "intro"],
     ["ITS", "3", "TL234314", "Termodinamika Material", "thermo"],
     ["ITS", "3", "TL234315", "Analisis Numerik dan Permodelan", "compute"],
     ["ITS", "4", "TL234416", "Kimia Material", "chem"],
     ["ITS", "4", "TL234417", "Fenomena Transport", "transport"],
     ["ITS", "4", "TL234418", "Elemen Mesin", "strength"],
-    ["ITS", "4", "TL234419", "Biomaterial", "broad"],
+    ["ITS", "4", "TL234419", "Biomaterial", "biomaterial"],
     ["ITS", "4", "TL234420", "Perlakuan Panas", "heat"],
     ["ITS", "4", "TL234421", "Proses Manufaktur 1", "making"],
     ["ITS", "4", "TL234422", "Material Keramik dan Gelas", "ceramic"],
@@ -591,7 +621,7 @@
     ["ITS", "Pilihan", "TL234851", "Mekanika Komposit", "composite"],
     ["ITS", "Pilihan", "TL234852", "Teknologi Pelapisan", "surface"],
     ["ITS", "Pilihan", "TL234853", "Teknologi Daur Ulang", "recycle"],
-    ["ITS", "Pilihan", "TL234854", "Material untuk Maritim", "broad"],
+    ["ITS", "Pilihan", "TL234854", "Material untuk Maritim", "marine"],
     ["ITS", "Pilihan", "TL234855", "Pengolahan Mineral", "sieve"],
     ["ITS", "Pilihan", "TL234856", "Magang 1", "intern"],
     ["ITS", "Pilihan", "TL234857", "Magang 2", "intern"],

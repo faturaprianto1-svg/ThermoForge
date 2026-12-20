@@ -913,6 +913,11 @@ function comparisonIssue(p, q) {
     [0, -1].some((i) => real(p.rows.at(i)?.[0]) !== real(q.rows.at(i)?.[0]))
   )
     return "Samakan titik awal dan akhir pengamatan untuk membandingkan ringkasan.";
+  if (p.k === "marine") {
+    const ids = (item) => item.rows.map(([y,x]) => real(y) + "," + real(x)).sort().join("|");
+    if (ids(p) !== ids(q))
+      return "Gunakan lokasi ukur yang sama untuk membandingkan kedua peta pelat.";
+  }
   if (p.k === "magnetic") {
     const field = (s, i) =>
       (real(s.rows.at(i)?.[0]) * real(s.params[0])) / real(s.params[1]);
