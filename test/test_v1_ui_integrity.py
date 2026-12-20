@@ -191,6 +191,19 @@ def test_overview_visual_assets_and_surface_modes():
     assert "\u2014" not in light_css
 
 
+def test_topbar_stays_below_streamlit_sidebar_trigger():
+    # The trigger is inside the header stacking context, even with its own high z-index.
+    for mode in ("light", "dark"):
+        css = get_workstation_css(mode)
+        layers = re.findall(
+            r"(?:\.tf-topbar-sentinel\)|:has\(> \.st-key-tf_topbar_container\))\s*"
+            r"\{[^{}]*?z-index:\s*(\d+)",
+            css,
+        )
+        assert len(layers) == 2
+        assert all(int(layer) < 999990 for layer in layers)
+
+
 def test_mobile_3d_studio_and_blast_furnace_controls():
     from app.visualizations.blast_furnace_studio import BLAST_FURNACE_STUDIO_TEMPLATE
 

@@ -2376,10 +2376,11 @@ def get_workstation_css(theme_mode: str = "dark", logo_uri: str | None = None) -
         pointer-events: auto !important;
     }}
 
+    /* Keep the navigation below Streamlit's header so the drawer button receives taps. */
     .stApp [data-testid="stVerticalBlock"]:has(> .element-container .tf-topbar-sentinel),
     .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .tf-topbar-sentinel) {{
         position: relative;
-        z-index: 1000015;
+        z-index: 3;
     }}
 
     /* Global horizontal-overflow protection and scrollable math expressions */
@@ -2429,6 +2430,19 @@ def get_workstation_css(theme_mode: str = "dark", logo_uri: str | None = None) -
         .stApp [data-testid="stExpandSidebarButton"] {{
             top: 0.56rem !important;
             left: 0.72rem !important;
+        }}
+
+        /* Let the module selector scroll behind the same 52px bar reserved by Lab. */
+        .stApp:has(.st-key-tf_mod_select_calc) [data-testid="stLayoutWrapper"]:has(> .st-key-tf_topbar_container) {{
+            position: sticky;
+            top: 0;
+            z-index: 3;
+        }}
+
+        .stApp:has(.st-key-tf_mod_select_calc) .st-key-tf_topbar_container {{
+            background: var(--tf-bg);
+            padding-top: 7px;
+            min-height: 52px;
         }}
 
         .stApp button[data-testid="stExpandSidebarButton"],
