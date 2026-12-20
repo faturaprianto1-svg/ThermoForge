@@ -51,7 +51,7 @@ test("R2 directory routes courses and Indonesian terms to real modules", () => {
   }
 });
 test("R2 sample and comparison projects survive serialization and retain raw data", () => {
-  assert.equal(Object.keys(experiments).length, 9);
+  assert.equal(Object.keys(experiments).filter((k) => !experiments[k].fields).length, 9);
   for (const k of Object.keys(experiments)) {
     const art = readFileSync(new URL(`../assets/visuals/lab/${k}.webp`, import.meta.url));
     assert.equal(art.toString("ascii", 8, 12), "WEBP");

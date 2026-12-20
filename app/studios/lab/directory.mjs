@@ -18,14 +18,54 @@ const activities = {
   basic: ["stats", "calibration"],
   chem: ["calibration", "leach"],
   thesis: ["stats"],
-  failure: ["corrosion", "tensile"],
-  mineral: ["sieve"],
-  forming: ["tensile"],
-  fracture: ["tensile"],
-  recycle: ["grade"],
-  sampling: ["sieve"],
+  compute: ["compute"],
+  mineral: ["mineralogy", "sieve"],
+  eco: ["footprint", "recycle"],
+  industry: ["finance", "plant"],
+  money: ["finance"],
+  transport: ["flow", "thermal"],
+  thermo: ["thermo"],
+  pyro: ["furnace", "thermo"],
+  steel: ["footprint", "plant", "recycle"],
+  coal: ["coal"],
+  controls: ["control"],
+  making: ["casting", "forming", "welding"],
+  forming: ["forming", "tensile"],
+  plant: ["plant", "furnace", "finance"],
+  safety: ["safety"],
+  recycle: ["recycle", "footprint", "grade"],
+  casting: ["casting"],
+  weld: ["welding", "vickers"],
+  failure: ["inspection", "fracture", "corrosion", "tensile"],
+  fracture: ["fracture", "tensile"],
+  sampling: ["sampling", "sieve"],
+  surface: ["coating"],
 };
 const aliases = {
+  compute: "interpolasi numerik galat lagrange",
+  mineral: "liberasi mineral butir hitung titik",
+  eco: "lingkungan energi emisi air limbah jejak per ton karbon",
+  industry: "arus kas npv harga",
+  money: "npv nilai kini arus kas investasi ekonomi sensitivitas harga",
+  transport:
+    "aliran pipa reynolds darcy blasius biot perpindahan panas konveksi konduksi pendinginan",
+  thermo: "ellingham shomate nist energi bebas gibbs gas oksidasi termodinamika",
+  pyro: "pembakaran tanur oksigen panas pirometalurgi",
+  steel: "baja rute emisi",
+  coal: "batubara batu bara kokas proksimat karbon tetap",
+  controls: "kendali kontrol lonjakan respons waktu tunak overshoot",
+  making: "manufaktur",
+  forming: "rolling reduksi penampang deformasi pembentukan",
+  plant: "neraca pabrik aliran antarunit biaya per ton flowsheet",
+  safety: "k3 sop risiko bahaya keselamatan",
+  recycle: "daur ulang skrap scrap recycling",
+  casting: "coran pengecoran casting chvorinov pembekuan",
+  weld: "welding pengelasan las busur sambungan",
+  failure: "ndt inspeksi bukti foto kegagalan",
+  fracture: "retak tegangan intensitas fracture",
+  sampling: "pemercontohan sampling riffle pembagian sampel",
+  surface: "ketebalan pelapis pelapisan coating permukaan",
+
   sieve:
     "sieve sizing pengayakan ayakan analisis ukuran grinding kominusi penggerusan bond f80 p80 screening",
   ops: "bond kominusi penggerusan grinding f80 p80",
@@ -59,15 +99,21 @@ function findCourses(catalog, query = "", campus = "", term = "") {
         word.length <= 2 ? tags.split(/[^a-z0-9]+/).includes(word) : tags.includes(word);
       if (!words.every(match)) return [];
       const active = activities[topic] || [];
-      const priority = words.some((w) => ["vickers", "hv", "indentasi"].includes(w))
-        ? "vickers"
-        : words.some((w) => ["arrhenius", "aktivasi"].includes(w))
-          ? "arrhenius"
-          : words.some((w) => ["faraday", "elektrolisis", "electrolysis"].includes(w))
-            ? "electro"
-            : words.some((w) => ["kalibrasi", "pengenceran"].includes(w))
-              ? "calibration"
-              : null;
+      const priority = words.some((w) => ["biot", "panas", "konduksi", "konveksi"].includes(w))
+        ? "thermal"
+        : words.some((w) => ["npv", "investasi"].includes(w))
+          ? "finance"
+          : words.some((w) => ["las", "pengelasan"].includes(w))
+            ? "welding"
+            : words.some((w) => ["vickers", "hv", "indentasi"].includes(w))
+              ? "vickers"
+              : words.some((w) => ["arrhenius", "aktivasi"].includes(w))
+                ? "arrhenius"
+                : words.some((w) => ["faraday", "elektrolisis", "electrolysis"].includes(w))
+                  ? "electro"
+                  : words.some((w) => ["kalibrasi", "pengenceran"].includes(w))
+                    ? "calibration"
+                    : null;
       const tools =
         priority && active.includes(priority)
           ? [priority, ...active.filter((k) => k !== priority)]
@@ -77,7 +123,7 @@ function findCourses(catalog, query = "", campus = "", term = "") {
             : active;
       const score =
         (words.every((w) => direct.includes(w)) ? 4 : 0) +
-        (["R1", "R2"].includes(phase) ? 2 : 0) +
+        (["R1", "R2", "R3"].includes(phase) ? 2 : 0) +
         (active.length ? 1 : 0);
       return [{ school, semester, code, name, topic, index, tools, score }];
     })

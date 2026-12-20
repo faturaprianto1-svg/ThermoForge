@@ -292,6 +292,7 @@ function make(k, ref = false) {
   return {
     id: id(),
     ...(experiments[k] && { modelVersion: 1 }),
+    ...(m.fields && { context: Object.fromEntries(m.fields.map(([k, , v]) => [k, v])) }),
     ...(k === "phase" && { origin: "Garis ikat simulasi α + β · data latihan" }),
     ...(k === "stats" && { unit: "g" }),
     ...(k === "arrhenius" && { rateModel: "Orde 1" }),
@@ -354,6 +355,9 @@ function check(p) {
             txt: `${r.length} baris sesuai dengan format pengujian.`,
           },
           { ok: true, title: "Batas metode", txt: experiments[p.k].tip },
+          ...(result.notice
+            ? [{ ok: true, warn: true, title: "Batas interpretasi", txt: result.notice }]
+            : []),
         ],
       };
     } catch (e) {
@@ -616,7 +620,17 @@ function calc(p) {
 const val = (k, x, i) =>
   fmt(
     x,
-    experiments[k] ? 5 : k === "corrosion" && i === 0 ? 4 : k === "grade" && i === 2 ? 6 : 2,
+    k === "finance"
+      ? 2
+      : experiments[k]?.fields && Math.abs(x) >= 10
+        ? 3
+        : experiments[k]
+          ? 5
+          : k === "corrosion" && i === 0
+            ? 4
+            : k === "grade" && i === 2
+              ? 6
+              : 2,
   );
 
 export {

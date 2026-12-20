@@ -1,6 +1,6 @@
 const nl = String.fromCharCode(10),
   tab = String.fromCharCode(9);
-const splitCSV = (s) => {
+const splitCSV = (s, singleColumn = false) => {
   const lines = s
     .trim()
     .replaceAll(String.fromCharCode(13), "")
@@ -9,6 +9,7 @@ const splitCSV = (s) => {
   if (!lines.length || lines.length > 1001)
     throw Error("Gunakan maksimal 1.000 baris pengukuran dan satu baris judul.");
   const sep = [tab, ";", ","].find((x) => lines[0].includes(x));
+  if (singleColumn) return lines.map((x) => [x.trim().replace(/^"|"$/g, "")]);
   if (!sep) throw Error("Pisahkan kolom dengan tab, titik koma, atau koma.");
   const parsed = lines.map((line) => {
     let row = [],

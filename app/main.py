@@ -49,6 +49,7 @@ def _refresh_stale_app_submodules() -> None:
                 version = (
                     version,
                     *(source.with_name(name).stat().st_mtime_ns for name in (
+                        "processCatalog.mjs", "engineering.mjs",
                         "experiments.mjs", "analysis.mjs", "imports.mjs", "directory.mjs", "cloud.mjs",
                         "workspace.mjs", "lab.html", "lab.css", "courses.json",
                     )),
@@ -68,7 +69,7 @@ def _refresh_stale_app_submodules() -> None:
         if (
             changed
             or (reload_auth and mod_name in auth_modules)
-            or (mod_name == "app.studios.lab" and "leach" not in getattr(mod, "_images", {}))
+            or (mod_name == "app.studios.lab" and "plant" not in getattr(mod, "_images", {}))
         ):
             importlib.reload(mod)
         tracked[mod_name] = version
@@ -992,7 +993,7 @@ if active_view == "Overview":
                 with st.container(horizontal=True, vertical_alignment="bottom"):
                     st.text_input(
                         "Cari mata kuliah", key="ov_lab_search", max_chars=100,
-                        placeholder="MG3214, pelindian, Vickers, flotasi…",
+                        placeholder="Neraca pabrik, NPV, pengecoran, MG3214…",
                         label_visibility="collapsed",
                     )
                     st.form_submit_button(

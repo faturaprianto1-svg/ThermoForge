@@ -77,7 +77,7 @@ def test_lab_browser_calculations():
     )) < 20:
         pytest.skip("Node 20+ required for the browser calculation tests")
     subprocess.run(
-        [node, "--test", "test/lab.test.mjs", "test/lab-r1.test.mjs", "test/lab-r2.test.mjs"],
+        [node, "--test", *sorted(str(f) for f in (ROOT / "test").glob("lab*.test.mjs"))],
         cwd=ROOT,
         check=True,
     )

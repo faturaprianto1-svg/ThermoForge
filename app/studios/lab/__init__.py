@@ -18,11 +18,14 @@ def _source(name: str) -> str:
     source = (_HERE / name).read_text(encoding="utf-8")
     # Streamlit ships a single inline ES module. Resolve the engine's
     # local dependency here while keeping normal imports for Node tests.
-    if name == "analysis.mjs":
-        first, _, body = source.partition('from "./experiments.mjs";')
+    for dependency in {
+        "analysis.mjs": ("experiments",),
+        "experiments.mjs": ("processCatalog", "engineering"),
+    }.get(name, ()):
+        first, _, body = source.partition(f'from "./{dependency}.mjs";')
         if not first.startswith("import {") or not body:
-            raise ValueError("Expected the experiments import in analysis.mjs")
-        return body
+            raise ValueError(f"Expected the {dependency} import in {name}")
+        source = body.lstrip()
     return source
 
 
@@ -39,6 +42,9 @@ _images = {
         "logo", "sieve", "gold", "grade", "corrosion", "tensile",
         "leach", "electro", "phase", "heat", "vickers",
         "stats", "calibration", "kinetics", "arrhenius",
+        "plant", "furnace", "thermo", "coal", "flow", "thermal", "control", "compute",
+        "casting", "forming", "welding", "coating", "inspection", "fracture",
+        "sampling", "mineralogy", "footprint", "recycle", "finance", "safety",
     )
 }
 _catalog = json.loads(_source("courses.json"))
@@ -49,6 +55,7 @@ _workspace = st.components.v2.component(
     js="\n".join(
         _source(name)
         for name in (
+            "processCatalog.mjs", "engineering.mjs",
             "experiments.mjs", "analysis.mjs", "imports.mjs",
             "directory.mjs", "cloud.mjs", "workspace.mjs",
         )

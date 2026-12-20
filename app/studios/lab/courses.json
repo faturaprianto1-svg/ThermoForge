@@ -164,133 +164,133 @@
     "compute": [
       "R3",
       "Komputasi teknik",
-      "CSV dan perhitungan deterministik",
+      "Interpolasi linear dan kuadrat dengan galat acuan",
       "Bandingkan interpolasi, iterasi dan galat numerik dengan kasus yang mempunyai jawaban acuan."
     ],
     "mineral": [
       "R3",
       "Mineralogi dan liberasi",
-      "Ayakan dan neraca",
+      "Hitung titik dan proporsi butir bebas per kelas ukuran",
       "Catat sifat mineral, fraksi ukuran dan hasil hitung titik. Pisahkan identifikasi dari dugaan visual."
     ],
     "eco": [
       "R3",
       "Inventaris lingkungan",
-      "Neraca tanur",
+      "Air, listrik, emisi, limbah dan biaya per ton",
       "Normalisasi energi, air, emisi dan limbah per ton produk. Catat sumber faktor dan batas sistem."
     ],
     "industry": [
       "R3",
       "Keputusan industri",
-      "Belum ada modul khusus",
+      "Arus kas, biaya satuan dan sensitivitas harga",
       "Bandingkan kapasitas, rendemen dan skenario biaya. Catat kebijakan yang menjadi asumsi."
     ],
     "money": [
       "R3",
       "Ekonomi teknik",
-      "Belum ada modul khusus",
+      "Nilai kini arus kas tahunan dan sensitivitas harga jual",
       "Turunkan biaya per ton, NPV dan sensitivitas harga dari arus kas bersatuan dan bertanggal."
     ],
     "transport": [
       "R3",
       "Fenomena transport",
-      "Respons panas terpusat",
+      "Rezim aliran, rugi tekanan, Biot dan perpindahan panas",
       "Uji batas Biot, perpindahan panas tunak dan rezim aliran. Tampilkan rentang korelasi."
     ],
     "thermo": [
       "R3",
       "Termodinamika reaksi",
-      "Gas, kalor, Gibbs dan JANAF",
+      "ΔG° oksidasi CO dan H₂ per mol oksigen dari data NIST",
       "Perluas diagram Ellingham untuk reaksi setara per mol oksigen dengan batas fase dan data."
     ],
     "pyro": [
       "R3",
       "Tanur dan pembakaran",
-      "Blast Furnace Studio",
+      "Kebutuhan oksigen, panas dan residu atom C serta O",
       "Bandingkan kebutuhan oksigen dan panas masuk dengan panas keluar. Tampilkan residu tiap unsur."
     ],
     "steel": [
       "R3",
       "Besi dan baja",
-      "Tanur tinggi dan Fe–C–O",
+      "Perbandingan intensitas rute baja per ton produk yang sama",
       "Perluas alur ke perbandingan rute pembuatan baja dengan basis produk seragam."
     ],
     "coal": [
       "R3",
       "Batubara dan kokas",
-      "Neraca tanur",
+      "Proksimat pada basis diterima, kering dan bebas abu",
       "Bandingkan analisis proksimat pada basis diterima, kering dan bebas abu dengan label basis."
     ],
     "controls": [
       "R3",
       "Kendali proses",
-      "Grafik siklus suhu",
+      "Lonjakan, galat akhir dan waktu tunak dari respons langkah",
       "Bandingkan kurva aktual dan target, galat tunak, waktu tunak serta lonjakan."
     ],
     "making": [
       "R3",
       "Manufaktur logam",
-      "Belum ada modul khusus",
+      "Geometri coran, reduksi dan energi las",
       "Hubungkan parameter pengecoran, deformasi atau sambungan dengan hasil uji spesimen."
     ],
     "forming": [
       "R3",
       "Pembentukan logam",
-      "Uji tarik teknik",
+      "Reduksi luas, regangan logaritmik dan cek volume",
       "Hitung reduksi penampang dan regangan sejati dengan pemeriksaan asumsi volume."
     ],
     "plant": [
       "R3",
       "Desain pabrik",
-      "Sankey tanur",
+      "Neraca massa dan unsur tiap unit, energi serta biaya produk",
       "Susun aliran antarunit, tampilkan neraca terbuka, kebutuhan energi dan biaya per ton produk."
     ],
     "safety": [
       "R3",
       "K3 dan lingkungan",
-      "Belum ada modul khusus",
+      "Bahaya, kontrol, rujukan SOP dan skor latihan per observasi",
       "Catat bahaya, konsekuensi, kontrol dan rujukan SOP. Persetujuan tetap pada pengawas."
     ],
     "recycle": [
       "R3",
       "Daur ulang",
-      "Neraca logam",
+      "Neraca skrap dan kehilangan logam per ton",
       "Hitung aliran skrap, kehilangan unsur dan intensitas energi pada batas sistem yang sama."
     ],
     "casting": [
       "R3",
       "Pengecoran",
-      "Belum ada modul khusus",
+      "Pengaruh V/A pada pembekuan relatif",
       "Bandingkan waktu pembekuan relatif terhadap V/A dengan konstanta cetakan yang terdokumentasi."
     ],
     "weld": [
       "R3",
       "Pengelasan",
-      "Belum ada modul khusus",
+      "Energi per panjang dan kekerasan terukur",
       "Hitung energi per panjang dari data terukur dan efisiensi. Hubungkan ke hasil kekerasan."
     ],
     "failure": [
       "R3",
       "Kegagalan dan inspeksi",
-      "Uji tarik, korosi",
+      "Catatan indikasi NDT, foto asli dan hipotesis",
       "Hubungkan foto asli, beban, indikasi NDT dan hipotesis. Tandai bukti yang belum tersedia."
     ],
     "fracture": [
       "R3",
       "Mekanika retak",
-      "UTS teknik",
+      "K mode I untuk retak tengah pada pelat panjang",
       "Hitung faktor intensitas tegangan untuk geometri yang valid. Jangan keluarkan keputusan aman operasi."
     ],
     "sampling": [
       "R3",
       "Pemercontohan",
-      "Catatan massa ayakan",
+      "Asal dan kehilangan massa per pembagian sampel",
       "Lacak asal, tahap pembagian dan representativitas subsampel sampai analisis."
     ],
     "surface": [
       "R3",
       "Pelapisan",
-      "Kupon korosi",
+      "Massa per luas dan tebal setara lapisan",
       "Hitung pertambahan massa per luas dan ketebalan rata-rata dengan densitas lapisan."
     ],
     "rare": [

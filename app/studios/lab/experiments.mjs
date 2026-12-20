@@ -1,6 +1,9 @@
+import { processCatalog } from "./processCatalog.mjs";
+import { solveProcess } from "./engineering.mjs";
 // Standalone R2 models. Numeric rows always use the canonical column units.
 // Parameter bounds are inclusive unless checked separately by a model.
 const experiments = {
+  ...processCatalog,
   leach: {
     name: "Pelindian",
     short: "Lindi",
@@ -403,6 +406,11 @@ function experimentParams(p, params) {
     if (!Number.isFinite(v) || v < min || v > max)
       return `${label} harus berada antara ${formatReading(min)} dan ${formatReading(max)}.`;
   }
+  for (const [key, label] of m.fields || []) {
+    const v = p.context?.[key];
+    if (typeof v !== "string" || !v.trim() || v.length > 95)
+      return "Lengkapi isian " + label + ".";
+  }
   if (p.k === "electro" && !Number.isInteger(params[1]))
     return "Jumlah elektron z harus bulat.";
   if (p.k === "phase" && !p.origin?.trim())
@@ -434,6 +442,7 @@ function measureExperiment(p, r, params) {
       ),
     );
   });
+  if (Object.hasOwn(processCatalog, p.k)) return solveProcess(m, p, r, params);
   const ordered = () =>
     r.forEach(([t], i) =>
       onRow(t >= 0 && (!i || t > r[i - 1][0]), i, "Waktu harus nonnegatif dan meningkat."),
@@ -882,6 +891,28 @@ function comparisonIssue(p, q) {
       .trim()
       .replace(/\s+/g, " ")
       .toLowerCase();
+  const real = (x) => Number(String(x).replace(",", "."));
+  const sameParam = (i) => real(p.params[i]) === real(q.params[i]);
+  for (const [key, label, , lock] of processCatalog[p.k]?.fields || []) {
+    if (
+      lock &&
+      (!normalized(p.context?.[key]) ||
+        normalized(p.context?.[key]) !== normalized(q.context?.[key]))
+    )
+      return (
+        "Samakan dasar perbandingan untuk " +
+        label +
+        ". Pilih proyek lain atau periksa parameter."
+      );
+  }
+  if (p.k === "footprint" && !sameParam(0)) return "Gunakan faktor emisi jaringan yang sama.";
+  if (p.k === "finance" && (![1, 2, 3].every(sameParam) || p.rows.length !== q.rows.length))
+    return "Samakan diskonto, skenario harga, tahun dasar dan horizon proyek.";
+  if (p.k === "welding" && !sameParam(1)) return "Samakan beban Vickers.";
+  if (p.k === "control" && ![0, 1, 2].every(sameParam))
+    return "Samakan nilai awal, target dan pita toleransi.";
+  if (p.k === "compute" && ![0, 1].every(sameParam))
+    return "Gunakan titik dan nilai acuan yang sama.";
   if (p.k === "corrosion") {
     if (
       !normalized(p.conditions) ||
