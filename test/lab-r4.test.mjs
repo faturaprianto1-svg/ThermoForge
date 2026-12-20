@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { check, calc, instruments, make, paramsOk } from "../app/studios/lab/analysis.mjs";
+import { supportCatalog } from "../app/studios/lab/support.mjs";
 import { evidenceCatalog } from "../app/studios/lab/evidence.mjs";
 import { specialtyCatalog } from "../app/studios/lab/specialties.mjs";
 import { comparisonIssue } from "../app/studios/lab/experiments.mjs";
@@ -74,7 +75,7 @@ test("R4 keeps the 217 original identities, separates two energy tasks and scope
   const active = all.filter((x) => entries.topics[x.topic][0] === "R4");
   assert.equal(active.length, 19);
   assert.equal(all.filter((x) => entries.topics[x.topic][0] === "R5").length, 8);
-  assert.equal(Object.keys(instruments).filter(k=>!evidenceCatalog[k]).length, 46);
+  assert.equal(Object.keys(instruments).filter(k => !evidenceCatalog[k] && !supportCatalog[k]).length, 46);
   assert.deepEqual(new Set(active.flatMap((x) => x.tools)), new Set(Object.keys(cases)));
   for (const [q, tool] of Object.entries({
     MG5048: "battery",
@@ -96,7 +97,7 @@ test("R4 keeps the 217 original identities, separates two energy tasks and scope
 });
 test("R4 extends the project allowlist and retains row, size and ownership checks", () => {
   const sql = read("supabase/migrations/20261220094750_lab_r4_specialties.sql").toString();
-  const types = new Set(Object.keys(instruments).filter(k=>!evidenceCatalog[k]).map((k) => make(k).k));
+  const types = new Set(Object.keys(instruments).filter(k => !evidenceCatalog[k] && !supportCatalog[k]).map((k) => make(k).k));
   assert.equal(types.size, 45);
   for (const kind of types) assert.ok(sql.includes("'" + kind + "'"), kind);
   assert.match(sql, /jsonb_array_length\(payload->'rows'\) <= 1000/);

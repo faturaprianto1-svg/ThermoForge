@@ -1622,7 +1622,7 @@
   }
   & .families {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-auto-flow: row;
     gap: 2px 8px;
     margin: 4px 0 18px;
@@ -1862,5 +1862,34 @@
     & output { display: none; }
     & .survey-cells { grid-template-columns: repeat(var(--width), minmax(0, 1fr)); gap: 1px; }
     & .survey-cells > * { font-size: 8pt; min-width: 0; padding: 2px 0; min-height: 0; border: 1px solid #777; }
+  }
+}
+
+#lab-tf {
+  & .data input[inputmode="text"] {
+    min-width: 165px;
+    text-align: left;
+  }
+  & .sketch {
+    max-width: 520px;
+    width: 100%;
+    justify-self: center;
+    break-inside: avoid;
+  }
+  & .tf-sketch svg {
+    display: block;
+    width: 100%;
+  }
+  & .citation,
+  & #tf-result-rows td,
+  & .sheet td {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  & #tf-result-rows td {
+    max-width: 300px;
+  }
+  & #tf-result-rows tr[hidden] {
+    display: none;
   }
 }

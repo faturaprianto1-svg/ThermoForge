@@ -240,7 +240,13 @@ const moduleFor = (p) => {
       title: "Neraca logam",
       cols: ["Produk", "Massa kering (kg)", "Kadar (%)"],
     };
-  return instruments[instrument(p)];
+  const m = instruments[instrument(p)];
+  if (p.k === "convert" && m.fields[0][4].includes(p.context?.pair)) {
+    const [a, b] = p.context.pair.split(" → ");
+    return { ...m, metrics: m.metrics.map(([l]) => [l, b]),
+      cols: ["Nilai asal (" + a + ")"], units: [[a]], axis: ["Baris", "Hasil (" + b + ")"] };
+  }
+  return m;
 };
 function assayValid(p) {
   if (p.assay === undefined) return true;
@@ -339,7 +345,11 @@ function paramsOk(p) {
 function check(p) {
   if (Object.hasOwn(experiments, p.k)) {
     const r = p.rows.map((row) =>
-      row.map((x, j) => (p.k === "heat" && j === 2 && String(x).trim() === "" ? null : num(x))),
+      row.map((x, j) => {
+        if (experiments[p.k].textCols?.includes(j))
+          return typeof x === "string" ? x.trim() : "";
+        return p.k === "heat" && j === 2 && String(x).trim() === "" ? null : num(x);
+      }),
     );
     try {
       const result = measureExperiment(p, r, p.params.map(num));
@@ -351,8 +361,8 @@ function check(p) {
         list: [
           {
             ok: true,
-            title: "Struktur dan satuan",
-            txt: `${r.length} baris sesuai dengan format pengujian.`,
+            title: experiments[p.k].textCols ? "Struktur dokumen" : "Struktur dan satuan",
+            txt: `${r.length} baris sesuai dengan format tabel.`,
           },
           { ok: true, title: "Batas metode", txt: experiments[p.k].tip },
           ...(result.notice

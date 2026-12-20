@@ -7,7 +7,7 @@ import subprocess
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from app.studios.lab import storage_namespace
+from app.studios.lab import _SCRIPT, storage_namespace
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -76,6 +76,10 @@ def test_lab_browser_calculations():
         [node, "-p", "process.versions.node.split('.')[0]"], text=True
     )) < 20:
         pytest.skip("Node 20+ required for the browser calculation tests")
+    # The Streamlit runtime loads a single ES module with the imports removed.
+    subprocess.run(
+        [node, "--input-type=module", "--check"], input=_SCRIPT, text=True, check=True
+    )
     subprocess.run(
         [node, "--test", *sorted(str(f) for f in (ROOT / "test").glob("lab*.test.mjs"))],
         cwd=ROOT,

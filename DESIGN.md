@@ -4,7 +4,7 @@
 
 ## 1. Visual theme and atmosphere
 
-Treat the screen as a laboratory notebook beside a set of instruments. Students can arrive through a course search, resume a saved project or start with one of 54 exercises in 14 subject areas. Selecting one changes its illustration, sample and calculated quantities together. The three numbers in the preview open the worked results. Keep sample data visibly marked **Data contoh** and reserve the project list for the signed-in student's work.
+Treat the screen as a laboratory notebook beside a set of instruments. Students can arrive through a course search, resume a saved project or start with one of 66 exercises in 17 subject areas. Selecting one changes its illustration, sample and calculated quantities together. The three numbers in the preview open the worked results. Keep sample data visibly marked **Data contoh** and reserve the project list for the signed-in student's work.
 
 Use the bilingual boundary already visible in the app. English workspace names and URL slugs stay stable. Inside Lab, Indonesian labels describe actions, with standard engineering symbols and units alongside them. Use the account and theme controls in the host.
 
@@ -45,7 +45,7 @@ The workflow moves through project, readings, validation, analysis, comparison a
 
 Use the copper anvil with a flame cutout as the common ThermoForge mark. The 48 px icon is the Streamlit favicon. Keep 16 and 32 px variants for small surfaces. Show the wordmark on sign-in, Overview and Lab. The Lab header uses its own compact WebP. Preserve text labels when the illustration is decorative. The gold-in-quartz image belongs to Au and the copper ingot to Cu. The two share the grade solver and have distinct input units. Use generated illustrations only in project selection and orientation. Render curves from readings.
 
-Show the 14 subject areas in two rows of seven on wide desktops. Use five columns at intermediate widths. At 820 px or narrower, switch to a labeled subject selector above the instruments. Shorten the visible instrument labels and retain full accessible names. The comparison shows the parameter name above its three values. Use percentage points for recovery or mass yield differences. Label simulated work indices and distinguish sample data from measured readings. Retain the 80% intersections and signed mass-balance warnings in the comparison and report.
+Show the 17 subject areas in three rows of up to six on wide desktops. Use five columns at intermediate widths. At 820 px or narrower, switch to a labeled subject selector above the instruments. Shorten the visible instrument labels and retain full accessible names. The comparison shows the parameter name above its three values. Use percentage points for recovery or mass yield differences. Label simulated work indices and distinguish sample data from measured readings. Retain the 80% intersections and signed mass-balance warnings in the comparison and report.
 
 
 ## 7. Experiment charts and reports
@@ -69,5 +69,7 @@ Each of the 12 additional instruments has its own transparent illustration and c
 ## 10. Recorded observations
 
 Keep the source, table or figure identifier and measurement basis with each R5 project. A warning belongs beside the affected observation and in the report. Compare only matching units, conditions and survey coordinates. Keep separate sources visible in comparisons.
+
+For R6, left-align editable text in documentation tables and retain numeric alignment for measurements. Label incomplete entries and show the affected row in the result table. Show the selected units alongside conversions. Draw the specimen views and flow arrows from the chosen row, with the last row used in reports. Distinguish importing table contents from recording a local evidence digest. Ask for consent before selecting the evidence file.
 
 On the plate map the number is final thickness in millimetres. Copper intensity represents loss relative to that map's maximum. Gray marks changes inside the measurement bound, teal marks increases and a dash marks an unmeasured location. A click or keyboard focus reveals both readings, location and signed difference. The corresponding chart uses points without connecting lines across gaps. Include the complete grid and legend in print.

@@ -57,6 +57,24 @@ function requireData(ok, reason) {
 function atRow(ok, i, reason) {
   requireData(ok, `Baris ${i + 1} · ${reason}`);
 }
+function fitLine(pts) {
+  const average = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+  const x = average(pts.map((r) => r[0])),
+    y = average(pts.map((r) => r[1]));
+  const sum = (f) => pts.reduce((s, r) => s + f(...r), 0);
+  const xx = sum((a) => (a - x) ** 2),
+    yy = sum((a, b) => (b - y) ** 2);
+  requireData(
+    xx > 0 && yy > 0,
+    "Gunakan sedikitnya dua nilai berbeda pada setiap sumbu untuk regresi.",
+  );
+  const slope = sum((a, b) => (a - x) * (b - y)) / xx,
+    intercept = y - slope * x;
+  const predict = (t) => slope * t + intercept;
+  const residual = pts.map(([a, b]) => b - predict(a));
+  const r2 = 1 - residual.reduce((s, r) => s + r * r, 0) / yy;
+  return { slope, intercept, predict, r2, residual };
+}
 function increasing(r) {
   r.forEach(([x], i) =>
     atRow(!i || x > r[i - 1][0], i, "Kolom pertama harus meningkat tanpa duplikasi."),
@@ -841,7 +859,7 @@ function solveProcess(m, p, r, params) {
   r.forEach((row, i) =>
     row.forEach((x, j) =>
       atRow(
-        x >= 0 || m.signed?.includes(j),
+        m.textCols?.includes(j) || x >= 0 || m.signed?.includes(j),
         i,
         "Periksa nilai negatif pada " + m.cols[j] + ".",
       ),
@@ -868,6 +886,7 @@ function solveProcess(m, p, r, params) {
 export {
   atRow,
   requireData,
+  fitLine,
   compact,
   pairsOf,
   byIndex,

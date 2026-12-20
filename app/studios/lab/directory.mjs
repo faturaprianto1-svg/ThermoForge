@@ -1,5 +1,10 @@
 // A match indicates an available exercise, never completion of a whole course.
 const activities = {
+  math: ["convert", "calculus", "regression", "compute"],
+  physics: ["work", "gas", "calorimetry", "convert"],
+  essay: ["glossary", "references", "figures"],
+  intern: ["fieldbook", "references", "figures"],
+  drawing: ["drawing", "symbols"],
   water: ["water"],
   pitting: ["pitting"],
   fractions: ["fractions"],
@@ -61,11 +66,20 @@ const activities = {
   surface: ["coating"],
 };
 const aliases = {
+  math: "konversi satuan gradien turunan integral trapesium kalkulus regresi linear residu interpolasi",
+  physics:
+    "usaha gaya mekanika perpindahan gas ideal isoterm tekanan volume kalor sensibel kalorimetri",
+  essay:
+    "glosarium glossary istilah terjemahan bilingual referensi sitasi pustaka sumber grafik keterangan gambar sumbu",
+  intern:
+    "catatan lapangan observasi logbook ekskursi magang bukti berkas kerja praktik praktek",
+  drawing: "skala sketsa dimensi diameter spesimen simbol diagram alir pembagi cabang pfd",
   water: "remediasi beban air terlarut konsentrasi pengenceran cu biometalurgi",
   pitting: "faktor sumuran pitting biometalurgi korosi lokal kupon",
   fractions: "fraksi terlarut distribusi unsur neraca logam massa biometalurgi",
   selectivity: "selektivitas pemisahan flotasi pengotor perolehan mineral gangue biometalurgi",
-  biomaterial: "pembagian beban kekakuan aksial modulus pelat aus keausan pin cakram geser wear biomaterial",
+  biomaterial:
+    "pembagian beban kekakuan aksial modulus pelat aus keausan pin cakram geser wear biomaterial",
   diversity: "keragaman keanekaragaman hayati shannon pielou pohon indeks ekologi kemerataan",
   marine: "pelat kapal maritim ultrasonik ut korosi laut peta ketebalan penipisan",
   alloy: "alloy baja cr screening seleksi paduan krom",
@@ -121,6 +135,24 @@ const aliases = {
   character: "vickers hardness kekerasan HV indentasi",
   power: "faraday elektroda elektrolisis muatan",
 };
+const moduleKeywords = {
+  thermal: "biot panas konduksi konveksi",
+  finance: "npv investasi",
+  welding: "las pengelasan",
+  vickers: "vickers hv indentasi",
+  arrhenius: "arrhenius aktivasi",
+  electro: "faraday elektrolisis electrolysis",
+  calibration: "kalibrasi pengenceran",
+  wear: "aus keausan wear geser pin cakram",
+  calculus: "gradien turunan integral trapesium kalkulus",
+  regression: "regresi linear residu",
+  compute: "interpolasi",
+  gas: "gas ideal isoterm tekanan volume",
+  calorimetry: "kalor sensibel kalorimetri",
+  references: "referensi sitasi pustaka sumber metodologi",
+  figures: "grafik keterangan gambar sumbu",
+  symbols: "simbol diagram alir pembagi cabang pfd",
+};
 function findCourses(catalog, query = "", campus = "", term = "") {
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   return catalog.rows
@@ -137,24 +169,9 @@ function findCourses(catalog, query = "", campus = "", term = "") {
         word.length <= 2 ? tags.split(/[^a-z0-9]+/).includes(word) : tags.includes(word);
       if (!words.every(match)) return [];
       const active = activities[topic] || [];
-      const wearQuery = words.some((w) =>
-        ["aus", "keausan", "wear", "geser", "pin", "cakram"].includes(w),
+      const priority = active.find((k) =>
+        words.some((w) => moduleKeywords[k]?.split(" ").includes(w)),
       );
-      const priority = words.some((w) => ["biot", "panas", "konduksi", "konveksi"].includes(w))
-        ? "thermal"
-        : words.some((w) => ["npv", "investasi"].includes(w))
-          ? "finance"
-          : words.some((w) => ["las", "pengelasan"].includes(w))
-            ? "welding"
-            : words.some((w) => ["vickers", "hv", "indentasi"].includes(w))
-              ? "vickers"
-              : words.some((w) => ["arrhenius", "aktivasi"].includes(w))
-                ? "arrhenius"
-                : words.some((w) => ["faraday", "elektrolisis", "electrolysis"].includes(w))
-                  ? "electro"
-                  : words.some((w) => ["kalibrasi", "pengenceran"].includes(w))
-                    ? "calibration"
-                    : wearQuery ? "wear" : null;
       const tools =
         priority && active.includes(priority)
           ? [priority, ...active.filter((k) => k !== priority)]
@@ -164,7 +181,7 @@ function findCourses(catalog, query = "", campus = "", term = "") {
             : active;
       const score =
         (words.every((w) => direct.includes(w)) ? 4 : 0) +
-        (["R1", "R2", "R3", "R4", "R5"].includes(phase) ? 2 : 0) +
+        (["R1", "R2", "R3", "R4", "R5", "R6"].includes(phase) ? 2 : 0) +
         (active.length ? 1 : 0);
       return [{ school, semester, code, name, topic, index, tools, score }];
     })

@@ -21,9 +21,10 @@ def _source(name: str) -> str:
     for dependency in {
         "specialties.mjs": ("engineering",),
         "evidence.mjs": ("engineering",),
-        "processCatalog.mjs": ("specialties", "evidence"),
+        "support.mjs": ("engineering",),
+        "processCatalog.mjs": ("specialties", "evidence", "support"),
         "analysis.mjs": ("experiments",),
-        "experiments.mjs": ("processCatalog", "engineering"),
+        "experiments.mjs": ("processCatalog", "engineering", "support"),
     }.get(name, ()):
         first, _, body = source.partition(f'from "./{dependency}.mjs";')
         if not first.startswith("import {") or not body:
@@ -42,6 +43,8 @@ def storage_namespace(email: str) -> str:
 _images = {
     name: b64encode((_ASSETS / f"{name}.webp").read_bytes()).decode("ascii")
     for name in (
+        "convert", "calculus", "regression", "work", "gas", "calorimetry",
+        "drawing", "symbols", "glossary", "references", "figures", "fieldbook",
         "water", "pitting", "fractions", "selectivity",
         "sharing", "diversity", "wear", "marine",
         "alloy", "critical", "powder", "scale", "battery", "engine",
@@ -55,18 +58,20 @@ _images = {
     )
 }
 _catalog = json.loads(_source("courses.json"))
+_SCRIPT = "\n".join(
+    _source(name)
+    for name in (
+        "engineering.mjs", "specialties.mjs", "evidence.mjs", "support.mjs",
+        "processCatalog.mjs",
+        "experiments.mjs", "analysis.mjs", "imports.mjs",
+        "directory.mjs", "cloud.mjs", "workspace.mjs",
+    )
+)
 _workspace = st.components.v2.component(
     "thermoforge_lab_cloud",
     html=_source("lab.html"),
     css=_source("lab.css"),
-    js="\n".join(
-        _source(name)
-        for name in (
-            "engineering.mjs", "specialties.mjs", "evidence.mjs", "processCatalog.mjs",
-            "experiments.mjs", "analysis.mjs", "imports.mjs",
-            "directory.mjs", "cloud.mjs", "workspace.mjs",
-        )
-    ),
+    js=_SCRIPT,
 )
 
 

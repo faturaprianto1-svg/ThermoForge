@@ -126,28 +126,28 @@
       "Rekam asal data, revisi dan batas metode. Biarkan mahasiswa menulis interpretasi dan kesimpulan."
     ],
     "math": [
-      "Pendukung",
+      "R6",
       "Hitungan teknik",
-      "Langkah hitung",
-      "Gunakan kasus konversi, interpolasi dan regresi sebagai latihan pendamping."
+      "Bandingkan satuan, gradien, luas bertanda, prediksi linear dan hasil interpolasi.",
+      ""
     ],
     "physics": [
-      "Pendukung",
+      "R6",
       "Fisika teknik",
-      "Gas ideal, kalor, P–V",
-      "Periksa satuan dan gambarkan hubungan antara variabel fisis."
+      "Hitung usaha gaya, tekanan gas ideal dan kalor dari data praktikum.",
+      ""
     ],
     "essay": [
-      "Pendukung",
+      "R6",
       "Penulisan ilmiah",
-      "Laporan Lab",
-      "Sediakan glosarium dua bahasa, daftar sumber dan pemeriksaan kelengkapan gambar."
+      "Susun glosarium dan daftar sumber, lalu periksa keterangan grafik.",
+      ""
     ],
     "intern": [
-      "Pendukung",
+      "R6",
       "Catatan lapangan",
-      "Identitas sampel",
-      "Hubungkan catatan observasi dan berkas data yang boleh dibagikan. Samarkan data industri."
+      "Catat pengamatan dengan alias sampel dan cocokkan bukti berkas lokal.",
+      ""
     ],
     "general": [
       "Di luar cakupan",
@@ -156,10 +156,10 @@
       "Gunakan sistem akademik kampus. Tidak perlu membuat kalkulator untuk mata kuliah ini."
     ],
     "drawing": [
-      "Pendukung",
+      "R6",
       "Sketsa dan dimensi",
-      "Model tanur 3D",
-      "Latih pembacaan dimensi spesimen dan simbol aliran. Pengerjaan CAD tetap di perangkat khusus."
+      "Baca skala dan dimensi spesimen, lalu telusuri arah dan laju aliran.",
+      ""
     ],
     "compute": [
       "R3",

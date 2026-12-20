@@ -1,5 +1,6 @@
 import { processCatalog } from "./processCatalog.mjs";
-import { solveProcess } from "./engineering.mjs";
+import { solveProcess, fitLine } from "./engineering.mjs";
+import { validTextCell } from "./support.mjs";
 // Standalone R2 models. Numeric rows always use the canonical column units.
 // Parameter bounds are inclusive unless checked separately by a model.
 const experiments = {
@@ -337,23 +338,6 @@ const formatReading = (x) =>
 const validWhen = (ok, why) => {
   if (!ok) throw new RangeError(why);
 };
-function fitLine(pts) {
-  const x = average(pts.map((r) => r[0])),
-    y = average(pts.map((r) => r[1]));
-  const sum = (f) => pts.reduce((s, r) => s + f(...r), 0);
-  const xx = sum((a) => (a - x) ** 2),
-    yy = sum((a, b) => (b - y) ** 2);
-  validWhen(
-    xx > 0 && yy > 0,
-    "Gunakan sedikitnya dua nilai berbeda pada setiap sumbu untuk regresi.",
-  );
-  const slope = sum((a, b) => (a - x) * (b - y)) / xx,
-    intercept = y - slope * x;
-  const predict = (t) => slope * t + intercept;
-  const residual = pts.map(([a, b]) => b - predict(a));
-  const r2 = 1 - residual.reduce((s, r) => s + r * r, 0) / yy;
-  return { slope, intercept, predict, r2, residual };
-}
 // Two-sided Student t at 95%. Table through df 30, then expansion about z(.975).
 function critical95(df) {
   const t = [
@@ -406,9 +390,9 @@ function experimentParams(p, params) {
     if (!Number.isFinite(v) || v < min || v > max)
       return `${label} harus berada antara ${formatReading(min)} dan ${formatReading(max)}.`;
   }
-  for (const [key, label] of m.fields || []) {
+  for (const [key, label, , , options] of m.fields || []) {
     const v = p.context?.[key];
-    if (typeof v !== "string" || !v.trim() || v.length > 95)
+    if (typeof v !== "string" || !v.trim() || v.length > 95 || (options && !options.includes(v)))
       return "Lengkapi isian " + label + ".";
   }
   if (p.k === "electro" && !Number.isInteger(params[1]))
@@ -435,8 +419,10 @@ function measureExperiment(p, r, params) {
     onRow(row.length === m.cols.length, i, "Jumlah kolom tidak cocok.");
     row.forEach((x, j) =>
       onRow(
-        (Number.isFinite(x) && Math.abs(x) <= 1e10) ||
-          (p.k === "heat" && j === 2 && x === null),
+        m.textCols?.includes(j)
+          ? validTextCell(x)
+          : (Number.isFinite(x) && Math.abs(x) <= 1e10) ||
+            (p.k === "heat" && j === 2 && x === null),
         i,
         `Periksa ${m.cols[j]}.`,
       ),
@@ -975,6 +961,5 @@ export {
   measureExperiment,
   tensileProperties,
   comparisonIssue,
-  fitLine,
   critical95,
 };
