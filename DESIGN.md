@@ -4,7 +4,7 @@
 
 ## 1. Visual theme and atmosphere
 
-Treat the screen as a laboratory notebook beside a set of instruments. Students can arrive through a course search, resume a saved project or start with one of five exercises. Selecting one changes its illustration, sample and calculated quantities together. The three numbers in the preview open the worked results. Keep sample data visibly marked **Data contoh** and reserve the project list for the signed-in student's work.
+Treat the screen as a laboratory notebook beside a set of instruments. Students can arrive through a course search, resume a saved project or start with one of fourteen exercises in four subject areas. Selecting one changes its illustration, sample and calculated quantities together. The three numbers in the preview open the worked results. Keep sample data visibly marked **Data contoh** and reserve the project list for the signed-in student's work.
 
 Use the bilingual boundary already visible in the app. English workspace names and URL slugs stay stable. Inside Lab, Indonesian labels describe actions, with standard engineering symbols and units alongside them. Use the account and theme controls in the host.
 
@@ -36,7 +36,7 @@ Set experiment and report headings in STIX Two Text at weight 600 with slightly 
 
 ## 5. Layout principles
 
-Use the available workspace width. Keep 16 px between the instrument list and active sample, and 18 px between data and interpretation. Below 940 px narrow the instrument column. At 760 px and below, move the five instruments above the sample. At 510 px and below, stack the illustration and controls, keeping the current step named. Wide data tables scroll inside their own bounds.
+Use the available workspace width. Keep 16 px between the instrument list and active sample, and 18 px between data and interpretation. Below 940 px narrow the instrument column. At 760 px and below, move the active group of two to five instruments above the sample. At 510 px and below, stack the illustration and controls, keeping the current step named. Wide data tables scroll inside their own bounds.
 
 The workflow moves through project, readings, validation, analysis, comparison and report. A student may revisit any step. Validate before opening derived results, including direct step jumps. Keep the original sample separate from the comparison snapshot.
 
@@ -45,4 +45,11 @@ The workflow moves through project, readings, validation, analysis, comparison a
 
 Use the copper anvil with a flame cutout as the common ThermoForge mark. The 48 px icon is the Streamlit favicon. Keep 16 and 32 px variants for small surfaces. Show the wordmark on sign-in, Overview and Lab. The Lab header uses its own compact WebP. Preserve text labels when the illustration is decorative. The gold-in-quartz image belongs to Au and the copper ingot to Cu. The two share the grade solver and have distinct input units. Use generated illustrations only in project selection and orientation. Render curves from readings.
 
-On narrow screens the five choices use Ayakan, Au, Cu, Korosi and Tarik with full accessible names. The comparison shows the parameter name above its three values. Use percentage points for recovery or mass yield differences. Label simulated work indices and distinguish sample data from measured readings. Retain the 80% intersections and signed mass-balance warnings in the comparison and report.
+On narrow screens, arrange the four subject areas in two rows. Shorten the visible instrument labels and retain full accessible names. The comparison shows the parameter name above its three values. Use percentage points for recovery or mass yield differences. Label simulated work indices and distinguish sample data from measured readings. Retain the 80% intersections and signed mass-balance warnings in the comparison and report.
+
+
+## 7. Experiment charts and reports
+
+Keep readings orange and use dashed blue for a prediction, fitted line or reference sample. A second kinetic model uses a dotted teal line. Identify each series in the legend and the exported PNG. Show measured hardness at the corresponding time on a thermal trace. Keep calibration and Arrhenius points unconnected so the fitted slope remains easy to read. Include negative ranges for logarithms and temperatures.
+
+Expose the elastic interval beside its results. Show a reason whenever the modulus or yield stress is unavailable. Keep group summaries, parameter units, source and interpretation limits in exports. Allow long column headings to wrap when printing wide A4 tables.

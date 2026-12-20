@@ -62,7 +62,7 @@ test("course catalog retains the campus, year, title and code, including UPN's r
     );
   }
   assert.equal(findCourses(catalog, "MG2213", "ITS").length, 0);
-  assert.equal(findCourses(catalog, "TL234206")[0].tools.length, 0);
+  assert.deepEqual(findCourses(catalog, "TL234206")[0].tools, ["phase"]);
 });
 test("Au g/t is converted once, kept in legacy percent rows, and returned as grams", () => {
   const p = make("gold");

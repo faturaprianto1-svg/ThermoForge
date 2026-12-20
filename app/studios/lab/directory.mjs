@@ -6,8 +6,18 @@ const activities = {
   grade: ["gold", "grade"],
   float: ["gold", "grade"],
   rust: ["corrosion"],
-  strength: ["tensile"],
-  character: ["tensile"],
+  strength: ["tensile", "vickers"],
+  character: ["vickers", "tensile"],
+  hydro: ["leach", "electro"],
+  phase: ["phase"],
+  heat: ["heat", "vickers", "phase"],
+  stats: ["stats", "calibration"],
+  analytical: ["calibration", "stats"],
+  kinetic: ["kinetics", "arrhenius"],
+  power: ["electro"],
+  basic: ["stats", "calibration"],
+  chem: ["calibration", "leach"],
+  thesis: ["stats"],
   failure: ["corrosion", "tensile"],
   mineral: ["sieve"],
   forming: ["tensile"],
@@ -22,7 +32,16 @@ const aliases = {
   grade: "mass balance neraca massa recovery yield perolehan emas tembaga gold copper Au Cu",
   float: "flotation recovery flotasi kadar emas tembaga perolehan yield Au Cu",
   rust: "corrosion karat kupon weight loss",
-  strength: "tensile uts tarik stress strain tegangan regangan",
+  strength:
+    "tensile uts tarik stress strain tegangan regangan modulus young offset luluh yield",
+  hydro: "leaching pelindian ekstraksi elektrolisis faraday pengenceran electrolysis",
+  phase: "tie line lever rule aturan tuas diagram fasa fase biner",
+  heat: "heat treatment quenching tempering suhu kekerasan vickers",
+  stats: "statistics statistik ulangan simpangan baku rerata interval",
+  analytical: "calibration dilution kalibrasi pengenceran analitik",
+  kinetic: "kinetics energi aktivasi arrhenius kinetika regresi laju reaksi",
+  character: "vickers hardness kekerasan HV indentasi",
+  power: "faraday elektroda elektrolisis muatan",
 };
 function findCourses(catalog, query = "", campus = "", term = "") {
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -40,13 +59,25 @@ function findCourses(catalog, query = "", campus = "", term = "") {
         word.length <= 2 ? tags.split(/[^a-z0-9]+/).includes(word) : tags.includes(word);
       if (!words.every(match)) return [];
       const active = activities[topic] || [];
+      const priority = words.some((w) => ["vickers", "hv", "indentasi"].includes(w))
+        ? "vickers"
+        : words.some((w) => ["arrhenius", "aktivasi"].includes(w))
+          ? "arrhenius"
+          : words.some((w) => ["faraday", "elektrolisis", "electrolysis"].includes(w))
+            ? "electro"
+            : words.some((w) => ["kalibrasi", "pengenceran"].includes(w))
+              ? "calibration"
+              : null;
       const tools =
-        words.some((w) => ["cu", "tembaga", "copper"].includes(w)) && active.includes("grade")
-          ? ["grade", ...active.filter((k) => k !== "grade")]
-          : active;
+        priority && active.includes(priority)
+          ? [priority, ...active.filter((k) => k !== priority)]
+          : words.some((w) => ["cu", "tembaga", "copper"].includes(w)) &&
+              active.includes("grade")
+            ? ["grade", ...active.filter((k) => k !== "grade")]
+            : active;
       const score =
         (words.every((w) => direct.includes(w)) ? 4 : 0) +
-        (phase === "R1" ? 2 : 0) +
+        (["R1", "R2"].includes(phase) ? 2 : 0) +
         (active.length ? 1 : 0);
       return [{ school, semester, code, name, topic, index, tools, score }];
     })

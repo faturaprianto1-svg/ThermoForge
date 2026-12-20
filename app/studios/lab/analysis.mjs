@@ -1,3 +1,9 @@
+import {
+  experiments,
+  experimentParams,
+  measureExperiment,
+  tensileProperties,
+} from "./experiments.mjs";
 // Calculations use the original readings, never rounded display values.
 const dateStr = () => {
   const x = new Date();
@@ -94,7 +100,7 @@ const mods = {
     name: "Laju korosi",
     title: "Laju korosi",
     cat: "Korosi",
-    desc: "Estimasi laju korosi seragam dengan metode kehilangan massa.",
+    desc: "Hitung laju kehilangan massa dan bandingkan kupon pada kondisi yang sepadan.",
     course: "Korosi dan Proteksi",
     cols: ["Waktu (jam)", "Kehilangan massa (mg)"],
     units: [
@@ -134,7 +140,7 @@ const mods = {
     name: "Uji tarik",
     title: "Uji tarik",
     cat: "Mekanika material",
-    desc: "Kurva tegangan–regangan teknik dan kekuatan tarik maksimum.",
+    desc: "Kurva tegangan–regangan teknik, UTS, modulus Young dan tegangan luluh offset 0,2%.",
     course: "Metalurgi Mekanik",
     cols: ["Pertambahan panjang (mm)", "Beban (kN)"],
     units: [
@@ -222,6 +228,7 @@ const instruments = {
   grade: mods.grade,
   corrosion: mods.corrosion,
   tensile: mods.tensile,
+  ...experiments,
 };
 const isGold = (p) => p.k === "grade" && p.assay?.element === "Au";
 const instrument = (p) => (isGold(p) ? "gold" : p.k);
@@ -284,6 +291,12 @@ function make(k, ref = false) {
   if (k === "gold") for (const row of rows) row[2] = percent(row[2], "g/t");
   return {
     id: id(),
+    ...(experiments[k] && { modelVersion: 1 }),
+    ...(k === "phase" && { origin: "Garis ikat simulasi α + β · data latihan" }),
+    ...(k === "stats" && { unit: "g" }),
+    ...(k === "arrhenius" && { rateModel: "Orde 1" }),
+    ...(k === "corrosion" && { conditions: "Baja karbon · NaCl 3,5% · 25 °C" }),
+    ...(k === "tensile" && { elasticStart: "1", elasticEnd: "3" }),
     k: k === "gold" ? "grade" : k,
     ...(["grade", "gold"].includes(k) && {
       assay: {
@@ -317,10 +330,42 @@ function paramsOk(p) {
     p.name.trim() &&
     p.date &&
     p.code.trim() &&
-    p.params.every((x) => num(x) >= 1e-9 && num(x) <= 1e10)
+    (experiments[p.k]
+      ? !experimentParams(p, p.params.map(num))
+      : p.params.every((x) => num(x) >= 1e-9 && num(x) <= 1e10))
   );
 }
 function check(p) {
+  if (Object.hasOwn(experiments, p.k)) {
+    const r = p.rows.map((row) =>
+      row.map((x, j) => (p.k === "heat" && j === 2 && String(x).trim() === "" ? null : num(x))),
+    );
+    try {
+      const result = measureExperiment(p, r, p.params.map(num));
+      return {
+        ok: true,
+        warn: false,
+        r,
+        result,
+        list: [
+          {
+            ok: true,
+            title: "Struktur dan satuan",
+            txt: `${r.length} baris sesuai dengan format pengujian.`,
+          },
+          { ok: true, title: "Batas metode", txt: experiments[p.k].tip },
+        ],
+      };
+    } catch (e) {
+      if (!(e instanceof RangeError)) throw e;
+      return {
+        ok: false,
+        warn: false,
+        r,
+        list: [{ ok: false, title: "Periksa data dan parameter", txt: e.message }],
+      };
+    }
+  }
   const m = mods[p.k],
     s = p.k === "sieve",
     g = p.k === "grade",
@@ -432,6 +477,10 @@ function check(p) {
 function calc(p) {
   const c = check(p);
   if (!c.ok || !paramsOk(p)) throw new RangeError("Data belum valid");
+  if (c.result) {
+    const { result, ...status } = c;
+    return { ...result, c: status };
+  }
   const r = c.r,
     [a, b] = p.params.map(num),
     end = r.at(-1);
@@ -546,10 +595,29 @@ function calc(p) {
     insight = () =>
       `Tegangan maksimum terukur pada regangan ${fmt(peak[2])}%. Regangan di puncak berbeda dari regangan putus.`;
   }
-  return { pts, vals, traces, rows, head, method, insight, c };
+  const elastic =
+    p.k === "tensile"
+      ? tensileProperties(pts, num(p.elasticStart ?? 1), num(p.elasticEnd ?? 3))
+      : null;
+  return {
+    pts,
+    vals,
+    traces,
+    rows,
+    head,
+    method,
+    insight,
+    c,
+    elastic,
+    lines: elastic?.offset ? [{ label: "Offset 0,2%", pts: elastic.offset }] : [],
+    markers: elastic?.offset ? [[elastic.yieldStrain, elastic.yieldStress, "Rp0,2"]] : [],
+  };
 }
 const val = (k, x, i) =>
-  fmt(x, k === "corrosion" && i === 0 ? 4 : k === "grade" && i === 2 ? 6 : 2);
+  fmt(
+    x,
+    experiments[k] ? 5 : k === "corrosion" && i === 0 ? 4 : k === "grade" && i === 2 ? 6 : 2,
+  );
 
 export {
   isGold,

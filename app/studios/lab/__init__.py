@@ -15,7 +15,15 @@ _ASSETS = _HERE.parents[2] / "assets" / "visuals" / "lab"
 
 
 def _source(name: str) -> str:
-    return (_HERE / name).read_text(encoding="utf-8")
+    source = (_HERE / name).read_text(encoding="utf-8")
+    # Streamlit ships a single inline ES module. Resolve the engine's
+    # local dependency here while keeping normal imports for Node tests.
+    if name == "analysis.mjs":
+        first, _, body = source.partition('from "./experiments.mjs";')
+        if not first.startswith("import {") or not body:
+            raise ValueError("Expected the experiments import in analysis.mjs")
+        return body
+    return source
 
 
 def storage_namespace(email: str) -> str:
@@ -27,7 +35,11 @@ def storage_namespace(email: str) -> str:
 # independently executable under Node, without the DOM or a bundler.
 _images = {
     name: b64encode((_ASSETS / f"{name}.webp").read_bytes()).decode("ascii")
-    for name in ("logo", "sieve", "gold", "grade", "corrosion", "tensile")
+    for name in (
+        "logo", "sieve", "gold", "grade", "corrosion", "tensile",
+        "leach", "electro", "phase", "heat", "vickers",
+        "stats", "calibration", "kinetics", "arrhenius",
+    )
 }
 _catalog = json.loads(_source("courses.json"))
 _workspace = st.components.v2.component(
@@ -36,7 +48,10 @@ _workspace = st.components.v2.component(
     css=_source("lab.css"),
     js="\n".join(
         _source(name)
-        for name in ("analysis.mjs", "imports.mjs", "directory.mjs", "cloud.mjs", "workspace.mjs")
+        for name in (
+            "experiments.mjs", "analysis.mjs", "imports.mjs",
+            "directory.mjs", "cloud.mjs", "workspace.mjs",
+        )
     ),
 )
 

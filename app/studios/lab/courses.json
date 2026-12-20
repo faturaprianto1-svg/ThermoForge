@@ -50,79 +50,79 @@
     "hydro": [
       "R2",
       "Pelindian dan elektrolisis",
-      "Belum ada modul khusus",
+      "Ekstraksi terkoreksi dan endapan menurut hukum Faraday",
       "Olah data konsentrasi dan volume menjadi ekstraksi kumulatif. Bandingkan massa endapan dengan hukum Faraday."
     ],
     "phase": [
       "R2",
       "Diagram fasa biner",
-      "Belum ada aturan tuas",
+      "Fraksi massa dua fasa dari satu garis ikat",
       "Gunakan garis ikat yang bersumber untuk menghitung fraksi dua fasa pada suhu tertentu."
     ],
     "heat": [
       "R2",
       "Siklus panas dan sifat",
-      "Simulasi siklus termal",
+      "Riwayat suhu dan kekerasan terukur",
       "Pasangkan riwayat suhu dengan kekerasan terukur. Pisahkan lintasan suhu dari prediksi mikrostruktur."
     ],
     "stats": [
       "R2",
       "Statistika praktikum",
-      "Perbandingan dua sampel",
+      "Ulangan, simpangan baku sampel dan interval 95%",
       "Kelompokkan ulangan, hitung rerata, simpangan baku sampel dan interval dengan asumsi yang terlihat."
     ],
     "analytical": [
       "R2",
       "Kalibrasi analitik",
-      "Impor data Lab",
+      "Kurva linear, pengenceran dan residu",
       "Susun kurva standar, cek rentang dan faktor pengenceran sebelum meneruskan kadar ke neraca."
     ],
     "strength": [
       "R2",
       "Uji tarik dan kekerasan",
-      "UTS, regangan teknik",
+      "UTS, modulus Young, luluh offset 0,2% dan Vickers",
       "Pilih daerah elastis, hitung E dan perpotongan offset 0,2% saat datanya cukup."
     ],
     "character": [
       "R2",
       "Karakterisasi bahan",
-      "Uji tarik teknik",
+      "Kekerasan Vickers dan sifat tarik",
       "Mulai dari kekerasan Vickers dan pengulangan. Berikutnya tambah metalografi berskala dan jarak bidang XRD."
     ],
     "kinetic": [
       "R2",
       "Kinetika reaksi",
-      "Belum ada regresi kinetika",
+      "Dua model konversi, residu dan energi aktivasi semu",
       "Bandingkan model terhadap data waktu dan konversi. Periksa residu sebelum menghitung energi aktivasi."
     ],
     "rust": [
       "R2",
       "Korosi kupon",
-      "Kehilangan massa",
+      "Laju rata-rata dan pembandingan kupon setara",
       "Bandingkan kupon kontrol dan perlakuan pada basis yang sama. Bedakan korosi seragam dan sumuran."
     ],
     "power": [
       "R2",
       "Arus dan muatan",
-      "Belum ada modul khusus",
+      "Hukum Faraday dan efisiensi arus",
       "Hubungkan arus dan waktu dengan muatan, massa endapan serta energi sel."
     ],
     "basic": [
       "R2",
       "Data praktikum dasar",
-      "Impor per modul",
+      "Statistika ulangan dan kalibrasi",
       "Catat ulangan, satuan dan ketidakpastian alat. Ekspor tabel pengukuran dengan jejak koreksi."
     ],
     "chem": [
       "R2",
       "Larutan dan stoikiometri",
-      "Gas ideal dan reaksi tertentu",
+      "Pengenceran, kalibrasi dan pelindian",
       "Latih konversi mol, konsentrasi dan pengenceran dengan pemeriksaan satuan."
     ],
     "thesis": [
       "R2",
       "Bukti untuk laporan",
-      "Ekspor CSV, PNG, cetak",
+      "Ulangan, interval 95% dan ekspor laporan",
       "Rekam asal data, revisi dan batas metode. Biarkan mahasiswa menulis interpretasi dan kesimpulan."
     ],
     "math": [
